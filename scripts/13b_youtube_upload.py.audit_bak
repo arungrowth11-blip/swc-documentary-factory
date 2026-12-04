@@ -1,0 +1,329 @@
+"""
+YouTube Upload - Buy Borrow Die video
+Uploads private with subtitles + thumbnail + SEO
+"""
+import os
+import json
+import pickle
+import sys
+import time
+from pathlib import Path
+import yaml
+from google_auth_oauthlib.flow import InstalledAppFlow
+from google.auth.transport.requests import Request
+from googleapiclient.discovery import build
+from googleapiclient.http import MediaFileUpload
+
+FACTORY_DIR = Path(__file__).resolve().parent.parent / "factory"
+sys.path.insert(0, str(FACTORY_DIR))
+from validate import validate_srt, validate_upload_metadata
+
+# ============================================================
+SCOPES = [
+    "https://www.googleapis.com/auth/youtube.upload",
+    "https://www.googleapis.com/auth/youtube.force-ssl",
+]
+
+CLIENT_SECRET = Path("C:/SWC/config/client_secret.json")
+TOKEN_FILE = Path("C:/SWC/config/youtube_token.pickle")
+
+WORKING = Path(os.environ.get("SWC_WORKING_DIR", "C:/SWC/working"))
+TOPIC_SLUG = os.environ.get("SWC_TOPIC_SLUG", "BuyBorrowDie")
+candidates = sorted(
+    (p for p in WORKING.glob(f"*{TOPIC_SLUG}/documentary_package.json")
+     if p.parent.name == TOPIC_SLUG or p.parent.name.endswith(f"_{TOPIC_SLUG}")),
+    key=lambda p: p.parent.name,
+)
+package_override = os.environ.get("SWC_PACKAGE_DIR")
+if package_override:
+    candidates = [Path(package_override) / "documentary_package.json"]
+if not candidates:
+    print("❌ Package not found")
+    exit(1)
+
+package_file = candidates[-1]
+output_dir = package_file.parent
+
+VIDEO_FILE = output_dir / "SWC_FINAL_video.mp4"
+SRT_EN = output_dir / "subtitles_en.srt"
+SRT_HI = output_dir / "subtitles_hi.srt"
+
+# Load package for SEO
+with open(package_file, "r", encoding="utf-8") as f:
+    package = json.load(f)
+
+# Find best thumbnail
+THUMB_DIR = output_dir / "thumbnails"
+thumbs = sorted(THUMB_DIR.glob("thumbnail_*.jpg"))
+THUMB_FILE = thumbs[0] if thumbs else None
+UPLOAD_RECORD = output_dir / "youtube_upload.json"
+
+config_path = Path(os.environ.get("SWC_CONFIG_PATH", "C:/SWC/factory/config_video2.yaml"))
+try:
+    with config_path.open("r", encoding="utf-8-sig") as stream:
+        config = yaml.safe_load(stream)
+except (OSError, yaml.YAMLError) as exc:
+    raise SystemExit(f"Upload blocked: cannot read config {config_path}: {exc}")
+
+
+def block_upload(reason):
+    raise SystemExit(f"Upload blocked: {reason}")
+
+
+def save_upload_record(record):
+    temporary = UPLOAD_RECORD.with_name(UPLOAD_RECORD.name + ".tmp")
+    with temporary.open("w", encoding="utf-8", newline="\n") as stream:
+        json.dump(record, stream, indent=2, ensure_ascii=False)
+        stream.write("\n")
+    if temporary.stat().st_size == 0:
+        raise OSError(f"Upload record write was empty: {temporary}")
+    temporary.replace(UPLOAD_RECORD)
+
+print("=" * 74)
+print("📤 YOUTUBE UPLOAD - Buy Borrow Die")
+print("=" * 74)
+print()
+
+# Verify files
+print("📁 Files:")
+for f, name in [
+    (CLIENT_SECRET, "Client secret"),
+    (VIDEO_FILE, "Video"),
+    (SRT_EN, "English subtitles"),
+    (SRT_HI, "Hindi subtitles"),
+    (THUMB_FILE, "Thumbnail") if THUMB_FILE else (Path("x"), "Thumbnail"),
+]:
+    status = "✅" if f.exists() else "❌"
+    size = f.stat().st_size / (1024*1024) if f.exists() else 0
+    print(f"   {status} {name}: {size:.1f} MB")
+
+if not VIDEO_FILE.exists():
+    block_upload(f"video not found: {VIDEO_FILE}")
+if VIDEO_FILE.stat().st_size == 0:
+    block_upload(f"video is empty: {VIDEO_FILE}")
+if THUMB_FILE is None or not THUMB_FILE.is_file() or THUMB_FILE.stat().st_size == 0:
+    block_upload("a non-empty thumbnail_*.jpg is required")
+subtitles_enabled = config.get("features", {}).get("generate_subtitles", True)
+if subtitles_enabled:
+    for subtitle_path in (SRT_EN, SRT_HI):
+        if subtitle_path == SRT_HI and not config.get("subtitles", {}).get("burn_hindi", True):
+            continue
+        valid, issues = validate_srt(subtitle_path)
+        if not valid:
+            block_upload(f"invalid subtitle file {subtitle_path.name}: {'; '.join(issues)}")
+
+try:
+    with (output_dir / "director_review_full.json").open("r", encoding="utf-8-sig") as stream:
+        review = json.load(stream)
+except (OSError, json.JSONDecodeError, UnicodeError) as exc:
+    block_upload(f"director review report missing or invalid: {exc}")
+if review.get("compliance_summary", {}).get("fail") != 0:
+    block_upload("director review reports compliance failures or no valid pass count")
+
+titles = package.get("titles", [])
+TITLE = next((title for title in titles if isinstance(title, str)), "")
+seo = package.get("seo", {})
+DESCRIPTION = seo.get("description", "")
+valid, issues = validate_upload_metadata(package, config)
+if not valid:
+    block_upload("; ".join(issues))
+tags = seo.get("tags", [])
+if not isinstance(tags, list) or not tags or any(not isinstance(tag, str) for tag in tags):
+    block_upload("SEO tags must be a non-empty array of text")
+tags = tags[:15]
+
+print()
+
+# ============================================================
+# AUTH
+# ============================================================
+print("🔐 Authenticating...")
+print()
+
+creds = None
+if TOKEN_FILE.exists():
+    with open(TOKEN_FILE, "rb") as f:
+        creds = pickle.load(f)
+
+if not creds or not creds.valid:
+    if creds and creds.expired and creds.refresh_token:
+        creds.refresh(Request())
+    else:
+        flow = InstalledAppFlow.from_client_secrets_file(str(CLIENT_SECRET), SCOPES)
+        creds = flow.run_local_server(port=0)
+    with open(TOKEN_FILE, "wb") as f:
+        pickle.dump(creds, f)
+
+youtube = build("youtube", "v3", credentials=creds)
+print("✅ Authenticated!")
+print()
+
+# ============================================================
+# METADATA
+# ============================================================
+print(f"📝 Title: {TITLE}")
+print(f"📝 Tags: {len(tags)}")
+print(f"📝 Description: {len(DESCRIPTION)} chars")
+print()
+
+# ============================================================
+# UPLOAD VIDEO (record the ID immediately to make retries idempotent)
+# ============================================================
+if UPLOAD_RECORD.exists():
+    try:
+        with UPLOAD_RECORD.open("r", encoding="utf-8-sig") as stream:
+            upload_record = json.load(stream)
+        if not isinstance(upload_record, dict):
+            raise ValueError("record must be a JSON object")
+        video_id = upload_record.get("video_id")
+        if not isinstance(video_id, str) or not video_id.strip():
+            raise ValueError("record has no video_id")
+    except (OSError, json.JSONDecodeError, UnicodeError, ValueError) as exc:
+        block_upload(f"upload record is invalid and a duplicate upload cannot be ruled out: {exc}")
+    print(f"Resuming upload tasks for existing video {video_id}")
+else:
+    body = {
+        "snippet": {
+            "title": TITLE,
+            "description": DESCRIPTION,
+            "tags": tags,
+            "categoryId": "27",
+            "defaultLanguage": "en",
+            "defaultAudioLanguage": "en",
+        },
+        "status": {
+            "privacyStatus": config["upload"]["privacy"],
+            "selfDeclaredMadeForKids": False,
+        },
+    }
+    media = MediaFileUpload(str(VIDEO_FILE), chunksize=1024 * 1024, resumable=True)
+    request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
+    response = None
+    last_pct = -1
+    retries = 0
+    max_retries = 10
+    while response is None:
+        try:
+            status, response = request.next_chunk()
+            if status:
+                pct = int(status.progress() * 100)
+                if pct != last_pct and pct % 2 == 0:
+                    print(f"   Upload: {pct}%")
+                    last_pct = pct
+        except Exception as exc:
+            retries += 1
+            if retries > max_retries:
+                raise RuntimeError(
+                    f"Upload failed after {retries} attempts: {type(exc).__name__}: {exc}"
+                ) from exc
+            wait = min(5 * (2 ** (retries - 1)), 120)
+            print(f"   WARN: upload error ({type(exc).__name__}); retry {retries}/{max_retries} in {wait}s")
+            time.sleep(wait)
+
+    video_id = response.get("id") if isinstance(response, dict) else None
+    if not video_id:
+        raise RuntimeError("YouTube returned a successful upload response without a video id")
+    upload_record = {
+        "video_id": video_id,
+        "title": TITLE,
+        "privacy": config["upload"]["privacy"],
+        "uploaded_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "thumbnail_set": False,
+        "captions_set": [],
+    }
+    save_upload_record(upload_record)
+print()
+print("✅ Video ready for attachment processing")
+print(f"   Video ID: {video_id}")
+print(f"   URL: https://youtu.be/{video_id}")
+print()
+
+# ============================================================
+# ATTACH THUMBNAIL
+# ============================================================
+attachment_errors = []
+if not upload_record.get("thumbnail_set"):
+    print("🖼️  Setting thumbnail...")
+    try:
+        youtube.thumbnails().set(
+            videoId=video_id,
+            media_body=MediaFileUpload(str(THUMB_FILE), mimetype="image/jpeg")
+        ).execute()
+        upload_record["thumbnail_set"] = True
+        save_upload_record(upload_record)
+        print(f"   ✅ Thumbnail set: {THUMB_FILE.name}")
+    except Exception as e:
+        print(f"   ❌ Thumbnail failed: {str(e)[:150]}")
+        attachment_errors.append(f"Thumbnail: {type(e).__name__}: {e}")
+print()
+
+# ============================================================
+# ATTACH SUBTITLES
+# ============================================================
+print("=" * 74)
+print("📝 Attaching subtitles...")
+print("=" * 74)
+print()
+
+captions_set = set(upload_record.get("captions_set", []))
+for srt, lang, name in [
+    (SRT_EN, "en", "English"),
+    (SRT_HI, "hi", "हिंदी"),
+]:
+    if not subtitles_enabled:
+        continue
+    if lang == "hi" and not config.get("subtitles", {}).get("burn_hindi", True):
+        continue
+    if lang in captions_set:
+        print(f"   ⏭️  {name}: already attached")
+        continue
+    try:
+        youtube.captions().insert(
+            part="snippet",
+            body={
+                "snippet": {
+                    "videoId": video_id,
+                    "language": lang,
+                    "name": name,
+                    "isDraft": False,
+                }
+            },
+            media_body=MediaFileUpload(str(srt))
+        ).execute()
+        captions_set.add(lang)
+        upload_record["captions_set"] = sorted(captions_set)
+        save_upload_record(upload_record)
+        print(f"   ✅ {name} subtitles attached")
+    except Exception as e:
+        print(f"   ❌ {name}: {str(e)[:150]}")
+        attachment_errors.append(f"{name}: {type(e).__name__}: {e}")
+
+# ============================================================
+# SUMMARY
+# ============================================================
+print()
+print("=" * 74)
+print("🎉 UPLOAD COMPLETE!")
+print("=" * 74)
+print()
+print(f"📺 Video URL:      https://youtu.be/{video_id}")
+print(f"🎬 Studio URL:     https://studio.youtube.com/video/{video_id}/edit")
+print(f"📝 Title:          {TITLE}")
+print()
+print(f"⚠️  Video visibility is {config['upload']['privacy'].upper()}")
+print()
+print("🎯 Next steps:")
+print("   1. Open Studio URL above")
+print("   2. Review description + tags")
+print("   3. Add Hindi audio track (if YPP eligible)")
+print("   4. Set visibility to PUBLIC")
+print()
+print("🚀 To make it public, open:")
+if attachment_errors:
+    raise SystemExit(
+        "Video uploaded, but one or more attachments failed. "
+        "Rerun this script to retry only the failed attachments: "
+        + "; ".join(attachment_errors)
+    )
+print(f"   https://studio.youtube.com/video/{video_id}/edit")
+print()

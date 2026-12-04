@@ -1,0 +1,442 @@
+{
+  "days": {
+    "2026-11-05": {
+      "gemini": {
+        "calls": 33,
+        "endpoints": {
+          "models.generate_content": 33
+        }
+      }
+    },
+    "2026-11-10": {
+      "deepseek": {
+        "calls": 11,
+        "endpoints": {
+          "chat.completions.create": 11
+        }
+      },
+      "groq": {
+        "calls": 1,
+        "endpoints": {
+          "chat.completions.create": 1
+        }
+      },
+      "edge-tts": {
+        "calls": 1,
+        "endpoints": {
+          "Communicate.save": 1
+        }
+      },
+      "pexels": {
+        "calls": 47,
+        "endpoints": {
+          "apify.pexels_search": 47
+        }
+      },
+      "gemini": {
+        "calls": 15,
+        "endpoints": {
+          "models.generate_content": 15
+        }
+      }
+    },
+    "2026-11-11": {
+      "gemini": {
+        "calls": 20,
+        "endpoints": {
+          "models.generate_content": 20
+        }
+      },
+      "deepseek": {
+        "calls": 5,
+        "endpoints": {
+          "chat.completions.create": 5
+        }
+      },
+      "groq": {
+        "calls": 1,
+        "endpoints": {
+          "chat.completions.create": 1
+        }
+      },
+      "edge-tts": {
+        "calls": 1,
+        "endpoints": {
+          "Communicate.save": 1
+        }
+      },
+      "pexels": {
+        "calls": 11,
+        "endpoints": {
+          "apify.pexels_search": 11
+        }
+      }
+    },
+    "2026-11-13": {
+      "deepseek": {
+        "calls": 23,
+        "endpoints": {
+          "chat.completions.create": 23
+        }
+      },
+      "groq": {
+        "calls": 1,
+        "endpoints": {
+          "chat.completions.create": 1
+        }
+      },
+      "edge-tts": {
+        "calls": 1,
+        "endpoints": {
+          "Communicate.save": 1
+        }
+      },
+      "pexels": {
+        "calls": 45,
+        "endpoints": {
+          "apify.pexels_search": 45
+        }
+      },
+      "gemini": {
+        "calls": 2,
+        "endpoints": {
+          "models.generate_content": 2
+        }
+      }
+    },
+    "2026-11-15": {
+      "deepseek": {
+        "calls": 48,
+        "endpoints": {
+          "chat.completions.create": 48
+        }
+      },
+      "groq": {
+        "calls": 4,
+        "endpoints": {
+          "chat.completions.create": 4
+        }
+      },
+      "edge-tts": {
+        "calls": 2,
+        "endpoints": {
+          "Communicate.save": 2
+        }
+      },
+      "pexels": {
+        "calls": 1,
+        "endpoints": {
+          "apify.pexels_search": 1
+        }
+      },
+      "gemini": {
+        "calls": 14,
+        "endpoints": {
+          "models.generate_content": 14
+        }
+      }
+    },
+    "2026-11-16": {
+      "deepseek": {
+        "calls": 7,
+        "endpoints": {
+          "chat.completions.create": 7
+        }
+      },
+      "groq": {
+        "calls": 3,
+        "endpoints": {
+          "chat.completions.create": 3
+        }
+      },
+      "edge-tts": {
+        "calls": 1,
+        "endpoints": {
+          "Communicate.save": 1
+        }
+      },
+      "gemini": {
+        "calls": 13,
+        "endpoints": {
+          "models.generate_content": 13
+        }
+      }
+    },
+    "2026-11-17": {
+      "deepseek": {
+        "calls": 6,
+        "endpoints": {
+          "chat.completions.create": 6
+        }
+      },
+      "groq": {
+        "calls": 2,
+        "endpoints": {
+          "chat.completions.create": 2
+        }
+      },
+      "edge-tts": {
+        "calls": 1,
+        "endpoints": {
+          "Communicate.save": 1
+        }
+      },
+      "pexels": {
+        "calls": 39,
+        "endpoints": {
+          "apify.pexels_search": 39
+        }
+      }
+    },
+    "2026-11-18": {
+      "groq": {
+        "calls": 2,
+        "endpoints": {
+          "chat.completions.create": 2
+        }
+      },
+      "deepseek": {
+        "calls": 11,
+        "endpoints": {
+          "chat.completions.create": 11
+        }
+      },
+      "edge-tts": {
+        "calls": 1,
+        "endpoints": {
+          "Communicate.save": 1
+        }
+      },
+      "pexels": {
+        "calls": 42,
+        "endpoints": {
+          "apify.pexels_search": 42
+        }
+      }
+    },
+    "2026-11-19": {
+      "gemini": {
+        "calls": 15,
+        "endpoints": {
+          "models.generate_content": 15
+        }
+      },
+      "deepseek": {
+        "calls": 8,
+        "endpoints": {
+          "chat.completions.create": 8
+        }
+      },
+      "groq": {
+        "calls": 1,
+        "endpoints": {
+          "chat.completions.create": 1
+        }
+      },
+      "edge-tts": {
+        "calls": 1,
+        "endpoints": {
+          "Communicate.save": 1
+        }
+      },
+      "pexels": {
+        "calls": 38,
+        "endpoints": {
+          "apify.pexels_search": 38
+        }
+      }
+    },
+    "2026-11-20": {
+      "gemini": {
+        "calls": 7,
+        "endpoints": {
+          "models.generate_content": 7
+        }
+      }
+    },
+    "2026-11-21": {
+      "deepseek": {
+        "calls": 9,
+        "endpoints": {
+          "chat.completions.create": 9
+        }
+      },
+      "groq": {
+        "calls": 1,
+        "endpoints": {
+          "chat.completions.create": 1
+        }
+      },
+      "edge-tts": {
+        "calls": 1,
+        "endpoints": {
+          "Communicate.save": 1
+        }
+      },
+      "pexels": {
+        "calls": 38,
+        "endpoints": {
+          "apify.pexels_search": 38
+        }
+      },
+      "gemini": {
+        "calls": 2,
+        "endpoints": {
+          "models.generate_content": 2
+        }
+      }
+    },
+    "2026-11-22": {
+      "gemini": {
+        "calls": 10,
+        "endpoints": {
+          "models.generate_content": 10
+        }
+      }
+    },
+    "2026-11-23": {
+      "deepseek": {
+        "calls": 24,
+        "endpoints": {
+          "chat.completions.create": 24
+        }
+      },
+      "groq": {
+        "calls": 1,
+        "endpoints": {
+          "chat.completions.create": 1
+        }
+      }
+    },
+    "2026-11-24": {
+      "groq": {
+        "calls": 3,
+        "endpoints": {
+          "chat.completions.create": 3
+        }
+      },
+      "deepseek": {
+        "calls": 21,
+        "endpoints": {
+          "chat.completions.create": 21
+        }
+      },
+      "edge-tts": {
+        "calls": 2,
+        "endpoints": {
+          "Communicate.save": 2
+        }
+      },
+      "pexels": {
+        "calls": 95,
+        "endpoints": {
+          "apify.pexels_search": 95
+        }
+      }
+    },
+    "2026-11-25": {
+      "deepseek": {
+        "calls": 20,
+        "endpoints": {
+          "chat.completions.create": 20
+        }
+      },
+      "groq": {
+        "calls": 2,
+        "endpoints": {
+          "chat.completions.create": 2
+        }
+      },
+      "edge-tts": {
+        "calls": 1,
+        "endpoints": {
+          "Communicate.save": 1
+        }
+      },
+      "pexels": {
+        "calls": 83,
+        "endpoints": {
+          "apify.pexels_search": 83
+        }
+      }
+    },
+    "2026-11-26": {
+      "groq": {
+        "calls": 2,
+        "endpoints": {
+          "chat.completions.create": 2
+        }
+      },
+      "deepseek": {
+        "calls": 8,
+        "endpoints": {
+          "chat.completions.create": 8
+        }
+      },
+      "edge-tts": {
+        "calls": 1,
+        "endpoints": {
+          "Communicate.save": 1
+        }
+      },
+      "pexels": {
+        "calls": 82,
+        "endpoints": {
+          "apify.pexels_search": 82
+        }
+      }
+    },
+    "2026-11-27": {
+      "deepseek": {
+        "calls": 4,
+        "endpoints": {
+          "chat.completions.create": 4
+        }
+      },
+      "groq": {
+        "calls": 1,
+        "endpoints": {
+          "chat.completions.create": 1
+        }
+      },
+      "edge-tts": {
+        "calls": 1,
+        "endpoints": {
+          "Communicate.save": 1
+        }
+      },
+      "pexels": {
+        "calls": 77,
+        "endpoints": {
+          "apify.pexels_search": 77
+        }
+      }
+    },
+    "2026-11-30": {
+      "deepseek": {
+        "calls": 8,
+        "endpoints": {
+          "chat.completions.create": 8
+        }
+      },
+      "groq": {
+        "calls": 1,
+        "endpoints": {
+          "chat.completions.create": 1
+        }
+      },
+      "edge-tts": {
+        "calls": 1,
+        "endpoints": {
+          "Communicate.save": 1
+        }
+      },
+      "pexels": {
+        "calls": 101,
+        "endpoints": {
+          "apify.pexels_search": 101
+        }
+      }
+    }
+  }
+}

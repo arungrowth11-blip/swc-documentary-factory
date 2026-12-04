@@ -1,0 +1,178 @@
+{
+  "days": {
+    "2026-10-20": {
+      "groq": {
+        "calls": 30,
+        "endpoints": {
+          "chat.completions.create": 30
+        }
+      },
+      "gemini": {
+        "calls": 1,
+        "endpoints": {
+          "models.generate_content": 1
+        }
+      }
+    },
+    "2026-10-21": {
+      "groq": {
+        "calls": 56,
+        "endpoints": {
+          "chat.completions.create": 56
+        }
+      },
+      "gemini": {
+        "calls": 6,
+        "endpoints": {
+          "models.generate_content": 6
+        }
+      },
+      "openrouter": {
+        "calls": 4,
+        "endpoints": {
+          "chat.completions.create": 4
+        }
+      }
+    },
+    "2026-10-22": {
+      "groq": {
+        "calls": 139,
+        "endpoints": {
+          "chat.completions.create": 139
+        }
+      },
+      "gemini": {
+        "calls": 35,
+        "endpoints": {
+          "models.generate_content": 35
+        }
+      },
+      "mistral": {
+        "calls": 48,
+        "endpoints": {
+          "chat.completions.create": 48
+        }
+      }
+    },
+    "2026-10-23": {
+      "groq": {
+        "calls": 53,
+        "endpoints": {
+          "chat.completions.create": 53
+        }
+      },
+      "nvidia": {
+        "calls": 4,
+        "endpoints": {
+          "chat.completions.create": 4
+        }
+      },
+      "mistral": {
+        "calls": 16,
+        "endpoints": {
+          "chat.completions.create": 16
+        }
+      },
+      "openrouter": {
+        "calls": 27,
+        "endpoints": {
+          "chat.completions.create": 27
+        }
+      },
+      "deepseek": {
+        "calls": 49,
+        "endpoints": {
+          "chat.completions.create": 49
+        }
+      },
+      "sambanova": {
+        "calls": 12,
+        "endpoints": {
+          "chat.completions.create": 12
+        }
+      },
+      "gemini": {
+        "calls": 15,
+        "endpoints": {
+          "models.generate_content": 15
+        }
+      },
+      "edge-tts": {
+        "calls": 1,
+        "endpoints": {
+          "Communicate.save": 1
+        }
+      },
+      "pexels": {
+        "calls": 25,
+        "endpoints": {
+          "apify.pexels_search": 25
+        }
+      }
+    },
+    "2026-10-24": {
+      "gemini": {
+        "calls": 14,
+        "endpoints": {
+          "models.generate_content": 14
+        }
+      },
+      "deepseek": {
+        "calls": 16,
+        "endpoints": {
+          "chat.completions.create": 16
+        }
+      },
+      "groq": {
+        "calls": 1,
+        "endpoints": {
+          "chat.completions.create": 1
+        }
+      },
+      "edge-tts": {
+        "calls": 1,
+        "endpoints": {
+          "Communicate.save": 1
+        }
+      },
+      "pexels": {
+        "calls": 42,
+        "endpoints": {
+          "apify.pexels_search": 42
+        }
+      }
+    },
+    "2026-10-29": {
+      "deepseek": {
+        "calls": 5,
+        "endpoints": {
+          "chat.completions.create": 5
+        }
+      },
+      "groq": {
+        "calls": 1,
+        "endpoints": {
+          "chat.completions.create": 1
+        }
+      },
+      "edge-tts": {
+        "calls": 1,
+        "endpoints": {
+          "Communicate.save": 1
+        }
+      },
+      "pexels": {
+        "calls": 10,
+        "endpoints": {
+          "apify.pexels_search": 10
+        }
+      },
+      "gemini": {
+        "calls": 4,
+        "endpoints": {
+          "models.generate_content": 4
+        }
+      }
+    }
+  }
+}

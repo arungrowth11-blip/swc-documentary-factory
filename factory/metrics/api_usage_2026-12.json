@@ -1,0 +1,38 @@
+{
+  "days": {
+    "2026-12-02": {
+      "deepseek": {
+        "calls": 6,
+        "endpoints": {
+          "chat.completions.create": 6
+        }
+      },
+      "groq": {
+        "calls": 5,
+        "endpoints": {
+          "chat.completions.create": 5
+        }
+      },
+      "edge-tts": {
+        "calls": 1,
+        "endpoints": {
+          "Communicate.save": 1
+        }
+      },
+      "pexels": {
+        "calls": 45,
+        "endpoints": {
+          "apify.pexels_search": 45
+        }
+      }
+    },
+    "2026-12-03": {
+      "groq": {
+        "calls": 1,
+        "endpoints": {
+          "chat.completions.create": 1
+        }
+      }
+    }
+  }
+}

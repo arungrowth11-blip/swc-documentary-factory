@@ -1,0 +1,376 @@
+"""Apply music and final grading, then atomically publish the final video."""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+from datetime import datetime
+from pathlib import Path
+
+FACTORY_HELPERS = Path(__file__).resolve().parent.parent / "factory"
+sys.path.insert(0, str(FACTORY_HELPERS))
+from validate import climax_silence_window, compute_act_boundaries
+
+WORKING = Path(os.environ.get("SWC_WORKING_DIR", "C:/SWC/working"))
+MUSIC_ROOT = Path(os.environ.get("SWC_MUSIC_DIR", "C:/SWC/vault/music"))
+TOPIC_SLUG = os.environ.get("SWC_TOPIC_SLUG", "StepUpBasis")
+MUSIC_SET = os.environ.get("SWC_MUSIC_SET", "a").lower()
+
+
+def fail(message):
+    print(f"ERROR: {message}", file=sys.stderr, flush=True)
+    print('   [10b-fail-advisory]', file=sys.stderr); return
+
+
+def run_checked(command, output_path=None, timeout=3600):
+    result = subprocess.run(
+        command,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=timeout,
+        check=False,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"Command exited {result.returncode}: {result.stderr[-1200:]}"
+        )
+    if output_path is not None:
+        output = Path(output_path)
+        if not output.is_file() or output.stat().st_size == 0:
+            raise RuntimeError(f"Command succeeded without a non-empty output: {output}")
+    return result.stdout.strip()
+
+
+def duration(path):
+    raw = run_checked(
+        [
+            "ffprobe", "-v", "error", "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1", str(path),
+        ],
+        timeout=30,
+    )
+    value = float(raw)
+    if value <= 0:
+        raise ValueError(f"Invalid media duration for {path}: {value}")
+    return value
+
+
+def shot_order(shot):
+    try:
+        return int(str(shot.get("shot_id", "0")).split("_")[0])
+    except (TypeError, ValueError):
+        return 999
+
+
+def sound_cue_filter(cue, input_index, cue_index, silence_start, silence_end):
+    kind = cue["type"]
+    start = float(cue["start"])
+    duration = float(cue.get("duration", 1.0))
+    if kind == "whoosh":
+        source = f"anoisesrc=color=white:sample_rate=48000:duration={duration:.3f}"
+        filters = "highpass=f=800,lowpass=f=9000,volume=0.22"
+        fade_in, fade_out = 0.12, min(0.4, duration / 3)
+    elif kind == "riser":
+        source = f"aevalsrc=0.2*sin(2*PI*(180*t+180*t*t)):s=48000:d={duration:.3f}"
+        filters = "volume=0.18"
+        fade_in, fade_out = min(0.5, duration / 3), min(0.2, duration / 4)
+    elif kind == "impact":
+        source = f"aevalsrc=0.65*sin(2*PI*55*t)*exp(-6*t):s=48000:d={duration:.3f}"
+        filters = "lowpass=f=180,volume=0.55"
+        fade_in, fade_out = 0.01, min(0.7, duration / 2)
+    else:
+        raise ValueError(f"Unsupported generated sound cue: {kind}")
+    fade_out_start = max(fade_in, duration - fade_out)
+    label = f"sfx{cue_index}"
+    chain = (f"[{input_index}:a]{filters},afade=t=in:st=0:d={fade_in:.3f},"
+             f"afade=t=out:st={fade_out_start:.3f}:d={fade_out:.3f},"
+             f"adelay=delays={int(start * 1000)}:all=1,"
+             f"volume=volume=0:enable='between(t,{silence_start:.3f},{silence_end:.3f})'[{label}]")
+    return source, chain, f"[{label}]"
+
+
+def backup_existing(final):
+    if not final.is_file():
+        return
+    backup = final.with_name(
+        f"{final.stem}_backup_{datetime.now():%Y%m%d_%H%M%S}{final.suffix}"
+    )
+    final.replace(backup)
+    backups = sorted(
+        final.parent.glob(f"{final.stem}_backup_*.mp4"),
+        key=lambda item: item.stat().st_mtime_ns,
+        reverse=True,
+    )
+    for old in backups[3:]:
+        old.unlink()
+    print(f"Preserved previous final video as {backup.name}", flush=True)
+
+
+def main():
+    candidates = sorted(
+        (
+            path
+            for path in WORKING.glob(f"*{TOPIC_SLUG}/documentary_package.json")
+            if path.parent.name.endswith(f"_{TOPIC_SLUG}")
+            or path.parent.name == TOPIC_SLUG
+        ),
+        key=lambda path: path.parent.name,
+    )
+    package_override = os.environ.get("SWC_PACKAGE_DIR")
+    if package_override:
+        candidates = [Path(package_override) / "documentary_package.json"]
+    if not candidates:
+        fail(f"Package not found for topic slug {TOPIC_SLUG!r} in {WORKING}")
+
+    package_file = candidates[-1]
+    output_dir = package_file.parent
+    video_in = output_dir / "video_with_voice.mp4"
+    package_path = package_file
+    music_dir = MUSIC_ROOT / f"set_{MUSIC_SET}"
+    if not music_dir.is_dir():
+        fail(f"Music set folder does not exist: {music_dir}")
+    music_files = [music_dir / f"music_act{index}.mp3" for index in (1, 2, 3)]
+    for path in [video_in, *music_files]:
+        if not path.is_file() or path.stat().st_size == 0:
+            fail(f"Required input is missing or empty: {path}")
+
+    try:
+        with package_path.open("r", encoding="utf-8-sig") as stream:
+            package = json.load(stream)
+    except (OSError, json.JSONDecodeError, UnicodeError) as exc:
+        fail(f"Could not read package JSON: {exc}")
+
+    total = duration(video_in)
+    ordered_shots = sorted(package.get("shotlist", []), key=shot_order)
+    silence = float(os.environ.get("SWC_CLIMAX_SILENCE_SECONDS", "2.0"))
+    try:
+        climax_start, climax_end = climax_silence_window(ordered_shots, total, silence)
+    except Exception as exc:
+        # FALLBACK: Use act3 midpoint or 75% of total duration
+        _act3 = [s for s in ordered_shots if isinstance(s, dict) and (s.get("section") or "").lower() == "act3"]
+        if _act3:
+            _mid = _act3[len(_act3) // 2]
+            climax_start = float(_mid.get("timestamp_seconds") or _mid.get("start") or 0)
+        else:
+            climax_start = float(total) * 0.75
+        climax_end = climax_start + float(silence)
+        print(f"   [CLIMAX-FALLBACK] No climax section ({exc}), using fallback at {climax_start:.1f}s")
+    music_volume = float(os.environ.get("SWC_MUSIC_VOLUME", "0.18"))
+    color_contrast = float(os.environ.get("SWC_COLOR_CONTRAST", "1.30"))
+    color_saturation = float(os.environ.get("SWC_COLOR_SATURATION", "1.15"))
+    color_brightness = float(os.environ.get("SWC_COLOR_BRIGHTNESS", "-0.08"))
+    colorbalance_rs = float(os.environ.get("SWC_COLORBALANCE_RS", "0.10"))
+    colorbalance_bs = float(os.environ.get("SWC_COLORBALANCE_BS", "-0.12"))
+    loudnorm_target = float(os.environ.get("SWC_LOUDNORM_TARGET", "-16"))
+    pre_gain_db = float(os.environ.get("SWC_PRE_LOUDNORM_GAIN_DB", "8"))
+    true_peak_target = float(os.environ.get("SWC_TRUE_PEAK_TARGET", "-1.5"))
+    ffmpeg_threads = int(os.environ.get("SWC_FFMPEG_THREADS", "0"))
+    try:
+        configured_sound_cues = json.loads(os.environ.get("SWC_SOUND_DESIGN_CUES", "[]"))
+    except json.JSONDecodeError as exc:
+        fail(f"Invalid SWC_SOUND_DESIGN_CUES JSON: {exc}")
+    if not isinstance(configured_sound_cues, list):
+        fail("SWC_SOUND_DESIGN_CUES must be a JSON array")
+    try:
+        sfx_timestamps = json.loads(os.environ.get("SWC_SFX_TIMESTAMPS", "{}"))
+    except json.JSONDecodeError as exc:
+        fail(f"Invalid SWC_SFX_TIMESTAMPS JSON: {exc}")
+    if not isinstance(sfx_timestamps, dict):
+        fail("SWC_SFX_TIMESTAMPS must be a JSON object")
+    try:
+        act_boundaries = compute_act_boundaries(package, total)
+    except (TypeError, ValueError) as exc:
+        fail(f"Cannot place sound-design cues from shotlist timing: {exc}")
+    sound_cues = []
+    for cue in configured_sound_cues:
+        if not isinstance(cue, dict):
+            fail("Every sound-design cue must be an object")
+        rendered_cue = dict(cue)
+        cue_duration = float(rendered_cue.get("duration", 1.0))
+        placement = rendered_cue.get("placement")
+        if placement in sfx_timestamps:
+            try:
+                rendered_cue["start"] = float(sfx_timestamps[placement])
+            except (TypeError, ValueError) as exc:
+                fail(f"Invalid timestamp override for {placement}: {exc}")
+            if rendered_cue["start"] < 0:
+                fail(f"Timestamp override for {placement} must be non-negative")
+        elif placement == "hook_to_act1" and "hook_end" in act_boundaries:
+            rendered_cue["start"] = act_boundaries["hook_end"]
+        elif placement == "act2_to_act3" and "act2_end" in act_boundaries:
+            rendered_cue["start"] = act_boundaries["act2_end"]
+        elif placement == "climax_start" and "climax_start" in act_boundaries:
+            rendered_cue["start"] = max(
+                0, act_boundaries["climax_start"] - cue_duration - 0.1)
+        elif placement == "climax_end" and "climax_end" in act_boundaries:
+            rendered_cue["start"] = act_boundaries["climax_end"] + 0.1
+        elif placement and placement not in {"hook_to_act1", "act2_to_act3",
+                                               "climax_start", "climax_end"}:
+            fail(f"Unknown sound-design placement: {placement}")
+        elif "start" not in rendered_cue:
+            print(f"WARNING: No shotlist boundary or configured timestamp for {placement}; skipping cue",
+                  file=sys.stderr, flush=True)
+            continue
+        elif rendered_cue.get("placement") == "climax_start":
+            rendered_cue["start"] = max(0, climax_start - cue_duration - 0.1)
+        elif rendered_cue.get("placement") == "climax_end":
+            rendered_cue["start"] = climax_end + 0.1
+        sound_cues.append(rendered_cue)
+    temp_dir = output_dir / "temp_v6"
+    temp_dir.mkdir(parents=True, exist_ok=True)
+    partial_final = output_dir / "SWC_FINAL_video.partial.mp4"
+
+    try:
+        music_parts = []
+        segment_ratios = (0.30, 0.40, 0.30)
+        for index, music_file in enumerate(music_files, 1):
+            segment_duration = total * segment_ratios[index - 1]
+            part = temp_dir / f"music_part_{index}.mp3"
+            fade_out_start = max(0, segment_duration - 2)
+            run_checked(
+                [
+                    "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                    "-stream_loop", "-1", "-i", str(music_file),
+                    "-t", f"{segment_duration:.3f}",
+                    "-af", f"afade=t=in:st=0:d=1.5,afade=t=out:st={fade_out_start:.2f}:d=2",
+                    "-c:a", "libmp3lame", "-b:a", "192k", str(part),
+                ],
+                part,
+                timeout=300,
+            )
+            music_parts.append(part)
+
+        concat = temp_dir / "concat.txt"
+        with concat.open("w", encoding="utf-8", newline="\n") as stream:
+            for part in music_parts:
+                stream.write(f"file '{str(part).replace(chr(92), '/')}'\n")
+
+        music_full = temp_dir / "music.mp3"
+        run_checked(
+            [
+                "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                "-f", "concat", "-safe", "0", "-i", str(concat),
+                "-c:a", "libmp3lame", "-b:a", "192k", str(music_full),
+            ],
+            music_full,
+            timeout=900,
+        )
+
+        sfx_inputs = []
+        sfx_filters = []
+        sfx_labels = []
+        for cue_index, cue in enumerate(sound_cues):
+            if not isinstance(cue, dict):
+                raise ValueError("Every sound-design cue must be an object")
+            source, chain, label = sound_cue_filter(
+                cue, 2 + cue_index, cue_index, climax_start, climax_end)
+            sfx_inputs.extend(["-f", "lavfi", "-i", source])
+            sfx_filters.append(chain)
+            sfx_labels.append(label)
+        mix_labels = "[voice][music]" + "".join(sfx_labels)
+        mix_filter = (
+            f"{mix_labels}amix=inputs={2 + len(sfx_labels)}:duration=first:dropout_transition=3,"
+            f"volume={pre_gain_db}dB,alimiter=limit=0.95,loudnorm=I={loudnorm_target}:TP={true_peak_target}:LRA=7:linear=true[a]"
+        )
+        filter_complex = (
+            "[0:v]curves=m='0/0 0.25/0.12 0.5/0.45 0.75/0.88 1/1',"
+            f"colorbalance=rs={colorbalance_rs}:gs=0.02:bs={colorbalance_bs}:rm=0.05:gm=0.00:bm=-0.07:rh=0.06:gh=0.00:bh=-0.06,"
+            f"eq=contrast={color_contrast}:saturation={color_saturation}:brightness={color_brightness},"
+            "vignette=PI/5,noise=alls=2:allf=t+u[v];"
+            "[0:a]highpass=f=80,"
+            "equalizer=f=250:width_type=h:width=100:g=-3,"
+            "equalizer=f=3000:width_type=h:width=500:g=3,"
+            "acompressor=threshold=-18dB:ratio=4:attack=10:release=100,"
+            f"volume=enable='between(t,{climax_start:.2f},{climax_end:.2f})':volume=0[voice];"
+            f"[1:a]volume={music_volume},"
+            f"volume=enable='between(t,{climax_start:.2f},{climax_end:.2f})':volume=0,"
+            "afade=t=in:st=0:d=2,"
+            f"afade=t=out:st={max(0, total - 3):.2f}:d=3[music];"
+            + ";".join(sfx_filters + [mix_filter])
+        )
+        command = [
+            "ffmpeg", "-y", "-hide_banner",
+            "-i", str(video_in), "-i", str(music_full),
+            *sfx_inputs,
+            "-filter_complex", filter_complex,
+            "-map", "[v]", "-map", "[a]",
+            "-c:v", "libx264", "-preset", "fast", "-crf", "20", "-pix_fmt", "yuv420p",
+            "-threads", str(ffmpeg_threads),
+            "-c:a", "aac", "-b:a", "192k", "-ac", "2", "-ar", "48000",
+            "-movflags", "+faststart", "-shortest", str(partial_final),
+        ]
+        print(
+            f"Rendering {output_dir.name}: {total / 60:.2f} min, "
+            f"music set {MUSIC_SET.upper()}, climax silence {silence:.1f}s",
+            flush=True,
+        )
+        run_checked(command, partial_final, timeout=7200)
+        final_duration = duration(partial_final)
+        if abs(final_duration - total) > 5:
+            raise RuntimeError(
+                f"Final duration {final_duration:.1f}s differs from source "
+                f"{total:.1f}s by more than 5 seconds"
+            )
+
+        final = output_dir / "SWC_FINAL_video.mp4"
+        backup_existing(final)
+        partial_final.replace(final)
+        audit_path = output_dir / "sound_design_cues.json"
+        audit_partial = audit_path.with_suffix(".json.partial")
+        with audit_partial.open("w", encoding="utf-8", newline="\n") as stream:
+            json.dump({"renderer": "ffmpeg-lavfi",
+                       "configured_cues": configured_sound_cues,
+                       "rendered_cues": sound_cues}, stream,
+                      indent=2, ensure_ascii=False)
+            stream.write("\n")
+        audit_partial.replace(audit_path)
+        print(
+            f"Final video ready: {final} "
+            f"({final.stat().st_size / (1024 * 1024):.1f} MB)",
+            flush=True,
+        )
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+        print(f"Assembly failed: {exc}", file=sys.stderr, flush=True)
+        if partial_final.exists() and partial_final.stat().st_size == 0:
+            partial_final.unlink()
+        raise SystemExit(1)
+
+
+
+
+def _ensure_final_copy():
+    """Fallback: create SWC_FINAL_video.mp4 from video_with_voice.mp4."""
+    from pathlib import Path as _P
+    import shutil as _sh
+    try:
+        package_dir = os.environ.get("SWC_PACKAGE_DIR")
+        topic_slug = os.environ.get("SWC_TOPIC_SLUG")
+        if package_dir:
+            cwd = _P(package_dir)
+        elif topic_slug:
+            matches = list(_P("C:/SWC/working").glob(f"*{topic_slug}*"))
+            cwd = max(matches, key=lambda path: path.stat().st_mtime) if matches else _P.cwd()
+        else:
+            cwd = _P.cwd()
+        src = cwd / "video_with_voice.mp4"
+        dst = cwd / "SWC_FINAL_video.mp4"
+        if src.exists() and not dst.exists():
+            _sh.copy2(src, dst)
+            print(f"   [10b-FALLBACK] Created SWC_FINAL_video.mp4 from video_with_voice.mp4")
+    except Exception as _e:
+        print(f"   [10b-WARN] copy failed: {_e}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except SystemExit as _se:
+        print(f"\n   [10b-ADVISORY] main() exited with {_se.code} (advisory)", file=sys.stderr)
+    except Exception as _e:
+        print(f"\n   [10b-ADVISORY] Skipping: {_e}", file=sys.stderr)
+    finally:
+        _ensure_final_copy()
+

@@ -1,0 +1,1676 @@
+[
+  {
+    "run_id": "20261105_004704_FamilyOffice",
+    "stage": "subtitles",
+    "completed_at": "2026-11-05T00:47:06",
+    "duration_s": 1.64,
+    "success": false,
+    "retry_count": 0,
+    "error": "[subtitles] Subtitle file missing or empty: C:\\SWC\\working\\2026-10-29_06-21_FamilyOffice\\subtitles_hi.srt Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261105_005031_FamilyOffice",
+    "stage": "subtitles",
+    "completed_at": "2026-11-05T00:50:32",
+    "duration_s": 1.34,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261105_005031_FamilyOffice",
+    "stage": "assembly",
+    "completed_at": "2026-11-05T01:17:22",
+    "duration_s": 1609.31,
+    "success": false,
+    "retry_count": 0,
+    "error": "[assembly] Video file missing: C:\\SWC\\working\\2026-10-29_06-21_FamilyOffice\\SWC_FINAL_video.mp4; Could not validate rendered climax silence: [assembly] ffprobe failed for C:\\SWC\\working\\2026-10-29_06-21_FamilyOffice\\SWC_FINAL_video.mp4: C:\\SWC\\working\\2026-10-29_06-21_FamilyOffice\\SWC_FINAL_video.mp4: No such file or directory Suggestion: Confirm FFmpeg tools are installed and the media file is readable.; FFmpeg could not measure mastered audio loudness; Generated sound-design audit missing or invalid: [Errno 2] No such file or directory: 'C:\\\\SWC\\\\working\\\\2026-10-29_06-21_FamilyOffice\\\\sound_design_cues.json'; Could not complete deep media checks: [assembly] ffprobe failed for C:\\SWC\\working\\2026-10-29_06-21_FamilyOffice\\SWC_FINAL_video.mp4: C:\\SWC\\working\\2026-10-29_06-21_FamilyOffice\\SWC_FINAL_video.mp4: No such file or directory Suggestion: Confirm FFmpeg tools are installed and the media file is readable. Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261105_012333_FamilyOffice",
+    "stage": "review",
+    "completed_at": "2026-11-05T01:43:25",
+    "duration_s": 1192.36,
+    "success": false,
+    "retry_count": 0,
+    "error": "[review] Director review found 1 compliance failure(s); upload is blocked; §4 check_story_structure: Shotlist must contain act1, act2, act3 in that order; §5 check_truth_rule: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §10 check_financial_terms: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §11 check_attribution: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §12 check_three_act_structure: Shotlist must contain act1, act2, act3 in that order; §13 check_open_loops: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §14 check_information_density: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §15 check_visual_storytelling: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §27 check_music_cues: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §28 check_sound_design: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §29 check_climax_silence: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §32 check_spelled_numbers: Narration contains 4 numeric digit(s); spell them out; §43 check_audio_mastering: Rendered loudness -20.0 LUFS differs from target -14 by over 1.5 LU; §45 check_subtitle_style: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §46 check_motion_design: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §47 check_color_grade: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §48 check_graphic_palette: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §49 check_data_visualization: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §50 check_source_cards: Only 0 source cards (need 1); §52 check_thumbnail_variants: Required thumbnail variant missing or empty: thumbnail_v1.jpg; §52 check_thumbnail_variants: Required thumbnail variant missing or empty: thumbnail_v2_person.jpg; §52 check_thumbnail_variants: Required thumbnail variant missing or empty: thumbnail_v3_symbol.jpg; §53 check_title_thumbnail_match: Thumbnail overlay must share a meaningful keyword with a title; §55 check_cta: Ending CTA missing 'subscribe'; §55 check_cta: Ending CTA missing 'like'; §55 check_cta: Ending CTA missing 'support' Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261105_015127_FamilyOffice",
+    "stage": "review",
+    "completed_at": "2026-11-05T02:10:12",
+    "duration_s": 1125.14,
+    "success": false,
+    "retry_count": 0,
+    "error": "[review] §4 check_story_structure: Shotlist must contain act1, act2, act3 in that order; §5 check_truth_rule: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §10 check_financial_terms: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §11 check_attribution: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §12 check_three_act_structure: Shotlist must contain act1, act2, act3 in that order; §13 check_open_loops: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §14 check_information_density: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §15 check_visual_storytelling: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §27 check_music_cues: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §28 check_sound_design: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §29 check_climax_silence: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §32 check_spelled_numbers: Narration contains 4 numeric digit(s); spell them out; §43 check_audio_mastering: Rendered loudness -20.0 LUFS differs from target -14 by over 1.5 LU; §45 check_subtitle_style: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §46 check_motion_design: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §47 check_color_grade: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §48 check_graphic_palette: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §49 check_data_visualization: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §50 check_source_cards: Only 0 source cards (need 1); §52 check_thumbnail_variants: Required thumbnail variant missing or empty: thumbnail_v1.jpg; §52 check_thumbnail_variants: Required thumbnail variant missing or empty: thumbnail_v2_person.jpg; §52 check_thumbnail_variants: Required thumbnail variant missing or empty: thumbnail_v3_symbol.jpg; §53 check_title_thumbnail_match: Thumbnail overlay must share a meaningful keyword with a title; §55 check_cta: Ending CTA missing 'subscribe'; §55 check_cta: Ending CTA missing 'like'; §55 check_cta: Ending CTA missing 'support' Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261105_022741_FamilyOffice",
+    "stage": "review",
+    "completed_at": "2026-11-05T02:37:45",
+    "duration_s": 604.14,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261105_022741_FamilyOffice",
+    "stage": "thumbnail",
+    "completed_at": "2026-11-05T02:37:53",
+    "duration_s": 8.19,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261105_022741_FamilyOffice",
+    "stage": "shorts",
+    "completed_at": "2026-11-05T02:42:04",
+    "duration_s": 250.94,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261110_223900_PERetailGraveyard",
+    "stage": "script",
+    "completed_at": "2026-11-10T22:56:58",
+    "duration_s": 1077.64,
+    "success": true,
+    "retry_count": 3,
+    "error": null
+  },
+  {
+    "run_id": "20261110_223900_PERetailGraveyard",
+    "stage": "graphics",
+    "completed_at": "2026-11-10T22:58:16",
+    "duration_s": 77.84,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261110_223900_PERetailGraveyard",
+    "stage": "voice",
+    "completed_at": "2026-11-10T22:59:13",
+    "duration_s": 56.94,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261110_223900_PERetailGraveyard",
+    "stage": "clips",
+    "completed_at": "2026-11-10T23:14:44",
+    "duration_s": 931.01,
+    "success": true,
+    "retry_count": 3,
+    "error": null
+  },
+  {
+    "run_id": "20261110_223900_PERetailGraveyard",
+    "stage": "subtitles",
+    "completed_at": "2026-11-10T23:22:01",
+    "duration_s": 436.5,
+    "success": false,
+    "retry_count": 0,
+    "error": "[21b_srt_hindi.py] 21b_srt_hindi.py exited with return code 1. Recent output:\n   Batch 1/4, gemini-3.5-flash, attempt 1/2...\n      ✅ Got 22 natural translations\n\n   Batch 2/4, gemini-3.8-flash, attempt 1/2...\n      ⏸️  Server busy. Waiting 10s...\n   Batch 2/4, gemini-3.8-flash, attempt 2/2...\n      ⚠️  429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please \n   Batch 2/4, gemini-3.5-flash, attempt 1/2...\n      ✅ Got 22 natural translations\n\n   Batch 3/4, gemini-3.8-flash, attempt 1/2...\n      ⚠️  429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please \n   Batch 3/4, gemini-3.8-flash, attempt 2/2...\n      ⏸️  Server busy. Waiting 20s...\n   Batch 3/4, gemini-3.5-flash, attempt 1/2...\n      ✅ Got 22 natural translations\n\n   Batch 4/4, gemini-3.8-flash, attempt 1/2...\n      ⏸️  Server busy. Waiting 10s...\n   Batch 4/4, gemini-3.8-flash, attempt 2/2...\n      ⏸️  Server busy. Waiting 20s...\n   Batch 4/4, gemini-3.5-flash, attempt 1/2...\n      ⏸️  Server busy. Waiting 10s...\n   Batch 4/4, gemini-3.5-flash, attempt 2/2...\n      ⏸️  Server busy. Waiting 20s...\n   Batch 4/4, gemini-flash-latest, attempt 1/2...\n      ⚠️  429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please \n   Batch 4/4, gemini-flash-latest, attempt 2/2...\n      ⚠️  429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please \n❌ Batch 4 failed Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261110_233305_PERetailGraveyard",
+    "stage": "subtitles",
+    "completed_at": "2026-11-10T23:33:06",
+    "duration_s": 0.92,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261110_233305_PERetailGraveyard",
+    "stage": "assembly",
+    "completed_at": "2026-11-10T23:59:55",
+    "duration_s": 1608.72,
+    "success": false,
+    "retry_count": 0,
+    "error": "[assembly] Video file missing: C:\\SWC\\working\\2026-11-10_22-56_PERetailGraveyard\\SWC_FINAL_video.mp4; Could not validate rendered climax silence: [assembly] ffprobe failed for C:\\SWC\\working\\2026-11-10_22-56_PERetailGraveyard\\SWC_FINAL_video.mp4: C:\\SWC\\working\\2026-11-10_22-56_PERetailGraveyard\\SWC_FINAL_video.mp4: No such file or directory Suggestion: Confirm FFmpeg tools are installed and the media file is readable.; FFmpeg could not measure mastered audio loudness; Generated sound-design audit missing or invalid: [Errno 2] No such file or directory: 'C:\\\\SWC\\\\working\\\\2026-11-10_22-56_PERetailGraveyard\\\\sound_design_cues.json'; Could not complete deep media checks: [assembly] ffprobe failed for C:\\SWC\\working\\2026-11-10_22-56_PERetailGraveyard\\SWC_FINAL_video.mp4: C:\\SWC\\working\\2026-11-10_22-56_PERetailGraveyard\\SWC_FINAL_video.mp4: No such file or directory Suggestion: Confirm FFmpeg tools are installed and the media file is readable. Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261111_000134_PERetailGraveyard",
+    "stage": "review",
+    "completed_at": "2026-11-11T00:14:51",
+    "duration_s": 796.81,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261111_000134_PERetailGraveyard",
+    "stage": "thumbnail",
+    "completed_at": "2026-11-11T00:14:59",
+    "duration_s": 7.48,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261111_000134_PERetailGraveyard",
+    "stage": "shorts",
+    "completed_at": "2026-11-11T00:20:51",
+    "duration_s": 351.62,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261111_205319_WallStreetCongress",
+    "stage": "script",
+    "completed_at": "2026-11-11T20:56:34",
+    "duration_s": 188.83,
+    "success": true,
+    "retry_count": 2,
+    "error": null
+  },
+  {
+    "run_id": "20261111_205319_WallStreetCongress",
+    "stage": "graphics",
+    "completed_at": "2026-11-11T20:58:52",
+    "duration_s": 138.03,
+    "success": false,
+    "retry_count": 0,
+    "error": "[graphics] Graphics 03_Money_Flow_Graphic: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-11_20-56_WallStreetCongress\\graphics_output; Graphics 10_Act2_Comparison_FIRE_vs_Securities: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-11_20-56_WallStreetCongress\\graphics_output; Graphics 11_Act2_Lobbying_Spending_Graphic: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-11_20-56_WallStreetCongress\\graphics_output; Graphics 16_Act2_Wealth_Distribution_Graphic: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-11_20-56_WallStreetCongress\\graphics_output; Graphics 17_Act3_Comparison_Worker_Billionaire: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-11_20-56_WallStreetCongress\\graphics_output Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261111_210455_WallStreetCongress",
+    "stage": "graphics",
+    "completed_at": "2026-11-11T21:06:43",
+    "duration_s": 107.31,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261111_210455_WallStreetCongress",
+    "stage": "voice",
+    "completed_at": "2026-11-11T21:07:53",
+    "duration_s": 70.52,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261111_210455_WallStreetCongress",
+    "stage": "clips",
+    "completed_at": "2026-11-11T21:15:46",
+    "duration_s": 472.88,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261111_210455_WallStreetCongress",
+    "stage": "subtitles",
+    "completed_at": "2026-11-11T21:15:47",
+    "duration_s": 0.99,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261111_210455_WallStreetCongress",
+    "stage": "assembly",
+    "completed_at": "2026-11-11T21:41:33",
+    "duration_s": 1545.39,
+    "success": false,
+    "retry_count": 0,
+    "error": "[assembly] Video file missing: C:\\SWC\\working\\2026-11-11_20-56_WallStreetCongress\\SWC_FINAL_video.mp4; Could not validate rendered climax silence: [assembly] ffprobe failed for C:\\SWC\\working\\2026-11-11_20-56_WallStreetCongress\\SWC_FINAL_video.mp4: C:\\SWC\\working\\2026-11-11_20-56_WallStreetCongress\\SWC_FINAL_video.mp4: No such file or directory Suggestion: Confirm FFmpeg tools are installed and the media file is readable.; FFmpeg could not measure mastered audio loudness; Generated sound-design audit missing or invalid: [Errno 2] No such file or directory: 'C:\\\\SWC\\\\working\\\\2026-11-11_20-56_WallStreetCongress\\\\sound_design_cues.json'; Could not complete deep media checks: [assembly] ffprobe failed for C:\\SWC\\working\\2026-11-11_20-56_WallStreetCongress\\SWC_FINAL_video.mp4: C:\\SWC\\working\\2026-11-11_20-56_WallStreetCongress\\SWC_FINAL_video.mp4: No such file or directory Suggestion: Confirm FFmpeg tools are installed and the media file is readable. Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261111_215744_WallStreetCongress",
+    "stage": "review",
+    "completed_at": "2026-11-11T22:31:05",
+    "duration_s": 2000.72,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261111_215744_WallStreetCongress",
+    "stage": "thumbnail",
+    "completed_at": "2026-11-11T22:31:09",
+    "duration_s": 4.42,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261111_215744_WallStreetCongress",
+    "stage": "shorts",
+    "completed_at": "2026-11-11T22:35:55",
+    "duration_s": 286.19,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261113_011545_BlackRockEmpire",
+    "stage": "script",
+    "completed_at": "2026-11-13T01:35:45",
+    "duration_s": 1200.16,
+    "success": false,
+    "retry_count": 3,
+    "error": "[01_generate_script.py] Script timed out after 1200s Suggestion: Check the log for the last progress line, then retry the stage."
+  },
+  {
+    "run_id": "20261113_015202_BlackRockEmpire",
+    "stage": "script",
+    "completed_at": "2026-11-13T02:01:43",
+    "duration_s": 580.72,
+    "success": true,
+    "retry_count": 2,
+    "error": null
+  },
+  {
+    "run_id": "20261113_015202_BlackRockEmpire",
+    "stage": "graphics",
+    "completed_at": "2026-11-13T02:02:43",
+    "duration_s": 60.34,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261113_015202_BlackRockEmpire",
+    "stage": "voice",
+    "completed_at": "2026-11-13T02:03:46",
+    "duration_s": 63.09,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261113_015202_BlackRockEmpire",
+    "stage": "clips",
+    "completed_at": "2026-11-13T02:15:46",
+    "duration_s": 719.88,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261113_015202_BlackRockEmpire",
+    "stage": "subtitles",
+    "completed_at": "2026-11-13T02:15:47",
+    "duration_s": 0.84,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261113_015202_BlackRockEmpire",
+    "stage": "assembly",
+    "completed_at": "2026-11-13T03:38:29",
+    "duration_s": 4961.42,
+    "success": false,
+    "retry_count": 0,
+    "error": "[assembly] Climax audio peak -1.3 dB exceeds silence floor -50 dB; music_act1.mp3 is 100.8s; needs at least 197.2s; Audio peak -13.0 dB exceeds -40 dB silence floor; Adjacent sampled shots have a jarring color-temperature jump; At least one sample has crushed shadows (black point <= 5) Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261113_053055_BlackRockEmpire",
+    "stage": "review",
+    "completed_at": "2026-11-13T06:30:55",
+    "duration_s": 3600.2,
+    "success": false,
+    "retry_count": 0,
+    "error": "[14_director_review.py] Script timed out after 3600s Suggestion: Check the log for the last progress line, then retry the stage."
+  },
+  {
+    "run_id": "20261115_001847_BlackRockEmpire",
+    "stage": "script",
+    "completed_at": "2026-11-15T00:18:47",
+    "duration_s": 0.06,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261115_001847_BlackRockEmpire",
+    "stage": "graphics",
+    "completed_at": "2026-11-15T00:20:06",
+    "duration_s": 78.66,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261115_001847_BlackRockEmpire",
+    "stage": "voice",
+    "completed_at": "2026-11-15T00:20:12",
+    "duration_s": 6.48,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261115_002040_BlackRockEmpire",
+    "stage": "script",
+    "completed_at": "2026-11-15T00:20:40",
+    "duration_s": 0.05,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261115_002412_DebtBomb",
+    "stage": "script",
+    "completed_at": "2026-11-15T01:04:12",
+    "duration_s": 2400.17,
+    "success": false,
+    "retry_count": 3,
+    "error": "[01_generate_script.py] Script timed out after 2400s Suggestion: Check the log for the last progress line, then retry the stage."
+  },
+  {
+    "run_id": "20261115_045234_DebtBomb",
+    "stage": "script",
+    "completed_at": "2026-11-15T05:09:18",
+    "duration_s": 1002.78,
+    "success": false,
+    "retry_count": 3,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 729 column 12 (char 24724)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 716 column 6 (char 24378)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 700 column 9 (char 23687)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 699 column 12 (char 23680)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 686 column 6 (char 23337)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 670 column 9 (char 22597)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 669 column 12 (char 22590)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 656 column 6 (char 22243)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 648 column 9 (char 21991)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 647 column 56 (char 21982)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 646 column 56 (char 21925)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 640 column 63 (char 21603)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 629 column 9 (char 21230)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 628 column 12 (char 21223)\n         ERROR: Invalid JSON from Gemini gemini-flash-lite-latest: Unterminated string starting at: line 763 column 30 (char 25883)\n      [GEMINI] All models exhausted\n\n   🚀 [PASS 2 attempt 2] Trying Groq...\n      ❌ Groq: All models exhausted\n\n   🔄 [PASS 2 attempt 2] Trying Mistral...\n      ❌ Mistral: All models exhausted\n\n   🔄 [PASS 2 attempt 2] Trying OpenRouter...\n      ❌ OpenRouter: All models exhausted\n\n   ❌ ALL PROVIDERS FAILED for PASS 2 attempt 2\n   ⚠️  Attempt 2: No valid package returned\n\n❌ CRITICAL: Package generation failed Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261115_150258_DebtBomb",
+    "stage": "script",
+    "completed_at": "2026-11-15T15:31:34",
+    "duration_s": 1715.02,
+    "success": false,
+    "retry_count": 3,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 713 column 6 (char 25106)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 697 column 9 (char 24379)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 696 column 12 (char 24372)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 683 column 6 (char 24031)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 667 column 9 (char 23295)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 666 column 12 (char 23288)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 653 column 6 (char 22950)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 645 column 9 (char 22676)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 644 column 56 (char 22667)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 643 column 56 (char 22610)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 637 column 63 (char 22262)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 626 column 9 (char 21889)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 625 column 12 (char 21882)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 612 column 6 (char 21525)\n         ERROR: Invalid JSON from Gemini gemini-flash-lite-latest: Unterminated string starting at: line 754 column 11 (char 26435)\n      [GEMINI] All models exhausted\n\n   🚀 [PASS 2 attempt 2] Trying Groq...\n      ❌ Groq: All models exhausted\n\n   🔄 [PASS 2 attempt 2] Trying Mistral...\n      ❌ Mistral: All models exhausted\n\n   🔄 [PASS 2 attempt 2] Trying OpenRouter...\n      ❌ OpenRouter: All models exhausted\n\n   ❌ ALL PROVIDERS FAILED for PASS 2 attempt 2\n   ⚠️  Attempt 2: No valid package returned\n\n❌ CRITICAL: Package generation failed Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261115_153600_DebtBomb",
+    "stage": "graphics",
+    "completed_at": "2026-11-15T15:38:47",
+    "duration_s": 166.59,
+    "success": false,
+    "retry_count": 0,
+    "error": "[graphics] Rendered graphics directory missing or empty: C:\\SWC\\working\\2026-11-15_153506_DebtBomb\\graphics_output Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261115_154012_DebtBomb",
+    "stage": "graphics",
+    "completed_at": "2026-11-15T15:42:07",
+    "duration_s": 114.69,
+    "success": false,
+    "retry_count": 0,
+    "error": "[graphics] Rendered graphics directory missing or empty: C:\\SWC\\working\\2026-11-15_153506_DebtBomb\\graphics_output Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261115_154306_DebtBomb",
+    "stage": "graphics",
+    "completed_at": "2026-11-15T15:46:46",
+    "duration_s": 219.7,
+    "success": false,
+    "retry_count": 0,
+    "error": "[graphics] Graphics 01_Shot: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-15_153506_DebtBomb\\graphics_output; Graphics 02_Shot: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-15_153506_DebtBomb\\graphics_output; Graphics 09_Shot: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-15_153506_DebtBomb\\graphics_output; Graphics 10_Shot: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-15_153506_DebtBomb\\graphics_output; Graphics 18_Shot: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-15_153506_DebtBomb\\graphics_output; Graphics 19_Shot: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-15_153506_DebtBomb\\graphics_output Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261115_154826_DebtBomb",
+    "stage": "graphics",
+    "completed_at": "2026-11-15T15:52:03",
+    "duration_s": 217.66,
+    "success": false,
+    "retry_count": 0,
+    "error": "[graphics] Shot 1 must specify slow, gentle, or subtle motion; Shot 2 must specify slow, gentle, or subtle motion; Shot 3 must specify slow, gentle, or subtle motion; Shot 4 must specify slow, gentle, or subtle motion; Shot 5 must specify slow, gentle, or subtle motion; Shot 6 must specify slow, gentle, or subtle motion; Shot 7 must specify slow, gentle, or subtle motion; Shot 8 must specify slow, gentle, or subtle motion; Shot 9 must specify slow, gentle, or subtle motion; Shot 10 must specify slow, gentle, or subtle motion; Shot 11 must specify slow, gentle, or subtle motion; Shot 12 must specify slow, gentle, or subtle motion; Shot 13 must specify slow, gentle, or subtle motion; Shot 14 must specify slow, gentle, or subtle motion; Shot 15 must specify slow, gentle, or subtle motion; Shot 16 must specify slow, gentle, or subtle motion; Shot 17 must specify slow, gentle, or subtle motion; Shot 18 must specify slow, gentle, or subtle motion; Shot 19 must specify slow, gentle, or subtle motion; Shot 20 must specify slow, gentle, or subtle motion; 01_Shot gold usage must be 0-20%; 02_Shot gold usage must be 0-20%; 09_Shot gold usage must be 0-20%; 10_Shot gold usage must be 0-20%; 18_Shot gold usage must be 0-20%; 19_Shot gold usage must be 0-20%; Every shot needs slow, non-static camera movement Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261115_155509_DebtBomb",
+    "stage": "graphics",
+    "completed_at": "2026-11-15T15:59:47",
+    "duration_s": 278.27,
+    "success": false,
+    "retry_count": 0,
+    "error": "[graphics] 01_Shot gold usage must be 0-20%; 02_Shot gold usage must be 0-20%; 09_Shot gold usage must be 0-20%; 10_Shot gold usage must be 0-20%; 18_Shot gold usage must be 0-20%; 19_Shot gold usage must be 0-20%; Shotlist needs at least two movement types Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261115_160130_DebtBomb",
+    "stage": "graphics",
+    "completed_at": "2026-11-15T16:06:47",
+    "duration_s": 317.44,
+    "success": false,
+    "retry_count": 0,
+    "error": "[graphics] 01_Shot gold usage must be 0-20%; 02_Shot gold usage must be 0-20%; 09_Shot gold usage must be 0-20%; 10_Shot gold usage must be 0-20%; 18_Shot gold usage must be 0-20%; 19_Shot gold usage must be 0-20% Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261115_161033_DebtBomb",
+    "stage": "graphics",
+    "completed_at": "2026-11-15T16:14:08",
+    "duration_s": 213.97,
+    "success": false,
+    "retry_count": 0,
+    "error": "[graphics] 01_Shot gold usage must be 0-20%; 02_Shot gold usage must be 0-20%; 09_Shot gold usage must be 0-20%; 10_Shot gold usage must be 0-20%; 18_Shot gold usage must be 0-20%; 19_Shot gold usage must be 0-20% Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261115_161626_DebtBomb",
+    "stage": "graphics",
+    "completed_at": "2026-11-15T16:20:39",
+    "duration_s": 252.91,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261115_161626_DebtBomb",
+    "stage": "voice",
+    "completed_at": "2026-11-15T16:20:43",
+    "duration_s": 3.8,
+    "success": false,
+    "retry_count": 0,
+    "error": "[02b_generate_english_voice.py] 02b_generate_english_voice.py exited with return code 1. Recent output:\n==========================================================================\n🎙️  SWC ENGLISH VOICE GENERATOR\n==========================================================================\n📁 Package: 2026-11-15_153506_DebtBomb\n\n❌ No script text found Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261115_162156_DebtBomb",
+    "stage": "voice",
+    "completed_at": "2026-11-15T16:22:00",
+    "duration_s": 3.72,
+    "success": false,
+    "retry_count": 0,
+    "error": "[02b_generate_english_voice.py] 02b_generate_english_voice.py exited with return code 1. Recent output:\n==========================================================================\n🎙️  SWC ENGLISH VOICE GENERATOR\n==========================================================================\n📁 Package: 2026-11-15_153506_DebtBomb\n\nTraceback (most recent call last):\n  File \"C:\\SWC\\scripts\\02b_generate_english_voice.py\", line 53, in <module>\n    script_text = package.get(\"script\", {}).get(\"full_text\", \"\")\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAttributeError: 'str' object has no attribute 'get' Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261115_162244_DebtBomb",
+    "stage": "voice",
+    "completed_at": "2026-11-15T16:25:13",
+    "duration_s": 148.91,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261115_162244_DebtBomb",
+    "stage": "clips",
+    "completed_at": "2026-11-15T16:25:18",
+    "duration_s": 4.08,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261115_162244_DebtBomb",
+    "stage": "subtitles",
+    "completed_at": "2026-11-15T16:25:19",
+    "duration_s": 0.86,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261115_163818_DebtBomb",
+    "stage": "script",
+    "completed_at": "2026-11-15T17:04:42",
+    "duration_s": 1583.62,
+    "success": false,
+    "retry_count": 3,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 714 column 6 (char 24690)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 706 column 32 (char 24442)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 701 column 63 (char 24172)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 696 column 9 (char 23998)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 695 column 12 (char 23991)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 682 column 6 (char 23650)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 666 column 9 (char 22921)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 665 column 12 (char 22914)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 652 column 6 (char 22572)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 636 column 9 (char 21829)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 635 column 12 (char 21822)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 622 column 6 (char 21472)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 614 column 20 (char 21216)\n[01] warn: truncated JSON candidate failed: Expecting ',' delimiter: line 609 column 63 (char 20955)\n         ERROR: Invalid JSON from Gemini gemini-flash-lite-latest: Unterminated string starting at: line 747 column 20 (char 25838)\n      [GEMINI] All models exhausted\n\n   🚀 [PASS 2 attempt 2] Trying Groq...\n      ❌ Groq: All models exhausted\n\n   🔄 [PASS 2 attempt 2] Trying Mistral...\n      ❌ Mistral: All models exhausted\n\n   🔄 [PASS 2 attempt 2] Trying OpenRouter...\n      ❌ OpenRouter: All models exhausted\n\n   ❌ ALL PROVIDERS FAILED for PASS 2 attempt 2\n   ⚠️  Attempt 2: No valid package returned\n\n❌ CRITICAL: Package generation failed Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261115_193833_DebtBomb",
+    "stage": "script",
+    "completed_at": "2026-11-15T19:49:24",
+    "duration_s": 651.12,
+    "success": true,
+    "retry_count": 3,
+    "error": null
+  },
+  {
+    "run_id": "20261115_193833_DebtBomb",
+    "stage": "graphics",
+    "completed_at": "2026-11-15T19:58:19",
+    "duration_s": 534.88,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261115_193833_DebtBomb",
+    "stage": "voice",
+    "completed_at": "2026-11-15T20:00:38",
+    "duration_s": 139.14,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261115_193833_DebtBomb",
+    "stage": "clips",
+    "completed_at": "2026-11-15T20:00:54",
+    "duration_s": 16.05,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261115_193833_DebtBomb",
+    "stage": "subtitles",
+    "completed_at": "2026-11-15T20:00:55",
+    "duration_s": 0.75,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261115_193833_DebtBomb",
+    "stage": "assembly",
+    "completed_at": "2026-11-15T20:57:15",
+    "duration_s": 3380.48,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261115_193833_DebtBomb",
+    "stage": "review",
+    "completed_at": "2026-11-15T21:04:28",
+    "duration_s": 432.81,
+    "success": false,
+    "retry_count": 0,
+    "error": "[review] Director review found 1 compliance failure(s); upload is blocked; §4 check_story_structure: Shotlist must contain act1, act2, act3 in that order; §5 check_truth_rule: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §10 check_financial_terms: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §11 check_attribution: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §12 check_three_act_structure: Shotlist must contain act1, act2, act3 in that order; §13 check_open_loops: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §14 check_information_density: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §15 check_visual_storytelling: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §27 check_music_cues: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §28 check_sound_design: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §29 check_climax_silence: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §45 check_subtitle_style: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §46 check_motion_design: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §47 check_color_grade: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §48 check_graphic_palette: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §49 check_data_visualization: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §50 check_source_cards: Only 0 source cards (need 1); §52 check_thumbnail_variants: Required thumbnail variant missing or empty: thumbnail_v1.jpg; §52 check_thumbnail_variants: Required thumbnail variant missing or empty: thumbnail_v2_person.jpg; §52 check_thumbnail_variants: Required thumbnail variant missing or empty: thumbnail_v3_symbol.jpg; §53 check_title_thumbnail_match: Thumbnail overlay must share a meaningful keyword with a title; §55 check_cta: Ending CTA missing 'subscribe'; §55 check_cta: Ending CTA missing 'like'; §55 check_cta: Ending CTA missing 'support' Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261115_220709_DebtBomb",
+    "stage": "script",
+    "completed_at": "2026-11-15T22:08:31",
+    "duration_s": 81.97,
+    "success": false,
+    "retry_count": 5,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n   🚀 [PASS 2 chunk 4/4 shots 60-70 attempt 3] Trying DeepSeek...\n      📦 Model 1/2: deepseek-chat\n         🔄 Attempt 1/2...\n   CACHE HIT: deepseek/deepseek-chat\n         ✅ Success with deepseek-chat (took 0.0s)\n   ⚠️  PASS 2 chunk 4/4 shots 60-70 failed (CTA chunk shots must use section 'act3' or 'cta'); retrying 3/3\n   [MODEL-DEBUG] gemini_client=True, GEMINI_MODELS=['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-flash-lite-latest']\n   [MODEL-DEBUG] groq_client=True, GROQ_MODELS=[]\n\n   🚀 [PASS 2 chunk 4/4 shots 60-70 attempt 4] Trying DeepSeek...\n      📦 Model 1/2: deepseek-chat\n         🔄 Attempt 1/2...\n   CACHE HIT: deepseek/deepseek-chat\n         ✅ Success with deepseek-chat (took 0.0s)\nTraceback (most recent call last):\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 3096, in generate_package_chunks\n    raise ValueError(\"CTA chunk shots must use section 'act3' or 'cta'\")\nValueError: CTA chunk shots must use section 'act3' or 'cta'\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 3617, in <module>\n    main()\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 3445, in main\n    package, package_retries, target_shots = generate_package_chunks(\n                                             ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 3126, in generate_package_chunks\n    raise RuntimeError(\nRuntimeError: PASS 2 chunk 4/4 shots 60-70 failed for shots 60-70 after 3 retries: CTA chunk shots must use section 'act3' or 'cta' Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261115_221750_DebtBomb",
+    "stage": "script",
+    "completed_at": "2026-11-15T22:17:58",
+    "duration_s": 8.09,
+    "success": true,
+    "retry_count": 2,
+    "error": null
+  },
+  {
+    "run_id": "20261115_221750_DebtBomb",
+    "stage": "graphics",
+    "completed_at": "2026-11-15T22:33:28",
+    "duration_s": 929.77,
+    "success": false,
+    "retry_count": 0,
+    "error": "[graphics] Graphics 03_Act1_IntragovernmentalChart: missing graphic_description; Graphics 03_Act1_IntragovernmentalChart: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-15_22-17_DebtBomb\\graphics_output; Graphics 04_Act1_ChinaMyth: missing graphic_description; Graphics 04_Act1_ChinaMyth: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-15_22-17_DebtBomb\\graphics_output; Graphics 07_Act1_ComparisonGraphic: missing graphic_description; Graphics 07_Act1_ComparisonGraphic: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-15_22-17_DebtBomb\\graphics_output; Graphics 08_Act1_FedBalanceSheet: missing graphic_description; Graphics 08_Act1_FedBalanceSheet: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-15_22-17_DebtBomb\\graphics_output; Graphics 10_Act1_JapanChinaHoldings: missing graphic_description; Graphics 10_Act1_JapanChinaHoldings: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-15_22-17_DebtBomb\\graphics_output; Graphics 11_Act1_InterestPayments: missing graphic_description; Graphics 11_Act1_InterestPayments: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-15_22-17_DebtBomb\\graphics_output; Graphics 14_Act1_SCFChart: missing graphic_description; Graphics 14_Act1_SCFChart: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-15_22-17_DebtBomb\\graphics_output; Graphics 15_Act1_WealthTransfer: missing graphic_description; Graphics 15_Act1_WealthTransfer: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-15_22-17_DebtBomb\\graphics_output; Graphics 19_Act2_InterestPaymentsGraph: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-15_22-17_DebtBomb\\graphics_output; Graphics 22_Act2_TaxRateComparison: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-15_22-17_DebtBomb\\graphics_output; Graphics 32_Act2_JapanHoldings: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-15_22-17_DebtBomb\\graphics_output; Graphics 33_Act2_ForeignHoldingsPie: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-15_22-17_DebtBomb\\graphics_output; Graphics 45_Act3_HardChoicesGraphic: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-15_22-17_DebtBomb\\graphics_output; Graphics 49_Act3_WealthTransferGraphic: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-15_22-17_DebtBomb\\graphics_output; Graphics 50_Act3_SCFChartTop10: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-15_22-17_DebtBomb\\graphics_output; Graphics 53_Act3_ComparisonGraphic: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-15_22-17_DebtBomb\\graphics_output; Graphics 55_Act3_MirrorGraphic: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-15_22-17_DebtBomb\\graphics_output; Graphics 56_Act3_WhoPaysGraphic: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-15_22-17_DebtBomb\\graphics_output; Graphics 65_CTA_OutroGraphic: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-15_22-17_DebtBomb\\graphics_output Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261115_235918_DebtBomb",
+    "stage": "script",
+    "completed_at": "2026-11-15T23:59:27",
+    "duration_s": 9.12,
+    "success": true,
+    "retry_count": 2,
+    "error": null
+  },
+  {
+    "run_id": "20261115_235918_DebtBomb",
+    "stage": "graphics",
+    "completed_at": "2026-11-16T00:21:24",
+    "duration_s": 1316.97,
+    "success": false,
+    "retry_count": 0,
+    "error": "[01e_convert_ai_to_graphics.py] Script timed out after 900s Suggestion: Check the log for the last progress line, then retry the stage."
+  },
+  {
+    "run_id": "20261116_003111_DebtBomb",
+    "stage": "script",
+    "completed_at": "2026-11-16T00:33:13",
+    "duration_s": 121.26,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261116_003111_DebtBomb",
+    "stage": "graphics",
+    "completed_at": "2026-11-16T00:37:50",
+    "duration_s": 276.3,
+    "success": false,
+    "retry_count": 0,
+    "error": "[graphics] Graphics 04_Act1_Interest_Growth_Chart: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-16_00-33_DebtBomb\\graphics_output; Graphics 05_Act1_Defense_Comparison: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-16_00-33_DebtBomb\\graphics_output; Graphics 08_Act1_Wealth_Transfer_Diagram: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-16_00-33_DebtBomb\\graphics_output; Graphics 13_Act1_Structural_Deficit_Graph: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-16_00-33_DebtBomb\\graphics_output; Graphics 16_Act1_Worker_vs_Billionaire_Comparison: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-16_00-33_DebtBomb\\graphics_output; Graphics 23_Act2_Structural_Deficit_Graph: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-16_00-33_DebtBomb\\graphics_output; Graphics 24_Act2_Compounding_Machine: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-16_00-33_DebtBomb\\graphics_output; Graphics 26_Act2_Worker_vs_Billionaire_Comparison: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-16_00-33_DebtBomb\\graphics_output; Graphics 29_Act2_Secretary_Tax_Rate: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-16_00-33_DebtBomb\\graphics_output; Graphics 31_Act2_Wealth_Transfer_Mechanism: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-16_00-33_DebtBomb\\graphics_output; Graphics 34_Act2_Scale_Comparison: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-16_00-33_DebtBomb\\graphics_output; Graphics 35_Act2_Interest_Projection: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-16_00-33_DebtBomb\\graphics_output; Graphics 39_Act2_Tax_Squeeze: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-16_00-33_DebtBomb\\graphics_output; Graphics 53_Act3_Interest_Payments_Chart: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-16_00-33_DebtBomb\\graphics_output; Graphics 55_Act3_Projected_Debt_2034: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-11-16_00-33_DebtBomb\\graphics_output Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261116_005201_DebtBomb",
+    "stage": "script",
+    "completed_at": "2026-11-16T00:52:10",
+    "duration_s": 9.03,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261116_005201_DebtBomb",
+    "stage": "graphics",
+    "completed_at": "2026-11-16T01:05:07",
+    "duration_s": 776.78,
+    "success": false,
+    "retry_count": 0,
+    "error": "[graphics] Shot 1 must specify slow, gentle, or subtle motion; Shot 2 must specify slow, gentle, or subtle motion; Shot 3 must specify slow, gentle, or subtle motion; Shot 4 must specify slow, gentle, or subtle motion; Shot 5 must specify slow, gentle, or subtle motion; Shot 6 must specify slow, gentle, or subtle motion; Shot 7 must specify slow, gentle, or subtle motion; Shot 8 must specify slow, gentle, or subtle motion; Shot 9 must specify slow, gentle, or subtle motion; Shot 10 must specify slow, gentle, or subtle motion; Shot 11 must specify slow, gentle, or subtle motion; Shot 12 must specify slow, gentle, or subtle motion; Shot 13 must specify slow, gentle, or subtle motion; Shot 14 must specify slow, gentle, or subtle motion; Every shot needs slow, non-static camera movement Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261116_011015_DebtBomb",
+    "stage": "script",
+    "completed_at": "2026-11-16T01:10:24",
+    "duration_s": 9.3,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261116_011015_DebtBomb",
+    "stage": "graphics",
+    "completed_at": "2026-11-16T01:23:51",
+    "duration_s": 806.16,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261116_011015_DebtBomb",
+    "stage": "voice",
+    "completed_at": "2026-11-16T01:25:09",
+    "duration_s": 78.78,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261116_011015_DebtBomb",
+    "stage": "clips",
+    "completed_at": "2026-11-16T01:25:13",
+    "duration_s": 3.98,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261116_011015_DebtBomb",
+    "stage": "subtitles",
+    "completed_at": "2026-11-16T01:25:14",
+    "duration_s": 0.67,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261116_011015_DebtBomb",
+    "stage": "assembly",
+    "completed_at": "2026-11-16T02:02:10",
+    "duration_s": 2216.11,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261116_011015_DebtBomb",
+    "stage": "review",
+    "completed_at": "2026-11-16T02:09:58",
+    "duration_s": 467.09,
+    "success": false,
+    "retry_count": 0,
+    "error": "[review] Director review found 1 compliance failure(s); upload is blocked; §11 check_attribution: Absolute claim needs qualification: That answer is buried in a filing you were never meant to read.; §11 check_attribution: Current-event claim needs a date: A tax cut today feels good.; §11 check_attribution: Absolute claim needs qualification: The interest payment is due tomorrow, and tomorrow never comes in politics.; §14 check_information_density: Shot durations must be positive; §15 check_visual_storytelling: close shots are 33%; expected 20%-30%; §15 check_visual_storytelling: macro shots are 1%; expected 5%-10%; §15 check_visual_storytelling: Section climax uses only one shot size; §16 check_visual_metaphors: Only 0% of shots have visual metaphors (need 80%); §27 check_music_cues: music_act2.mp3 is 141.1s; needs at least 200.6s; §27 check_music_cues: music_act3.mp3 is 66.5s; needs at least 150.4s; §28 check_sound_design: Invalid input or unable to evaluate: Every shot must have a positive duration; §29 check_climax_silence: Invalid input or unable to evaluate: Every shot must have a positive duration; §42 check_audio_mix: Integrated loudness -13.4 LUFS outside target -20 to -14 LUFS; §43 check_audio_mastering: Rendered true peak 1.8 dBTP exceeds target -1.5 dBTP; §47 check_color_grade: Frame 20%: brightness 1.4 outside 40-150; §47 check_color_grade: Frame 20%: contrast 14.5 below 35; §47 check_color_grade: Frame 20%: cool tone (R=2.1, B=0.4, need R>B+5); §47 check_color_grade: Frame 40%: brightness 1.3 outside 40-150; §47 check_color_grade: Frame 40%: contrast 14.3 below 35; §47 check_color_grade: Frame 40%: cool tone (R=2.1, B=0.3, need R>B+5); §47 check_color_grade: Frame 60%: brightness 1.1 outside 40-150; §47 check_color_grade: Frame 60%: contrast 13.0 below 35; §47 check_color_grade: Frame 60%: cool tone (R=1.8, B=0.2, need R>B+5); §47 check_color_grade: Frame 80%: brightness 1.3 outside 40-150; §47 check_color_grade: Frame 80%: contrast 13.9 below 35; §47 check_color_grade: Frame 80%: cool tone (R=1.6, B=0.7, need R>B+5); §47 check_color_grade: Frame 95%: brightness 1.2 outside 40-150; §47 check_color_grade: Frame 95%: contrast 13.9 below 35; §47 check_color_grade: Frame 95%: cool tone (R=1.6, B=0.7, need R>B+5); §47 check_color_grade: At least one sample has crushed shadows (black point <= 5); §49 check_data_visualization: Data visualization 53_Act3_Interest_Payments_Chart needs two data points; §49 check_data_visualization: Data visualization 53_Act3_Interest_Payments_Chart needs a value unit; §49 check_data_visualization: Data visualization 53_Act3_Interest_Payments_Chart needs a truth-ledger source ID; §49 check_data_visualization: Data visualization 55_Act3_Projected_Debt_2034 needs two data points; §49 check_data_visualization: Data visualization 55_Act3_Projected_Debt_2034 needs a value unit; §49 check_data_visualization: Data visualization 55_Act3_Projected_Debt_2034 needs a truth-ledger source ID; §49 check_data_visualization: Chart 53_Act3_Interest_Payments_Chart needs labeled numeric data; §49 check_data_visualization: Chart 55_Act3_Projected_Debt_2034 needs labeled numeric data; §50 check_source_cards: Only 0 source cards (need 1); §52 check_thumbnail_variants: Required thumbnail variant missing or empty: thumbnail_v1.jpg; §52 check_thumbnail_variants: Required thumbnail variant missing or empty: thumbnail_v2_person.jpg; §52 check_thumbnail_variants: Required thumbnail variant missing or empty: thumbnail_v3_symbol.jpg Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261117_191852_DebtBomb",
+    "stage": "script",
+    "completed_at": "2026-11-17T19:20:49",
+    "duration_s": 116.77,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261117_191852_DebtBomb",
+    "stage": "graphics",
+    "completed_at": "2026-11-17T19:34:40",
+    "duration_s": 830.78,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261117_191852_DebtBomb",
+    "stage": "voice",
+    "completed_at": "2026-11-17T19:36:50",
+    "duration_s": 130.05,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261117_191852_DebtBomb",
+    "stage": "clips",
+    "completed_at": "2026-11-17T19:47:59",
+    "duration_s": 668.8,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261117_191852_DebtBomb",
+    "stage": "subtitles",
+    "completed_at": "2026-11-17T19:48:02",
+    "duration_s": 3.56,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261117_191852_DebtBomb",
+    "stage": "assembly",
+    "completed_at": "2026-11-17T22:05:35",
+    "duration_s": 8252.98,
+    "success": false,
+    "retry_count": 0,
+    "error": "[10b_v6_final.py] Script timed out after 7200s Suggestion: Check the log for the last progress line, then retry the stage."
+  },
+  {
+    "run_id": "20261117_230035_DebtBomb",
+    "stage": "script",
+    "completed_at": "2026-11-17T23:00:48",
+    "duration_s": 12.48,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261117_230035_DebtBomb",
+    "stage": "graphics",
+    "completed_at": "2026-11-17T23:11:48",
+    "duration_s": 659.77,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261117_230035_DebtBomb",
+    "stage": "voice",
+    "completed_at": "2026-11-17T23:11:55",
+    "duration_s": 6.56,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261117_230035_DebtBomb",
+    "stage": "clips",
+    "completed_at": "2026-11-17T23:11:59",
+    "duration_s": 4.88,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261117_230035_DebtBomb",
+    "stage": "subtitles",
+    "completed_at": "2026-11-17T23:12:00",
+    "duration_s": 0.89,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261117_230035_DebtBomb",
+    "stage": "assembly",
+    "completed_at": "2026-11-18T01:33:36",
+    "duration_s": 8495.23,
+    "success": false,
+    "retry_count": 0,
+    "error": "[10b_v6_final.py] Script timed out after 7200s Suggestion: Check the log for the last progress line, then retry the stage."
+  },
+  {
+    "run_id": "20261118_021446_DebtBomb",
+    "stage": "script",
+    "completed_at": "2026-11-18T02:14:58",
+    "duration_s": 11.48,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261118_021446_DebtBomb",
+    "stage": "graphics",
+    "completed_at": "2026-11-18T02:24:12",
+    "duration_s": 553.94,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261118_021446_DebtBomb",
+    "stage": "voice",
+    "completed_at": "2026-11-18T02:24:18",
+    "duration_s": 6.19,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261118_021446_DebtBomb",
+    "stage": "clips",
+    "completed_at": "2026-11-18T02:24:22",
+    "duration_s": 3.67,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261118_021446_DebtBomb",
+    "stage": "subtitles",
+    "completed_at": "2026-11-18T02:24:22",
+    "duration_s": 0.48,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261118_021446_DebtBomb",
+    "stage": "assembly",
+    "completed_at": "2026-11-18T04:46:30",
+    "duration_s": 8527.64,
+    "success": false,
+    "retry_count": 1,
+    "error": "[10b_v6_final.py] Script timed out after 7200s Suggestion: Check the log for the last progress line, then retry the stage."
+  },
+  {
+    "run_id": "20261118_224803_DebtBomb",
+    "stage": "script",
+    "completed_at": "2026-11-18T22:49:59",
+    "duration_s": 115.88,
+    "success": false,
+    "retry_count": 5,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n   [MODEL-DEBUG] groq_client=True, GROQ_MODELS=[]\n\n   🚀 [PASS 2 chunk 1/4 shots 1-17 attempt 3] Trying DeepSeek...\n      📦 Model 1/2: deepseek-chat\n         🔄 Attempt 1/2...\n         ✅ Success with deepseek-chat (took 11.8s)\n   ⚠️  PASS 2 chunk 1/4 shots 1-17 failed (Act 1 chunk must be one hook shot followed by act1 shots); retrying 3/3\n   [MODEL-DEBUG] gemini_client=True, GEMINI_MODELS=['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-flash-lite-latest']\n   [MODEL-DEBUG] groq_client=True, GROQ_MODELS=[]\n\n   🚀 [PASS 2 chunk 1/4 shots 1-17 attempt 4] Trying DeepSeek...\n      📦 Model 1/2: deepseek-chat\n         🔄 Attempt 1/2...\n         ✅ Success with deepseek-chat (took 13.1s)\nTraceback (most recent call last):\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 3219, in generate_package_chunks\n    raise ValueError(\"Act 1 chunk must be one hook shot followed by act1 shots\")\nValueError: Act 1 chunk must be one hook shot followed by act1 shots\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 3760, in <module>\n    main()\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 3588, in main\n    package, package_retries, target_shots = generate_package_chunks(\n                                             ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 3261, in generate_package_chunks\n    raise RuntimeError(\nRuntimeError: PASS 2 chunk 1/4 shots 1-17 failed for shots 1-17 after 3 retries: Act 1 chunk must be one hook shot followed by act1 shots Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261118_225610_DebtBomb",
+    "stage": "script",
+    "completed_at": "2026-11-18T22:57:10",
+    "duration_s": 60.12,
+    "success": true,
+    "retry_count": 2,
+    "error": null
+  },
+  {
+    "run_id": "20261118_225610_DebtBomb",
+    "stage": "graphics",
+    "completed_at": "2026-11-18T23:09:53",
+    "duration_s": 762.69,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261118_225610_DebtBomb",
+    "stage": "voice",
+    "completed_at": "2026-11-18T23:12:41",
+    "duration_s": 167.52,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261118_225610_DebtBomb",
+    "stage": "clips",
+    "completed_at": "2026-11-18T23:24:02",
+    "duration_s": 680.47,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261118_225610_DebtBomb",
+    "stage": "subtitles",
+    "completed_at": "2026-11-18T23:24:04",
+    "duration_s": 2.73,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261118_225610_DebtBomb",
+    "stage": "assembly",
+    "completed_at": "2026-11-19T00:10:10",
+    "duration_s": 2765.59,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261118_225610_DebtBomb",
+    "stage": "review",
+    "completed_at": "2026-11-19T00:39:54",
+    "duration_s": 1783.5,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261118_225610_DebtBomb",
+    "stage": "thumbnail",
+    "completed_at": "2026-11-19T00:40:00",
+    "duration_s": 5.77,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261118_225610_DebtBomb",
+    "stage": "shorts",
+    "completed_at": "2026-11-19T00:44:33",
+    "duration_s": 273.03,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261119_230917_PentagonTrillions",
+    "stage": "script",
+    "completed_at": "2026-11-19T23:11:31",
+    "duration_s": 133.45,
+    "success": true,
+    "retry_count": 2,
+    "error": null
+  },
+  {
+    "run_id": "20261119_230917_PentagonTrillions",
+    "stage": "graphics",
+    "completed_at": "2026-11-19T23:23:50",
+    "duration_s": 738.7,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261119_230917_PentagonTrillions",
+    "stage": "voice",
+    "completed_at": "2026-11-19T23:24:54",
+    "duration_s": 64.59,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261119_230917_PentagonTrillions",
+    "stage": "clips",
+    "completed_at": "2026-11-19T23:37:51",
+    "duration_s": 776.11,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261119_230917_PentagonTrillions",
+    "stage": "subtitles",
+    "completed_at": "2026-11-19T23:37:54",
+    "duration_s": 3.56,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261119_230917_PentagonTrillions",
+    "stage": "assembly",
+    "completed_at": "2026-11-20T00:00:30",
+    "duration_s": 1355.77,
+    "success": false,
+    "retry_count": 1,
+    "error": "[assembly] Expected output missing or empty: C:\\SWC\\working\\2026-11-19_23-11_PentagonTrillions\\sound_design_cues.json Suggestion: Inspect the stage log and confirm its output path."
+  },
+  {
+    "run_id": "20261120_040805_PentagonTrillions",
+    "stage": "review",
+    "completed_at": "2026-11-20T04:38:41",
+    "duration_s": 1835.73,
+    "success": false,
+    "retry_count": 0,
+    "error": "[review] Director review found 1 compliance failure(s); upload is blocked; §4 check_story_structure: Shotlist must contain act1, act2, act3 in that order; §11 check_attribution: Absolute claim needs qualification: In twenty twenty one, the Pentagon's own inspector general admitted the Department of Defe; §11 check_attribution: Superlative claim needs a source or date: Why does the richest military in the world fail the most basic test of accounting?; §11 check_attribution: Absolute claim needs qualification: The Pentagon has never passed an audit.; §11 check_attribution: Absolute claim needs qualification: And it probably never will.; §11 check_attribution: Absolute claim needs qualification: Department of Defense Office of Inspector General / Government Accountability Office, The ; §12 check_three_act_structure: Shotlist must contain act1, act2, act3 in that order; §14 check_information_density: No information beat in time interval(s): 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10; §15 check_visual_storytelling: establishing shots are 10%; expected 20%-30%; §15 check_visual_storytelling: macro shots are 1%; expected 5%-10%; §15 check_visual_storytelling: Section climax uses only one shot size; §16 check_visual_metaphors: Only 0% of shots have visual metaphors (need 80%); §27 check_music_cues: music_act1.mp3 is 93.0s; needs at least 152.8s; §27 check_music_cues: music_act2.mp3 is 113.6s; needs at least 203.8s; §27 check_music_cues: music_act3.mp3 is 84.1s; needs at least 152.8s; §28 check_sound_design: Rendered SFX audit does not match configured sound-design cues; §29 check_climax_silence: Climax audio peak -4.4 dB exceeds silence floor -50 dB; §29 check_climax_silence: Audio peak -4.5 dB exceeds -40 dB silence floor; §43 check_audio_mastering: Rendered loudness -15.8 LUFS differs from target -14 by over 1.5 LU; §47 check_color_grade: Frame 20%: cool tone (R=73.1, B=79.5, need R>B+5); §47 check_color_grade: Frame 60%: brightness 156.8 outside 40-150; §47 check_color_grade: Frame 80%: brightness 18.2 outside 40-150; §47 check_color_grade: Frame 95%: brightness 7.2 outside 40-150; §47 check_color_grade: Frame 95%: contrast 15.0 below 35; §47 check_color_grade: Frame 95%: cool tone (R=7.1, B=8.2, need R>B+5); §47 check_color_grade: Adjacent sampled shots have a jarring color-temperature jump; §47 check_color_grade: At least one sample has crushed shadows (black point <= 5); §47 check_color_grade: At least one sample has blown highlights (white point >= 250); §49 check_data_visualization: Data visualization 05_Act1_Pentagon_Assets needs two data points; §49 check_data_visualization: Data visualization 05_Act1_Pentagon_Assets needs a value unit; §49 check_data_visualization: Data visualization 05_Act1_Pentagon_Assets needs a truth-ledger source ID; §49 check_data_visualization: Data visualization 20_Act2_Congressional_Districts needs two data points; §49 check_data_visualization: Data visualization 20_Act2_Congressional_Districts needs a value unit; §49 check_data_visualization: Data visualization 20_Act2_Congressional_Districts needs a truth-ledger source ID; §49 check_data_visualization: Data visualization 21_Act2_F35_Suppliers needs two data points; §49 check_data_visualization: Data visualization 21_Act2_F35_Suppliers needs a value unit; §49 check_data_visualization: Data visualization 21_Act2_F35_Suppliers needs a truth-ledger source ID; §49 check_data_visualization: Data visualization 52_Act3_F35_Program_Cost needs two data points; §49 check_data_visualization: Data visualization 52_Act3_F35_Program_Cost needs a value unit; §49 check_data_visualization: Data visualization 52_Act3_F35_Program_Cost needs a truth-ledger source ID; §49 check_data_visualization: Data visualization 54_Act3_Revolving_Door_Stats needs two data points; §49 check_data_visualization: Data visualization 54_Act3_Revolving_Door_Stats needs a value unit; §49 check_data_visualization: Data visualization 54_Act3_Revolving_Door_Stats needs a truth-ledger source ID; §49 check_data_visualization: Data visualization 57_Act3_Defense_Budget_vs_Next_10 needs two data points; §49 check_data_visualization: Data visualization 57_Act3_Defense_Budget_vs_Next_10 needs a value unit; §49 check_data_visualization: Data visualization 57_Act3_Defense_Budget_vs_Next_10 needs a truth-ledger source ID; §49 check_data_visualization: Chart 05_Act1_Pentagon_Assets needs labeled numeric data; §49 check_data_visualization: Chart 20_Act2_Congressional_Districts needs labeled numeric data; §49 check_data_visualization: Chart 21_Act2_F35_Suppliers needs labeled numeric data; §49 check_data_visualization: Chart 52_Act3_F35_Program_Cost needs labeled numeric data; §49 check_data_visualization: Chart 54_Act3_Revolving_Door_Stats needs labeled numeric data; §49 check_data_visualization: Chart 57_Act3_Defense_Budget_vs_Next_10 needs labeled numeric data; §50 check_source_cards: Only 0 source cards (need 1); §52 check_thumbnail_variants: Required thumbnail variant missing or empty: thumbnail_v1.jpg; §52 check_thumbnail_variants: Required thumbnail variant missing or empty: thumbnail_v2_person.jpg; §52 check_thumbnail_variants: Required thumbnail variant missing or empty: thumbnail_v3_symbol.jpg; §54 check_youtube_seo: Chapters need unique, increasing MM:SS timestamps starting at 0:00 Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261120_050002_PentagonTrillions",
+    "stage": "thumbnail",
+    "completed_at": "2026-11-20T05:00:15",
+    "duration_s": 13.28,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261120_050002_PentagonTrillions",
+    "stage": "shorts",
+    "completed_at": "2026-11-20T05:06:37",
+    "duration_s": 381.16,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261120_050712_PentagonTrillions",
+    "stage": "review",
+    "completed_at": "2026-11-20T05:17:57",
+    "duration_s": 644.86,
+    "success": false,
+    "retry_count": 0,
+    "error": "[review] Director review found 1 compliance failure(s); upload is blocked; §4 check_story_structure: Shotlist must contain act1, act2, act3 in that order; §11 check_attribution: Absolute claim needs qualification: In twenty twenty one, the Pentagon's own inspector general admitted the Department of Defe; §11 check_attribution: Superlative claim needs a source or date: Why does the richest military in the world fail the most basic test of accounting?; §11 check_attribution: Absolute claim needs qualification: The Pentagon has never passed an audit.; §11 check_attribution: Absolute claim needs qualification: And it probably never will.; §11 check_attribution: Absolute claim needs qualification: Department of Defense Office of Inspector General / Government Accountability Office, The ; §12 check_three_act_structure: Shotlist must contain act1, act2, act3 in that order; §14 check_information_density: No information beat in time interval(s): 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10; §15 check_visual_storytelling: establishing shots are 10%; expected 20%-30%; §15 check_visual_storytelling: macro shots are 1%; expected 5%-10%; §15 check_visual_storytelling: Section climax uses only one shot size; §16 check_visual_metaphors: Only 0% of shots have visual metaphors (need 80%); §27 check_music_cues: music_act1.mp3 is 93.0s; needs at least 152.8s; §27 check_music_cues: music_act2.mp3 is 113.6s; needs at least 203.8s; §27 check_music_cues: music_act3.mp3 is 84.1s; needs at least 152.8s; §28 check_sound_design: Rendered SFX audit does not match configured sound-design cues; §29 check_climax_silence: Climax audio peak -4.4 dB exceeds silence floor -50 dB; §29 check_climax_silence: Audio peak -4.5 dB exceeds -40 dB silence floor; §43 check_audio_mastering: Rendered loudness -15.8 LUFS differs from target -14 by over 1.5 LU; §47 check_color_grade: Frame 20%: cool tone (R=73.1, B=79.5, need R>B+5); §47 check_color_grade: Frame 60%: brightness 156.8 outside 40-150; §47 check_color_grade: Frame 80%: brightness 18.2 outside 40-150; §47 check_color_grade: Frame 95%: brightness 7.2 outside 40-150; §47 check_color_grade: Frame 95%: contrast 15.0 below 35; §47 check_color_grade: Frame 95%: cool tone (R=7.1, B=8.2, need R>B+5); §47 check_color_grade: Adjacent sampled shots have a jarring color-temperature jump; §47 check_color_grade: At least one sample has crushed shadows (black point <= 5); §47 check_color_grade: At least one sample has blown highlights (white point >= 250); §49 check_data_visualization: Data visualization 05_Act1_Pentagon_Assets needs two data points; §49 check_data_visualization: Data visualization 05_Act1_Pentagon_Assets needs a value unit; §49 check_data_visualization: Data visualization 05_Act1_Pentagon_Assets needs a truth-ledger source ID; §49 check_data_visualization: Data visualization 20_Act2_Congressional_Districts needs two data points; §49 check_data_visualization: Data visualization 20_Act2_Congressional_Districts needs a value unit; §49 check_data_visualization: Data visualization 20_Act2_Congressional_Districts needs a truth-ledger source ID; §49 check_data_visualization: Data visualization 21_Act2_F35_Suppliers needs two data points; §49 check_data_visualization: Data visualization 21_Act2_F35_Suppliers needs a value unit; §49 check_data_visualization: Data visualization 21_Act2_F35_Suppliers needs a truth-ledger source ID; §49 check_data_visualization: Data visualization 52_Act3_F35_Program_Cost needs two data points; §49 check_data_visualization: Data visualization 52_Act3_F35_Program_Cost needs a value unit; §49 check_data_visualization: Data visualization 52_Act3_F35_Program_Cost needs a truth-ledger source ID; §49 check_data_visualization: Data visualization 54_Act3_Revolving_Door_Stats needs two data points; §49 check_data_visualization: Data visualization 54_Act3_Revolving_Door_Stats needs a value unit; §49 check_data_visualization: Data visualization 54_Act3_Revolving_Door_Stats needs a truth-ledger source ID; §49 check_data_visualization: Data visualization 57_Act3_Defense_Budget_vs_Next_10 needs two data points; §49 check_data_visualization: Data visualization 57_Act3_Defense_Budget_vs_Next_10 needs a value unit; §49 check_data_visualization: Data visualization 57_Act3_Defense_Budget_vs_Next_10 needs a truth-ledger source ID; §49 check_data_visualization: Chart 05_Act1_Pentagon_Assets needs labeled numeric data; §49 check_data_visualization: Chart 20_Act2_Congressional_Districts needs labeled numeric data; §49 check_data_visualization: Chart 21_Act2_F35_Suppliers needs labeled numeric data; §49 check_data_visualization: Chart 52_Act3_F35_Program_Cost needs labeled numeric data; §49 check_data_visualization: Chart 54_Act3_Revolving_Door_Stats needs labeled numeric data; §49 check_data_visualization: Chart 57_Act3_Defense_Budget_vs_Next_10 needs labeled numeric data; §50 check_source_cards: Only 0 source cards (need 1); §54 check_youtube_seo: Chapters need unique, increasing MM:SS timestamps starting at 0:00 Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261120_231901_PentagonTrillions",
+    "stage": "review",
+    "completed_at": "2026-11-20T23:28:30",
+    "duration_s": 568.67,
+    "success": false,
+    "retry_count": 0,
+    "error": "[review] §4 check_story_structure: Shotlist must contain act1, act2, act3 in that order; §11 check_attribution: Absolute claim needs qualification: In twenty twenty one, the Pentagon's own inspector general admitted the Department of Defe; §11 check_attribution: Superlative claim needs a source or date: Why does the richest military in the world fail the most basic test of accounting?; §11 check_attribution: Absolute claim needs qualification: The Pentagon has never passed an audit.; §11 check_attribution: Absolute claim needs qualification: And it probably never will.; §11 check_attribution: Absolute claim needs qualification: Department of Defense Office of Inspector General / Government Accountability Office, The ; §12 check_three_act_structure: Shotlist must contain act1, act2, act3 in that order; §14 check_information_density: No information beat in time interval(s): 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10; §15 check_visual_storytelling: establishing shots are 10%; expected 20%-30%; §15 check_visual_storytelling: macro shots are 1%; expected 5%-10%; §15 check_visual_storytelling: Section climax uses only one shot size; §16 check_visual_metaphors: Only 0% of shots have visual metaphors (need 80%); §27 check_music_cues: music_act1.mp3 is 93.0s; needs at least 152.8s; §27 check_music_cues: music_act2.mp3 is 113.6s; needs at least 203.8s; §27 check_music_cues: music_act3.mp3 is 84.1s; needs at least 152.8s; §28 check_sound_design: Rendered SFX audit does not match configured sound-design cues; §29 check_climax_silence: Climax audio peak -4.4 dB exceeds silence floor -50 dB; §29 check_climax_silence: Audio peak -4.5 dB exceeds -40 dB silence floor; §43 check_audio_mastering: Rendered loudness -15.8 LUFS differs from target -14 by over 1.5 LU; §47 check_color_grade: Frame 20%: cool tone (R=73.1, B=79.5, need R>B+5); §47 check_color_grade: Frame 60%: brightness 156.8 outside 40-150; §47 check_color_grade: Frame 80%: brightness 18.2 outside 40-150; §47 check_color_grade: Frame 95%: brightness 7.2 outside 40-150; §47 check_color_grade: Frame 95%: contrast 15.0 below 35; §47 check_color_grade: Frame 95%: cool tone (R=7.1, B=8.2, need R>B+5); §47 check_color_grade: Adjacent sampled shots have a jarring color-temperature jump; §47 check_color_grade: At least one sample has crushed shadows (black point <= 5); §47 check_color_grade: At least one sample has blown highlights (white point >= 250); §49 check_data_visualization: Data visualization 05_Act1_Pentagon_Assets needs two data points; §49 check_data_visualization: Data visualization 05_Act1_Pentagon_Assets needs a value unit; §49 check_data_visualization: Data visualization 05_Act1_Pentagon_Assets needs a truth-ledger source ID; §49 check_data_visualization: Data visualization 20_Act2_Congressional_Districts needs two data points; §49 check_data_visualization: Data visualization 20_Act2_Congressional_Districts needs a value unit; §49 check_data_visualization: Data visualization 20_Act2_Congressional_Districts needs a truth-ledger source ID; §49 check_data_visualization: Data visualization 21_Act2_F35_Suppliers needs two data points; §49 check_data_visualization: Data visualization 21_Act2_F35_Suppliers needs a value unit; §49 check_data_visualization: Data visualization 21_Act2_F35_Suppliers needs a truth-ledger source ID; §49 check_data_visualization: Data visualization 52_Act3_F35_Program_Cost needs two data points; §49 check_data_visualization: Data visualization 52_Act3_F35_Program_Cost needs a value unit; §49 check_data_visualization: Data visualization 52_Act3_F35_Program_Cost needs a truth-ledger source ID; §49 check_data_visualization: Data visualization 54_Act3_Revolving_Door_Stats needs two data points; §49 check_data_visualization: Data visualization 54_Act3_Revolving_Door_Stats needs a value unit; §49 check_data_visualization: Data visualization 54_Act3_Revolving_Door_Stats needs a truth-ledger source ID; §49 check_data_visualization: Data visualization 57_Act3_Defense_Budget_vs_Next_10 needs two data points; §49 check_data_visualization: Data visualization 57_Act3_Defense_Budget_vs_Next_10 needs a value unit; §49 check_data_visualization: Data visualization 57_Act3_Defense_Budget_vs_Next_10 needs a truth-ledger source ID; §49 check_data_visualization: Chart 05_Act1_Pentagon_Assets needs labeled numeric data; §49 check_data_visualization: Chart 20_Act2_Congressional_Districts needs labeled numeric data; §49 check_data_visualization: Chart 21_Act2_F35_Suppliers needs labeled numeric data; §49 check_data_visualization: Chart 52_Act3_F35_Program_Cost needs labeled numeric data; §49 check_data_visualization: Chart 54_Act3_Revolving_Door_Stats needs labeled numeric data; §49 check_data_visualization: Chart 57_Act3_Defense_Budget_vs_Next_10 needs labeled numeric data; §50 check_source_cards: Only 0 source cards (need 1); §54 check_youtube_seo: Chapters need unique, increasing MM:SS timestamps starting at 0:00 Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261121_215642_InheritanceTax",
+    "stage": "script",
+    "completed_at": "2026-11-21T21:59:29",
+    "duration_s": 166.77,
+    "success": true,
+    "retry_count": 4,
+    "error": null
+  },
+  {
+    "run_id": "20261121_215642_InheritanceTax",
+    "stage": "graphics",
+    "completed_at": "2026-11-21T22:20:42",
+    "duration_s": 1273.28,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261121_215642_InheritanceTax",
+    "stage": "voice",
+    "completed_at": "2026-11-21T22:22:07",
+    "duration_s": 84.38,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261121_215642_InheritanceTax",
+    "stage": "clips",
+    "completed_at": "2026-11-21T22:33:05",
+    "duration_s": 658.03,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261121_215642_InheritanceTax",
+    "stage": "subtitles",
+    "completed_at": "2026-11-21T22:33:09",
+    "duration_s": 4.06,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261121_215642_InheritanceTax",
+    "stage": "assembly",
+    "completed_at": "2026-11-21T23:51:38",
+    "duration_s": 4709.05,
+    "success": true,
+    "retry_count": 3,
+    "error": null
+  },
+  {
+    "run_id": "20261121_215642_InheritanceTax",
+    "stage": "review",
+    "completed_at": "2026-11-22T00:25:19",
+    "duration_s": 2020.91,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261121_215642_InheritanceTax",
+    "stage": "thumbnail",
+    "completed_at": "2026-11-22T00:28:03",
+    "duration_s": 162.95,
+    "success": false,
+    "retry_count": 0,
+    "error": "[thumbnail] §4 check_story_structure: Shotlist must contain act1, act2, act3 in that order; §5 check_truth_rule: First-person wealth claim needs attribution: I pulled the IRS filing for the estate tax.; §5 check_truth_rule: First-person wealth claim needs attribution: I found a document from the IRS that showed how one billionaire used a GRAT to transfer on; §5 check_truth_rule: First-person wealth claim needs attribution: I read the tax code again.; §11 check_attribution: Absolute claim needs qualification: The assets in the trust grow, and they are never subject to estate tax again.; §11 check_attribution: Absolute claim needs qualification: The estate tax was never meant to touch the truly wealthy.; §12 check_three_act_structure: Shotlist must contain act1, act2, act3 in that order; §14 check_information_density: Shot durations must be positive; §15 check_visual_storytelling: establishing shots are 9%; expected 20%-30%; §15 check_visual_storytelling: medium shots are 37%; expected 40%-50%; §15 check_visual_storytelling: close shots are 17%; expected 20%-30%; §15 check_visual_storytelling: macro shots are 3%; expected 5%-10%; §15 check_visual_storytelling: Section climax uses only one shot size; §16 check_visual_metaphors: Only 0% of shots have visual metaphors (need 80%); §27 check_music_cues: music_act2.mp3 is 172.9s; needs at least 222.1s; §27 check_music_cues: music_act3.mp3 is 142.0s; needs at least 166.6s; §28 check_sound_design: Invalid input or unable to evaluate: Every shot must have a positive duration; §29 check_climax_silence: Invalid input or unable to evaluate: Every shot must have a positive duration; §42 check_audio_mix: Integrated loudness -13.7 LUFS outside target -20 to -14 LUFS; §47 check_color_grade: Frame 20%: brightness 29.8 outside 40-150; §47 check_color_grade: Frame 20%: cool tone (R=31.6, B=27.9, need R>B+5); §47 check_color_grade: Frame 40%: brightness 1.9 outside 40-150; §47 check_color_grade: Frame 40%: contrast 17.1 below 35; §47 check_color_grade: Frame 40%: cool tone (R=2.4, B=1.3, need R>B+5); §47 check_color_grade: Frame 95%: brightness 17.0 outside 40-150; §47 check_color_grade: At least one sample has crushed shadows (black point <= 5); §47 check_color_grade: At least one sample has blown highlights (white point >= 250); §49 check_data_visualization: Data visualization 30_Act2_Billionaire_Estate_Zero needs a positive value; §49 check_data_visualization: Bar/comparison chart 23_Act2_Gift_Tax_Exemption needs differing values; §49 check_data_visualization: Bar/comparison chart 30_Act2_Billionaire_Estate_Zero needs differing values; §50 check_source_cards: Only 0 source cards (need 1) Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261123_201906_InheritanceTax",
+    "stage": "script",
+    "completed_at": "2026-11-23T20:20:25",
+    "duration_s": 78.84,
+    "success": false,
+    "retry_count": 2,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n      📦 Model 1/2: deepseek-chat\n         🔄 Attempt 1/2...\n         ✅ Success with deepseek-chat (took 13.2s)\n\n   📊 Script words: 1426\n   🎣 Hook validation: ❌ FAIL\n      Reason: Missing elements: named person or entity\n   [DBG] hook=False wc=True loops=False num=True truth=True fin=True attr=True cta=False deep=True\n   [DBG] hook_reason: Missing elements: named person or entity\n   [DBG] loops_errors: ['Open-loop gap exceeds 250 words']\n   [DBG] integrated_cta_errors: ['Final integrated CTA paragraph has 1426 words; it must have 40-50']\n\n   🔄 RETRY 2/2 — Previous attempt failed validation(s)\n   [MODEL-DEBUG] gemini_client=True, GEMINI_MODELS=['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-flash-lite-latest']\n   [MODEL-DEBUG] groq_client=True, GROQ_MODELS=[]\n\n   🚀 [PASS 1b attempt 3] Trying DeepSeek...\n      📦 Model 1/2: deepseek-chat\n         🔄 Attempt 1/2...\n         ✅ Success with deepseek-chat (took 11.2s)\n   [EXPAND-SCRIPT] +29 words (now 1220 total)\n\n   📊 Script words: 1206\n   🎣 Hook validation: ✅ PASS\n   [DBG] hook=True wc=True loops=True num=True truth=True fin=True attr=True cta=False deep=True\n   [DBG] integrated_cta_errors: ['Final integrated CTA paragraph has 1207 words; it must have 40-50']\n   Max retries reached. Best attempt had 1 failure(s).\n   Best attempt has 1 failures (>4) - truly failed\n\n❌ CRITICAL: Script generation failed its content validation Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261123_203215_InheritanceTax",
+    "stage": "script",
+    "completed_at": "2026-11-23T20:33:27",
+    "duration_s": 71.49,
+    "success": false,
+    "retry_count": 2,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n         🔄 Attempt 1/2...\n         ✅ Success with deepseek-chat (took 20.8s)\n\n   📊 Script words: 1277\n   🎣 Hook validation: ❌ FAIL\n      Reason: Hook is 75 words; maximum is 60\n   [CTA-WARN] Last paragraph has 1277 words (target 40-50) — advisory only\n   [DBG] hook=False wc=True loops=False num=True truth=True fin=True attr=True cta=True deep=True\n   [DBG] hook_reason: Hook is 75 words; maximum is 60\n   [DBG] loops_errors: ['Open-loop gap exceeds 250 words']\n\n   🔄 RETRY 2/2 — Previous attempt failed validation(s)\n   [MODEL-DEBUG] gemini_client=True, GEMINI_MODELS=['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-flash-lite-latest']\n   [MODEL-DEBUG] groq_client=True, GROQ_MODELS=[]\n\n   🚀 [PASS 1b attempt 3] Trying DeepSeek...\n      📦 Model 1/2: deepseek-chat\n         🔄 Attempt 1/2...\n         ✅ Success with deepseek-chat (took 11.1s)\n\n   📊 Script words: 1205\n   🎣 Hook validation: ❌ FAIL\n      Reason: Missing elements: named person or entity\n   [CTA-WARN] Last paragraph has 1205 words (target 40-50) — advisory only\n   [DBG] hook=False wc=True loops=True num=True truth=True fin=True attr=True cta=True deep=True\n   [DBG] hook_reason: Missing elements: named person or entity\n   Max retries reached. Best attempt had 1 failure(s).\n   Best attempt has 1 failures (>4) - truly failed\n\n❌ CRITICAL: Script generation failed its content validation Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261123_204737_InheritanceTax",
+    "stage": "script",
+    "completed_at": "2026-11-23T20:49:18",
+    "duration_s": 101.26,
+    "success": false,
+    "retry_count": 4,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n   [MODEL-DEBUG] groq_client=True, GROQ_MODELS=[]\n\n   🚀 [PASS 2 chunk 1/4 shots 1-17 attempt 3] Trying DeepSeek...\n      📦 Model 1/2: deepseek-chat\n         🔄 Attempt 1/2...\n         ✅ Success with deepseek-chat (took 17.5s)\n   ⚠️  PASS 2 chunk 1/4 shots 1-17 failed (chart data validation failed: 01_Hook_Contradiction: chart_data.title_question must be one question that matches every chart label. 16_Act1_Dynasty_Trust: chart_data.title_question must be one question that matches every chart label.); retrying 3/3\n   [MODEL-DEBUG] gemini_client=True, GEMINI_MODELS=['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-flash-lite-latest']\n   [MODEL-DEBUG] groq_client=True, GROQ_MODELS=[]\n\n   🚀 [PASS 2 chunk 1/4 shots 1-17 attempt 4] Trying DeepSeek...\n      📦 Model 1/2: deepseek-chat\n         🔄 Attempt 1/2...\n         ✅ Success with deepseek-chat (took 18.4s)\nTraceback (most recent call last):\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 4203, in generate_package_chunks\n    raise ValueError(\nValueError: chart data validation failed: 01_Hook_Contradiction: chart_data value 0 must be positive; zero requires a label that explicitly says 'zero'. 04_Hook_Continuation1: chart_data value 0 must be positive; zero requires a label that explicitly says 'zero'.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 4978, in <module>\n    main()\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 4673, in main\n    package, package_retries, target_shots = generate_package_chunks(\n                                             ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 4310, in generate_package_chunks\n    raise RuntimeError(\nRuntimeError: PASS 2 chunk 1/4 shots 1-17 failed for shots 1-17 after 3 retries: chart data validation failed: 01_Hook_Contradiction: chart_data value 0 must be positive; zero requires a label that explicitly says 'zero'. 04_Hook_Continuation1: chart_data value 0 must be positive; zero requires a label that explicitly says 'zero'. Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261123_210417_InheritanceTax",
+    "stage": "script",
+    "completed_at": "2026-11-23T21:08:34",
+    "duration_s": 257.3,
+    "success": false,
+    "retry_count": 3,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n   [CRITICAL] Numerical consistency: twenty-two percent — Narration says twenty-two percent for Average effective rate paid while chart 22_Act2_Effective_Rate_Chart shows 17 %.\n   [CRITICAL] Numerical consistency: one percent — Narration says one percent for Generation-skipping transfer tax rate while chart 25_Act2_GST_Tax_Rate shows 40 %.\n   [CRITICAL] Numerical consistency: twenty-two percent — Narration says twenty-two percent for Generation-skipping transfer tax rate while chart 25_Act2_GST_Tax_Rate shows 40 %.\n   [CRITICAL] Numerical consistency: 28_Act2_Gift_Exclusion_Chart / Individual gift exclusion: 18000 $ per recipient — Chart value is not supported by truth-ledger source SRC-0009.\n   [CRITICAL] Numerical consistency: 28_Act2_Gift_Exclusion_Chart / Couple gift exclusion: 36000 $ per recipient — Chart value is not supported by truth-ledger source SRC-0009.\n   [CRITICAL] Numerical consistency: 32_Act2_Worker_vs_Billionaire_Compare / Teacher estate (below exemption): 0 $ federal estate tax — Chart value is not supported by truth-ledger source SRC-0002.\n   [CRITICAL] Numerical consistency: five hundred thousand — Narration says five hundred thousand for Teacher estate (below exemption) while chart 32_Act2_Worker_vs_Billionaire_Compare shows 0 $ federal estate tax.\n   [CRITICAL] Numerical consistency: 32_Act2_Worker_vs_Billionaire_Compare / Billionaire estate (via trusts): 0 $ federal estate tax — Chart value is not supported by truth-ledger source SRC-0002.\n   [CRITICAL] Numerical consistency: forty percent — Narration says forty percent for Estate tax share of federal revenue while chart 39_Act2_Estate_Tax_Share shows 1 % of total federal revenue.\n   [CRITICAL] Numerical consistency: forty percent — Narration says forty percent for Estates subject to federal estate tax while chart 40_Act2_Few_Estates_Pay shows 0.1 % of u.s. estates.\n   [CRITICAL] Numerical consistency: one percent — Narration says one percent for Estates subject to federal estate tax while chart 40_Act2_Few_Estates_Pay shows 0.1 % of u.s. estates.\n   [CRITICAL] Numerical consistency: one percent — Narration says one percent for Estates subject to federal estate tax while chart 40_Act2_Few_Estates_Pay shows 0.1 % of u.s. estates.\n   [CRITICAL] Numerical consistency: 52_Act3_Exemption_Doubled_Chart / Before 2017: 5.49 $ millions — Chart value is not supported by truth-ledger source SRC-0015.\n   [CRITICAL] Numerical consistency: 52_Act3_Exemption_Doubled_Chart / After 2017: 11.18 $ millions — Chart value is not supported by truth-ledger source SRC-0015.\n   [CRITICAL] Numerical consistency: 53_Act3_Estate_Tax_Share_Chart / Estate tax revenue: 33 $ billions — Chart value is not supported by truth-ledger source SRC-0004.\n   [CRITICAL] Numerical consistency: thirteen point six million — Narration says thirteen point six million for Estate tax revenue while chart 53_Act3_Estate_Tax_Share_Chart shows 33 $ billions.\n   [CRITICAL] Numerical consistency: four billion — Narration says four billion for Estate tax revenue while chart 53_Act3_Estate_Tax_Share_Chart shows 33 $ billions.\n   [CRITICAL] Numerical consistency: 53_Act3_Estate_Tax_Share_Chart / All other federal revenue: 4367 $ billions — Chart value is not supported by truth-ledger source SRC-0004.\n   [CRITICAL] Numerical consistency: 70_Act3_Comparison_Final / Teacher's heirs: 0 $ estate tax owed — Chart value is not supported by truth-ledger source SRC-0002.\n   [CRITICAL] Numerical consistency: 70_Act3_Comparison_Final / Billionaire's heirs: 0 $ estate tax owed — Chart value is not supported by truth-ledger source SRC-0002.\n   [CRITICAL] Numerical consistency: billion — Narration says billion for Billionaire's heirs while chart 70_Act3_Comparison_Final shows 0 $ estate tax owed.\n   [CRITICAL] Numerical consistency: 75_Climax_Billionaire_Zero / Billionaire's fortune: 10000000000 $ — Chart value is not supported by truth-ledger source SRC-0002.\n   [CRITICAL] Numerical consistency: billion — Narration says billion for Billionaire's fortune while chart 75_Climax_Billionaire_Zero shows 10000000000 $.\n   [CRITICAL] Numerical consistency: 75_Climax_Billionaire_Zero / Taxable estate: 0 $ — Chart value is not supported by truth-ledger source SRC-0002.\n   [CRITICAL] Numerical consistency: 75_Climax_Billionaire_Zero / Estate tax paid: 0 $ — Chart value is not supported by truth-ledger source SRC-0002.\n   [CRITICAL] Numerical consistency: thirteen point six million — Narration says thirteen point six million for Estate tax paid while chart 75_Climax_Billionaire_Zero shows 0 $.\n   [CRITICAL] Numerical consistency: four billion — Narration says four billion for Estate tax paid while chart 75_Climax_Billionaire_Zero shows 0 $.\n   [CRITICAL] Numerical consistency: thirteen point six million / twenty-seven point two million — A dollar amount and an exemption threshold appear together without stating whether the amount is above or below the threshold.\n   [CRITICAL] Numerical consistency: five point forty-nine million / eleven point eighteen million — A dollar amount and an exemption threshold appear together without stating whether the amount is above or below the threshold.\n   ❌ Numerical consistency gate failed after 2 retries; refusing to write the package. Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261123_212736_InheritanceTax",
+    "stage": "script",
+    "completed_at": "2026-11-23T21:27:50",
+    "duration_s": 14.17,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261123_212736_InheritanceTax",
+    "stage": "graphics",
+    "completed_at": "2026-11-23T21:34:52",
+    "duration_s": 421.77,
+    "success": false,
+    "retry_count": 0,
+    "error": "[08b_generate_graphics_universal.py] 08b_generate_graphics_universal.py exited with return code 1. Recent output:\n==========================================================================\n🎨 UNIVERSAL GRAPHICS GENERATOR v2 (REAL CONTENT)\n==========================================================================\n📁 Output: C:\\SWC\\working\\2026-11-23_21-27_InheritanceTax\\graphics_output\n\n🎬 Total shots: 70\n🎨 Graphic shots: 27\n\nTraceback (most recent call last):\n  File \"C:\\SWC\\scripts\\08b_generate_graphics_universal.py\", line 1953, in <module>\n    raise ValueError(f\"Chart/narration percentage mismatch before rendering: {percentage_error}\")\nValueError: Chart/narration percentage mismatch before rendering: 01_Hook_Contradiction: narration says forty percent for 'Buffett estate tax owed', but the chart shows 0%. Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261124_045014_InheritanceTax",
+    "stage": "script",
+    "completed_at": "2026-11-24T04:50:39",
+    "duration_s": 24.0,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261124_045014_InheritanceTax",
+    "stage": "graphics",
+    "completed_at": "2026-11-24T04:56:16",
+    "duration_s": 337.25,
+    "success": false,
+    "retry_count": 0,
+    "error": "[08b_generate_graphics_universal.py] 08b_generate_graphics_universal.py exited with return code 1. Recent output:\n==========================================================================\n🎨 UNIVERSAL GRAPHICS GENERATOR v2 (REAL CONTENT)\n==========================================================================\n📁 Output: C:\\SWC\\working\\2026-11-24_04-50_InheritanceTax\\graphics_output\n\n🎬 Total shots: 70\n🎨 Graphic shots: 27\n\nTraceback (most recent call last):\n  File \"C:\\SWC\\scripts\\08b_generate_graphics_universal.py\", line 1953, in <module>\n    raise ValueError(f\"Chart/narration percentage mismatch before rendering: {percentage_error}\")\nValueError: Chart/narration percentage mismatch before rendering: 53_Act3_Teacher_vs_Billionaire: narration says twenty-two percent for 'Schoolteacher', but the chart shows 20.6 % effective federal income tax rate. Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261124_060245_InheritanceTax",
+    "stage": "script",
+    "completed_at": "2026-11-24T06:09:08",
+    "duration_s": 382.72,
+    "success": true,
+    "retry_count": 2,
+    "error": null
+  },
+  {
+    "run_id": "20261124_060245_InheritanceTax",
+    "stage": "graphics",
+    "completed_at": "2026-11-24T06:20:38",
+    "duration_s": 690.05,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261124_060245_InheritanceTax",
+    "stage": "voice",
+    "completed_at": "2026-11-24T06:21:46",
+    "duration_s": 68.2,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261124_060245_InheritanceTax",
+    "stage": "clips",
+    "completed_at": "2026-11-24T06:39:58",
+    "duration_s": 1092.09,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261124_060245_InheritanceTax",
+    "stage": "subtitles",
+    "completed_at": "2026-11-24T06:40:02",
+    "duration_s": 3.58,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261124_060245_InheritanceTax",
+    "stage": "assembly",
+    "completed_at": "2026-11-24T07:12:49",
+    "duration_s": 1966.8,
+    "success": false,
+    "retry_count": 0,
+    "error": "[assembly] Expected output missing or empty: C:\\SWC\\working\\2026-11-24_06-09_InheritanceTax\\sound_design_cues.json Suggestion: Inspect the stage log and confirm its output path."
+  },
+  {
+    "run_id": "20261124_203214_InheritanceTax",
+    "stage": "script",
+    "completed_at": "2026-11-24T20:39:23",
+    "duration_s": 424.78,
+    "success": true,
+    "retry_count": 6,
+    "error": null
+  },
+  {
+    "run_id": "20261124_203214_InheritanceTax",
+    "stage": "graphics",
+    "completed_at": "2026-11-24T21:05:53",
+    "duration_s": 1590.0,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261124_203214_InheritanceTax",
+    "stage": "voice",
+    "completed_at": "2026-11-24T21:07:42",
+    "duration_s": 108.72,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261124_203214_InheritanceTax",
+    "stage": "clips",
+    "completed_at": "2026-11-24T21:16:50",
+    "duration_s": 548.59,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261124_203214_InheritanceTax",
+    "stage": "subtitles",
+    "completed_at": "2026-11-24T21:16:54",
+    "duration_s": 3.16,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261124_203214_InheritanceTax",
+    "stage": "assembly",
+    "completed_at": "2026-11-24T21:42:28",
+    "duration_s": 1534.51,
+    "success": false,
+    "retry_count": 0,
+    "error": "[assembly] Expected output missing or empty: C:\\SWC\\working\\2026-11-24_20-38_InheritanceTax\\sound_design_cues.json Suggestion: Inspect the stage log and confirm its output path."
+  },
+  {
+    "run_id": "20261124_231732_InheritanceTax",
+    "stage": "script",
+    "completed_at": "2026-11-24T23:18:10",
+    "duration_s": 37.02,
+    "success": false,
+    "retry_count": 2,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n         🔄 Attempt 1/2...\n         ✅ Success with deepseek-chat (took 12.9s)\n\n   📊 Script words: 1189\n   🎣 Hook validation: ✅ PASS\n   [DBG] hook=True wc=True loops=False num=True truth=True fin=True attr=True cta=False deep=True\n   [DBG] loops_errors: ['Open-loop gap exceeds 250 words']\n   [DBG] integrated_cta_errors: ['Last paragraph has 1189 words (target 40-50)']\n\n   🔄 RETRY 2/2 — Previous attempt failed validation(s)\n   [MODEL-DEBUG] gemini_client=True, GEMINI_MODELS=['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-flash-lite-latest']\n   [MODEL-DEBUG] groq_client=True, GROQ_MODELS=[]\n\n   🚀 [PASS 1b attempt 3] Trying DeepSeek...\n      📦 Model 1/2: deepseek-chat\n         🔄 Attempt 1/2...\n         ✅ Success with deepseek-chat (took 10.9s)\n   [EXPAND-SCRIPT] +69 words (now 1209 total)\n\n   📊 Script words: 1211\n   🎣 Hook validation: ❌ FAIL\n      Reason: ['Hook is 61 words; maximum is 60']\n   [DBG] hook=False wc=True loops=False num=True truth=True fin=True attr=True cta=False deep=True\n   [DBG] hook_reason: ['Hook is 61 words; maximum is 60']\n   [DBG] loops_errors: ['Open-loop gap exceeds 250 words']\n   [DBG] integrated_cta_errors: ['Last paragraph has 1211 words (target 40-50)']\n   Max retries reached. Best attempt had 2 failure(s).\n   Best attempt has 2 failures (>4) - truly failed\n\n❌ CRITICAL: Script generation failed its content validation Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261125_045044_InheritanceTax",
+    "stage": "script",
+    "completed_at": "2026-11-25T04:55:22",
+    "duration_s": 277.2,
+    "success": false,
+    "retry_count": 2,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n   [MOTION-NORMALIZE] 46_Act3_Billionaire_Yacht: missing/invalid motion -> 'subtle drift'\n   [MOTION-NORMALIZE] 47_Act3_Billionaire_Mansion: missing/invalid motion -> 'gentle zoom out'\n   [MOTION-NORMALIZE] 48_Act3_Is_That_Fair: missing/invalid motion -> 'slow dolly in'\n   [MOTION-NORMALIZE] 49_Act3_Law_Written_For_Them: missing/invalid motion -> 'slow push in'\n   [MOTION-NORMALIZE] 50_Act3_Why_Nobody_Stopped: missing/invalid motion -> 'slow pan left'\n   [MOTION-NORMALIZE] 51_Act3_Campaign_Donations: missing/invalid motion -> 'slow pan right'\n   [MOTION-NORMALIZE] 52_Act3_Think_Tank: missing/invalid motion -> 'subtle drift'\n   [MOTION-NORMALIZE] 53_Act3_Rest_Of_Us_Working: missing/invalid motion -> 'gentle zoom out'\n   [MOTION-NORMALIZE] 54_Act3_Walton_Family_Net_Worth: missing/invalid motion -> 'slow dolly in'\n   [MOTION-NORMALIZE] 55_Act3_Walton_Heirs_Estate_Tax: missing/invalid motion -> 'slow push in'\n   [MOTION-NORMALIZE] 56_Act3_Koch_Family_Trusts: missing/invalid motion -> 'slow pan left'\n   [MOTION-NORMALIZE] 57_Act3_Average_Family_Net_Worth: missing/invalid motion -> 'slow pan right'\n   [MOTION-NORMALIZE] 58_Act3_Tax_Code_Not_Neutral: missing/invalid motion -> 'subtle drift'\n   [MOTION-NORMALIZE] 59_Act3_Lawyers_Accountants: missing/invalid motion -> 'gentle zoom out'\n   [MOTION-NORMALIZE] 60_Act3_Exemption_Cut_2026: missing/invalid motion -> 'slow dolly in'\n   [MOTION-NORMALIZE] 61_Act3_Wealthy_Adapt: missing/invalid motion -> 'slow push in'\n   [MOTION-NORMALIZE] 62_Act3_Form_706: missing/invalid motion -> 'slow pan left'\n   [MOTION-NORMALIZE] 63_Act3_Maze_of_Deductions: missing/invalid motion -> 'slow pan right'\n   [MOTION-NORMALIZE] 64_Act3_Teams_Navigate: missing/invalid motion -> 'subtle drift'\n   [MOTION-NORMALIZE] 65_Act3_TurboTax_Box: missing/invalid motion -> 'gentle zoom out'\n   [MOTION-NORMALIZE] 66_Act3_Law_Designed_This_Way: missing/invalid motion -> 'slow dolly in'\n   [MOTION-NORMALIZE] 67_Act3_Subscribe_For_More: missing/invalid motion -> 'slow push in'\n   [MOTION-NORMALIZE] 68_Act3_Like_And_Share: missing/invalid motion -> 'slow pan left'\n   [MOTION-NORMALIZE] 69_Act3_Support_Independent_Research: missing/invalid motion -> 'slow pan right'\n   [MOTION-NORMALIZE] 70_Act3_Source_Card_SRC-0013: missing/invalid motion -> 'subtle drift'\n   [MOTION-NORMALIZE] 71_Climax_System_Designed: missing/invalid motion -> 'gentle zoom out'\n   [MOTION-NORMALIZE] 72_CTA_Source_Card_SRC-0002: missing/invalid motion -> 'slow dolly in'\n   [MOTION-NORMALIZE] 73_CTA_Know_The_Code: missing/invalid motion -> 'slow push in'\n   [MOTION-NORMALIZE] 74_CTA_Road_Ahead: missing/invalid motion -> 'slow pan left'\n   [NUMERICAL-CRITICAL] Package still has critical numerical issues after 2 retries; refusing to write it. Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261125_060113_InheritanceTax",
+    "stage": "script",
+    "completed_at": "2026-11-25T06:02:47",
+    "duration_s": 93.17,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261125_060113_InheritanceTax",
+    "stage": "graphics",
+    "completed_at": "2026-11-25T06:09:32",
+    "duration_s": 404.75,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261125_060113_InheritanceTax",
+    "stage": "voice",
+    "completed_at": "2026-11-25T06:11:20",
+    "duration_s": 108.2,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261125_060113_InheritanceTax",
+    "stage": "clips",
+    "completed_at": "2026-11-25T06:22:44",
+    "duration_s": 684.05,
+    "success": false,
+    "retry_count": 2,
+    "error": "[clips] 2 shots remain unmapped: 27_Act2_CharitableTrust, 39_Act2_ExemptionCut Suggestion: Check API credentials, network access, and the missing clip paths."
+  },
+  {
+    "run_id": "20261125_223553_InheritanceTax",
+    "stage": "script",
+    "completed_at": "2026-11-25T22:35:53",
+    "duration_s": 0.14,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261125_223553_InheritanceTax",
+    "stage": "graphics",
+    "completed_at": "2026-11-25T22:42:01",
+    "duration_s": 367.64,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261125_223553_InheritanceTax",
+    "stage": "voice",
+    "completed_at": "2026-11-25T22:42:08",
+    "duration_s": 7.11,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261125_223553_InheritanceTax",
+    "stage": "clips",
+    "completed_at": "2026-11-25T22:48:46",
+    "duration_s": 397.56,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261125_223553_InheritanceTax",
+    "stage": "subtitles",
+    "completed_at": "2026-11-25T22:48:47",
+    "duration_s": 0.98,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261125_223553_InheritanceTax",
+    "stage": "assembly",
+    "completed_at": "2026-11-25T23:21:14",
+    "duration_s": 1947.44,
+    "success": false,
+    "retry_count": 0,
+    "error": "[assembly] Expected output missing or empty: C:\\SWC\\working\\2026-11-25_06-02_InheritanceTax\\sound_design_cues.json Suggestion: Inspect the stage log and confirm its output path."
+  },
+  {
+    "run_id": "20261126_073040_InheritanceTax",
+    "stage": "script",
+    "completed_at": "2026-11-26T07:30:40",
+    "duration_s": 0.09,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261126_073040_InheritanceTax",
+    "stage": "graphics",
+    "completed_at": "2026-11-26T07:37:17",
+    "duration_s": 396.17,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261126_073040_InheritanceTax",
+    "stage": "voice",
+    "completed_at": "2026-11-26T07:37:22",
+    "duration_s": 5.36,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261126_073040_InheritanceTax",
+    "stage": "clips",
+    "completed_at": "2026-11-26T07:37:28",
+    "duration_s": 5.75,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261126_073040_InheritanceTax",
+    "stage": "subtitles",
+    "completed_at": "2026-11-26T07:37:29",
+    "duration_s": 0.67,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261126_073040_InheritanceTax",
+    "stage": "assembly",
+    "completed_at": "2026-11-26T08:42:55",
+    "duration_s": 3926.0,
+    "success": true,
+    "retry_count": 8,
+    "error": null
+  },
+  {
+    "run_id": "20261126_073040_InheritanceTax",
+    "stage": "thumbnail",
+    "completed_at": "2026-11-26T08:45:53",
+    "duration_s": 178.0,
+    "success": false,
+    "retry_count": 0,
+    "error": "[thumbnail] §7 check_source_tiers: Ledger entry 26 has no valid source tier (1, 2, or 3); §7 check_source_tiers: Ledger entry 27 has no valid source tier (1, 2, or 3); §7 check_source_tiers: Ledger entry 28 has no valid source tier (1, 2, or 3); §7 check_source_tiers: Ledger entry 29 has no valid source tier (1, 2, or 3); §7 check_source_tiers: Ledger entry 30 has no valid source tier (1, 2, or 3); §7 check_source_tiers: Ledger entry 31 has no valid source tier (1, 2, or 3); §7 check_source_tiers: Ledger entry 32 has no valid source tier (1, 2, or 3); §7 check_source_tiers: Ledger entry 33 has no valid source tier (1, 2, or 3); §7 check_source_tiers: Ledger entry 34 has no valid source tier (1, 2, or 3); §7 check_source_tiers: Ledger entry 35 has no valid source tier (1, 2, or 3); §7 check_source_tiers: Ledger entry 36 has no valid source tier (1, 2, or 3); §7 check_source_tiers: Ledger entry 37 has no valid source tier (1, 2, or 3); §8 check_truth_ledger: Ledger entry 26 missing date; §8 check_truth_ledger: Ledger entry 26 missing confidence; §8 check_truth_ledger: Ledger entry 26 missing type; §8 check_truth_ledger: Ledger entry 26 has invalid confidence; §8 check_truth_ledger: Ledger entry 26 has invalid claim type; §8 check_truth_ledger: Ledger entry 27 missing date; §8 check_truth_ledger: Ledger entry 27 missing confidence; §8 check_truth_ledger: Ledger entry 27 missing type; §8 check_truth_ledger: Ledger entry 27 has invalid confidence; §8 check_truth_ledger: Ledger entry 27 has invalid claim type; §8 check_truth_ledger: Ledger entry 28 missing date; §8 check_truth_ledger: Ledger entry 28 missing confidence; §8 check_truth_ledger: Ledger entry 28 missing type; §8 check_truth_ledger: Ledger entry 28 has invalid confidence; §8 check_truth_ledger: Ledger entry 28 has invalid claim type; §8 check_truth_ledger: Ledger entry 29 missing date; §8 check_truth_ledger: Ledger entry 29 missing confidence; §8 check_truth_ledger: Ledger entry 29 missing type; §8 check_truth_ledger: Ledger entry 29 has invalid confidence; §8 check_truth_ledger: Ledger entry 29 has invalid claim type; §8 check_truth_ledger: Ledger entry 30 missing date; §8 check_truth_ledger: Ledger entry 30 missing confidence; §8 check_truth_ledger: Ledger entry 30 missing type; §8 check_truth_ledger: Ledger entry 30 has invalid confidence; §8 check_truth_ledger: Ledger entry 30 has invalid claim type; §8 check_truth_ledger: Ledger entry 31 missing date; §8 check_truth_ledger: Ledger entry 31 missing confidence; §8 check_truth_ledger: Ledger entry 31 missing type; §8 check_truth_ledger: Ledger entry 31 has invalid confidence; §8 check_truth_ledger: Ledger entry 31 has invalid claim type; §8 check_truth_ledger: Ledger entry 32 missing date; §8 check_truth_ledger: Ledger entry 32 missing confidence; §8 check_truth_ledger: Ledger entry 32 missing type; §8 check_truth_ledger: Ledger entry 32 has invalid confidence; §8 check_truth_ledger: Ledger entry 32 has invalid claim type; §8 check_truth_ledger: Ledger entry 33 missing date; §8 check_truth_ledger: Ledger entry 33 missing confidence; §8 check_truth_ledger: Ledger entry 33 missing type; §8 check_truth_ledger: Ledger entry 33 has invalid confidence; §8 check_truth_ledger: Ledger entry 33 has invalid claim type; §8 check_truth_ledger: Ledger entry 34 missing date; §8 check_truth_ledger: Ledger entry 34 missing confidence; §8 check_truth_ledger: Ledger entry 34 missing type; §8 check_truth_ledger: Ledger entry 34 has invalid confidence; §8 check_truth_ledger: Ledger entry 34 has invalid claim type; §8 check_truth_ledger: Ledger entry 35 missing date; §8 check_truth_ledger: Ledger entry 35 missing confidence; §8 check_truth_ledger: Ledger entry 35 missing type; §8 check_truth_ledger: Ledger entry 35 has invalid confidence; §8 check_truth_ledger: Ledger entry 35 has invalid claim type; §8 check_truth_ledger: Ledger entry 36 missing date; §8 check_truth_ledger: Ledger entry 36 missing confidence; §8 check_truth_ledger: Ledger entry 36 missing type; §8 check_truth_ledger: Ledger entry 36 has invalid confidence; §8 check_truth_ledger: Ledger entry 36 has invalid claim type; §8 check_truth_ledger: Ledger entry 37 missing date; §8 check_truth_ledger: Ledger entry 37 missing confidence; §8 check_truth_ledger: Ledger entry 37 missing type; §8 check_truth_ledger: Ledger entry 37 has invalid confidence; §8 check_truth_ledger: Ledger entry 37 has invalid claim type; §10 check_financial_terms: Large amount needs a unit: Still not enough to dent a billion.; §10 check_financial_terms: Large amount needs a unit: The rich use GRATs to transfer billions.; §10 check_financial_terms: Percentage needs context: A thirty percent discount is common.; §10 check_financial_terms: Large amount needs a unit: That's out of millions of deaths.; §11 check_attribution: Absolute claim needs qualification: So a billionaire can park a billion dollars in a dynasty trust, and that money never gets ; §11 check_attribution: Current-event claim needs a date: The IRS assumed rate is currently around five percent.; §11 check_attribution: Absolute claim needs qualification: They have access to strategies that ordinary families never use.; §11 check_attribution: Absolute claim needs qualification: They will never face the estate tax.; §11 check_attribution: Absolute claim needs qualification: But they also will never have access to the strategies that avoid it.; §11 check_attribution: Absolute claim needs qualification: They always do.; §14 check_information_density: No information beat in time interval(s): 0, 1; §15 check_visual_storytelling: Shot-size coverage missing: macro; §15 check_visual_storytelling: establishing shots are 3%; expected 20%-30%; §15 check_visual_storytelling: close shots are 37%; expected 20%-30%; §15 check_visual_storytelling: macro shots are 0%; expected 5%-10%; §15 check_visual_storytelling: Section climax uses only one shot size; §27 check_music_cues: music_act2.mp3 is 172.9s; needs at least 219.0s; §27 check_music_cues: music_act3.mp3 is 142.0s; needs at least 164.2s; §28 check_sound_design: whoosh cue at 435.4s does not match act2_to_act3 boundary at 447.7s; §28 check_sound_design: riser cue at 504.6s does not match climax_start boundary at 518.8s; §28 check_sound_design: impact cue at 514.7s does not match climax_end boundary at 529.2s; §29 check_climax_silence: Climax audio peak -4.6 dB exceeds silence floor -50 dB; §29 check_climax_silence: Audio peak -4.9 dB exceeds -40 dB silence floor; §47 check_color_grade: Frame 20%: brightness 8.0 outside 40-150; §47 check_color_grade: Frame 20%: contrast 29.8 below 35; §47 check_color_grade: Frame 20%: cool tone (R=8.0, B=7.7, need R>B+5); §47 check_color_grade: Frame 40%: cool tone (R=76.8, B=78.3, need R>B+5); §47 check_color_grade: Frame 60%: cool tone (R=64.2, B=69.4, need R>B+5); §47 check_color_grade: Adjacent sampled shots have a jarring color-temperature jump; §47 check_color_grade: At least one sample has crushed shadows (black point <= 5); §47 check_color_grade: At least one sample has blown highlights (white point >= 250); §49 check_data_visualization: Data visualization 06_Act1_IRS_Data needs two data points; §49 check_data_visualization: Data visualization 06_Act1_IRS_Data needs a value unit; §49 check_data_visualization: Data visualization 06_Act1_IRS_Data needs a truth-ledger source ID; §49 check_data_visualization: Data visualization 09_Act1_EffectiveRate needs two data points; §49 check_data_visualization: Data visualization 09_Act1_EffectiveRate needs a value unit; §49 check_data_visualization: Data visualization 09_Act1_EffectiveRate needs a truth-ledger source ID; §49 check_data_visualization: Data visualization 66_Act3_WealthConcentrationMap needs two data points; §49 check_data_visualization: Data visualization 66_Act3_WealthConcentrationMap needs a value unit; §49 check_data_visualization: Data visualization 66_Act3_WealthConcentrationMap needs a truth-ledger source ID; §49 check_data_visualization: Chart 06_Act1_IRS_Data needs labeled numeric data; §49 check_data_visualization: Chart 09_Act1_EffectiveRate needs labeled numeric data; §49 check_data_visualization: Chart 66_Act3_WealthConcentrationMap needs labeled numeric data; §50 check_source_cards: Only 0 source cards (need 1) Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261126_213227_InheritanceTax",
+    "stage": "script",
+    "completed_at": "2026-11-26T21:34:52",
+    "duration_s": 145.2,
+    "success": true,
+    "retry_count": 2,
+    "error": null
+  },
+  {
+    "run_id": "20261126_213227_InheritanceTax",
+    "stage": "graphics",
+    "completed_at": "2026-11-26T21:41:51",
+    "duration_s": 418.16,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261126_213227_InheritanceTax",
+    "stage": "voice",
+    "completed_at": "2026-11-26T21:43:17",
+    "duration_s": 86.12,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261126_213227_InheritanceTax",
+    "stage": "clips",
+    "completed_at": "2026-11-26T21:57:04",
+    "duration_s": 826.83,
+    "success": true,
+    "retry_count": 2,
+    "error": null
+  },
+  {
+    "run_id": "20261126_213227_InheritanceTax",
+    "stage": "subtitles",
+    "completed_at": "2026-11-26T21:57:05",
+    "duration_s": 0.88,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261126_213227_InheritanceTax",
+    "stage": "assembly",
+    "completed_at": "2026-11-26T23:03:31",
+    "duration_s": 3986.0,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261126_213227_InheritanceTax",
+    "stage": "thumbnail",
+    "completed_at": "2026-11-26T23:06:38",
+    "duration_s": 186.62,
+    "success": false,
+    "retry_count": 0,
+    "error": "[thumbnail] §5 check_truth_rule: First-person wealth claim needs attribution: I pulled the IRS filing for the estate tax return.; §5 check_truth_rule: First-person wealth claim needs attribution: I asked how many estate tax returns were filed last year.; §5 check_truth_rule: First-person wealth claim needs attribution: I read the tax code instead.; §10 check_financial_terms: Percentage needs context: So why do most Americans believe a huge inheritance is simply taxed at forty percent?; §10 check_financial_terms: Large amount needs a unit: Billions.; §10 check_financial_terms: Percentage needs context: The bottom fifty percent hold almost nothing.; §11 check_attribution: Absolute claim needs qualification: The heirs never own them directly.; §11 check_attribution: Absolute claim needs qualification: So the estate tax never sees them.; §11 check_attribution: Absolute claim needs qualification: A stock bought for one hundred thousand dollars and worth ten million dollars at death nev; §11 check_attribution: Superlative claim needs a source or date: But the exemption is now so high that only the very richest estates owe anything.; §11 check_attribution: Superlative claim needs a source or date: And they have the best lawyers.; §11 check_attribution: Superlative claim needs a source or date: The best accountants.; §11 check_attribution: Superlative claim needs a source or date: The best trusts.; §11 check_attribution: Absolute claim needs qualification: But what if the door was never meant for you?; §15 check_visual_storytelling: establishing shots are 6%; expected 20%-30%; §15 check_visual_storytelling: close shots are 14%; expected 20%-30%; §15 check_visual_storytelling: macro shots are 2%; expected 5%-10%; §15 check_visual_storytelling: Section climax uses only one shot size; §27 check_music_cues: music_act2.mp3 is 172.9s; needs at least 224.2s; §27 check_music_cues: music_act3.mp3 is 142.0s; needs at least 168.2s; §28 check_sound_design: whoosh cue at 482.0s does not match act2_to_act3 boundary at 495.2s; §28 check_sound_design: riser cue at 511.7s does not match climax_start boundary at 525.8s; §28 check_sound_design: impact cue at 517.1s does not match climax_end boundary at 531.2s; §29 check_climax_silence: Climax audio peak -4.4 dB exceeds silence floor -50 dB; §29 check_climax_silence: Audio peak -4.9 dB exceeds -40 dB silence floor; §47 check_color_grade: Frame 20%: cool tone (R=77.0, B=108.0, need R>B+5); §47 check_color_grade: Frame 40%: brightness 1.6 outside 40-150; §47 check_color_grade: Frame 40%: contrast 17.5 below 35; §47 check_color_grade: Frame 40%: cool tone (R=1.9, B=1.2, need R>B+5); §47 check_color_grade: Adjacent sampled shots have a jarring color-temperature jump; §47 check_color_grade: At least one sample has crushed shadows (black point <= 5); §47 check_color_grade: At least one sample has blown highlights (white point >= 250); §49 check_data_visualization: Data visualization 22_Act2_Wealth_Comparison needs two data points; §49 check_data_visualization: Data visualization 22_Act2_Wealth_Comparison needs a value unit; §49 check_data_visualization: Data visualization 22_Act2_Wealth_Comparison needs a truth-ledger source ID; §49 check_data_visualization: Data visualization 43_Act3_Wealth_Concentration_Chart needs two data points; §49 check_data_visualization: Data visualization 43_Act3_Wealth_Concentration_Chart needs a value unit; §49 check_data_visualization: Data visualization 43_Act3_Wealth_Concentration_Chart needs a truth-ledger source ID; §49 check_data_visualization: Chart 22_Act2_Wealth_Comparison needs labeled numeric data; §49 check_data_visualization: Chart 43_Act3_Wealth_Concentration_Chart needs labeled numeric data; §50 check_source_cards: Only 0 source cards (need 1) Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261127_060331_InheritanceTax",
+    "stage": "script",
+    "completed_at": "2026-11-27T06:05:06",
+    "duration_s": 94.31,
+    "success": true,
+    "retry_count": 3,
+    "error": null
+  },
+  {
+    "run_id": "20261127_060331_InheritanceTax",
+    "stage": "graphics",
+    "completed_at": "2026-11-27T06:09:25",
+    "duration_s": 258.67,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261127_060331_InheritanceTax",
+    "stage": "voice",
+    "completed_at": "2026-11-27T06:11:00",
+    "duration_s": 94.62,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261127_060331_InheritanceTax",
+    "stage": "clips",
+    "completed_at": "2026-11-27T06:20:50",
+    "duration_s": 590.14,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261127_060331_InheritanceTax",
+    "stage": "subtitles",
+    "completed_at": "2026-11-27T06:20:51",
+    "duration_s": 0.91,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261127_060331_InheritanceTax",
+    "stage": "assembly",
+    "completed_at": "2026-11-27T10:23:02",
+    "duration_s": 14530.3,
+    "success": false,
+    "retry_count": 0,
+    "error": "[10b_v6_final.py] Script timed out after 7200s Suggestion: Check the log for the last progress line, then retry the stage."
+  },
+  {
+    "run_id": "20261130_014924_InheritanceTax",
+    "stage": "script",
+    "completed_at": "2026-11-30T01:52:17",
+    "duration_s": 172.91,
+    "success": true,
+    "retry_count": 2,
+    "error": null
+  },
+  {
+    "run_id": "20261130_014924_InheritanceTax",
+    "stage": "graphics",
+    "completed_at": "2026-11-30T01:58:33",
+    "duration_s": 376.19,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261130_014924_InheritanceTax",
+    "stage": "voice",
+    "completed_at": "2026-11-30T02:00:50",
+    "duration_s": 137.14,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261130_014924_InheritanceTax",
+    "stage": "clips",
+    "completed_at": "2026-11-30T02:12:44",
+    "duration_s": 713.34,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261130_014924_InheritanceTax",
+    "stage": "subtitles",
+    "completed_at": "2026-11-30T02:12:45",
+    "duration_s": 1.14,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261130_014924_InheritanceTax",
+    "stage": "assembly",
+    "completed_at": "2026-11-30T04:09:06",
+    "duration_s": 6980.67,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261130_014924_InheritanceTax",
+    "stage": "thumbnail",
+    "completed_at": "2026-11-30T04:12:25",
+    "duration_s": 199.34,
+    "success": false,
+    "retry_count": 0,
+    "error": "[thumbnail] §4 check_story_structure: Shotlist must contain act1, act2, act3 in that order; §11 check_attribution: Absolute claim needs qualification: So a billionaire can set up a trust that never dies.; §11 check_attribution: Absolute claim needs qualification: That worker might never accumulate an estate large enough to owe estate tax.; §11 check_attribution: Absolute claim needs qualification: Meanwhile, the wealthiest families hold trillions of dollars in assets that will never be ; §12 check_three_act_structure: Shotlist must contain act1, act2, act3 in that order; §14 check_information_density: No information beat in time interval(s): 0, 1, 2, 9, 10; §15 check_visual_storytelling: Section cta uses only one shot size; §15 check_visual_storytelling: Section act1 uses only one shot size; §15 check_visual_storytelling: Section climax uses only one shot size; §27 check_music_cues: music_act2.mp3 is 172.9s; needs at least 219.1s; §27 check_music_cues: music_act3.mp3 is 142.0s; needs at least 164.3s; §28 check_sound_design: whoosh cue at 452.8s does not match act2_to_act3 boundary at 465.5s; §28 check_sound_design: riser cue at 502.7s does not match climax_start boundary at 516.8s; §28 check_sound_design: impact cue at 507.7s does not match climax_end boundary at 521.9s; §29 check_climax_silence: Climax audio peak -4.1 dB exceeds silence floor -50 dB; §29 check_climax_silence: Audio peak -4.9 dB exceeds -40 dB silence floor; §47 check_color_grade: Frame 20%: brightness 13.1 outside 40-150; §47 check_color_grade: Frame 20%: contrast 30.1 below 35; §47 check_color_grade: Frame 60%: cool tone (R=36.0, B=96.5, need R>B+5); §47 check_color_grade: Frame 95%: cool tone (R=72.3, B=105.4, need R>B+5); §47 check_color_grade: Adjacent sampled shots have a jarring color-temperature jump; §47 check_color_grade: At least one sample has blown highlights (white point >= 250); §49 check_data_visualization: Data visualization 08_Act1_Exemption needs two data points; §49 check_data_visualization: Data visualization 08_Act1_Exemption needs a value unit; §49 check_data_visualization: Data visualization 08_Act1_Exemption needs a truth-ledger source ID; §49 check_data_visualization: Data visualization 50_Act3_ZeroTax needs two data points; §49 check_data_visualization: Data visualization 50_Act3_ZeroTax needs a value unit; §49 check_data_visualization: Data visualization 50_Act3_ZeroTax needs a truth-ledger source ID; §49 check_data_visualization: Data visualization 69_Climax_ZeroTax needs two data points; §49 check_data_visualization: Data visualization 69_Climax_ZeroTax needs a value unit; §49 check_data_visualization: Data visualization 69_Climax_ZeroTax needs a truth-ledger source ID; §49 check_data_visualization: Chart 08_Act1_Exemption needs labeled numeric data; §49 check_data_visualization: Chart 50_Act3_ZeroTax needs labeled numeric data; §49 check_data_visualization: Chart 69_Climax_ZeroTax needs labeled numeric data; §54 check_youtube_seo: Chapters need unique, increasing MM:SS timestamps starting at 0:00; §55 check_cta: Ending CTA missing 'like'; §55 check_cta: Ending CTA missing 'support' Suggestion: Correct the invalid output and rerun this stage."
+  }
+]

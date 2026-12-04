@@ -1,0 +1,191 @@
+[
+  {
+    "run_id": "20261202_222953_InheritanceTax",
+    "stage": "script",
+    "completed_at": "2026-12-02T22:32:07",
+    "duration_s": 133.92,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261202_222953_InheritanceTax",
+    "stage": "graphics",
+    "completed_at": "2026-12-02T22:37:56",
+    "duration_s": 348.47,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261202_222953_InheritanceTax",
+    "stage": "voice",
+    "completed_at": "2026-12-02T22:39:06",
+    "duration_s": 69.86,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261202_222953_InheritanceTax",
+    "stage": "clips",
+    "completed_at": "2026-12-02T22:50:13",
+    "duration_s": 667.56,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261202_222953_InheritanceTax",
+    "stage": "subtitles",
+    "completed_at": "2026-12-02T22:50:14",
+    "duration_s": 0.84,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261202_231553_InheritanceTax",
+    "stage": "script",
+    "completed_at": "2026-12-02T23:16:07",
+    "duration_s": 13.81,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261202_232757_InheritanceTax",
+    "stage": "script",
+    "completed_at": "2026-12-02T23:28:21",
+    "duration_s": 23.58,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261202_232757_InheritanceTax",
+    "stage": "graphics",
+    "completed_at": "2026-12-02T23:36:21",
+    "duration_s": 479.67,
+    "success": false,
+    "retry_count": 6,
+    "error": "[graphics] Graphics 24_Act2_Appreciation_Escape: renderer must be 'pil'; Graphics 34_Act2_Estate_Tax_40: renderer must be 'pil'; Graphics 53_Act3_Discounts_Allowed: renderer must be 'pil' Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261202_234916_InheritanceTax",
+    "stage": "script",
+    "completed_at": "2026-12-02T23:49:34",
+    "duration_s": 17.5,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261202_235919_InheritanceTax",
+    "stage": "script",
+    "completed_at": "2026-12-02T23:59:32",
+    "duration_s": 12.86,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261202_235919_InheritanceTax",
+    "stage": "graphics",
+    "completed_at": "2026-12-03T00:06:01",
+    "duration_s": 388.62,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261202_235919_InheritanceTax",
+    "stage": "voice",
+    "completed_at": "2026-12-03T00:06:09",
+    "duration_s": 8.28,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261202_235919_InheritanceTax",
+    "stage": "clips",
+    "completed_at": "2026-12-03T00:06:19",
+    "duration_s": 10.36,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261202_235919_InheritanceTax",
+    "stage": "subtitles",
+    "completed_at": "2026-12-03T00:06:21",
+    "duration_s": 1.53,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261203_031150_InheritanceTax",
+    "stage": "script",
+    "completed_at": "2026-12-03T03:11:54",
+    "duration_s": 4.04,
+    "success": false,
+    "retry_count": 0,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n[LEARNINGS] Loaded S=3009 V=440\n==========================================================================\n🎬 SOVEREIGN WEALTH CORP\n   SCRIPT GENERATOR (RESEARCH EDITION v11)\n==========================================================================\n\n🔑 API Keys Status:\n   ├─ Groq:       ✅ Loaded\n   ├─ Gemini:     ✅ Loaded\n   └─ OpenRouter: ✅ Loaded\n\n🔧 Initializing API clients...\n   WARN Groq init failed: 'NoneType' object is not callable\n   WARN Gemini init failed: 'NoneType' object is not callable\n   ⚠️  OpenRouter init failed: 'NoneType' object is not callable\n   ⚠️  Mistral init failed: 'NoneType' object is not callable\n   SKIP NVIDIA client (disabled)\n   WARN DeepSeek init failed: 'NoneType' object is not callable\n   SKIP SambaNova client (disabled)\n\n❌ FATAL: No API clients could be initialized Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261203_031408_InheritanceTax",
+    "stage": "script",
+    "completed_at": "2026-12-03T03:14:31",
+    "duration_s": 22.55,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261203_031408_InheritanceTax",
+    "stage": "graphics",
+    "completed_at": "2026-12-03T03:19:55",
+    "duration_s": 324.53,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261203_031408_InheritanceTax",
+    "stage": "voice",
+    "completed_at": "2026-12-03T03:20:00",
+    "duration_s": 4.72,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261203_031408_InheritanceTax",
+    "stage": "clips",
+    "completed_at": "2026-12-03T03:20:30",
+    "duration_s": 30.02,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261203_031408_InheritanceTax",
+    "stage": "subtitles",
+    "completed_at": "2026-12-03T03:20:31",
+    "duration_s": 0.89,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261203_031408_InheritanceTax",
+    "stage": "assembly",
+    "completed_at": "2026-12-03T04:48:02",
+    "duration_s": 5250.89,
+    "success": false,
+    "retry_count": 0,
+    "error": "[assembly] Video file missing: C:\\SWC\\working\\2026-12-03_03-14_InheritanceTax\\SWC_FINAL_video.mp4; Could not compute sound-design section boundaries: ffprobe failed: C:\\SWC\\working\\2026-12-03_03-14_InheritanceTax\\SWC_FINAL_video.mp4: No such file or directory Suggestion: Correct the invalid output and rerun this stage."
+  }
+]

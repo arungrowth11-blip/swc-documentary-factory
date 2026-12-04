@@ -1,0 +1,440 @@
+name: SWC Factory
+
+on:
+  workflow_dispatch:
+    inputs:
+      execution_mode:
+        description: "Run the full pipeline on GitHub Actions or offload render/review to Kaggle"
+        required: true
+        type: choice
+        options:
+          - hybrid_kaggle
+          - full_github
+        default: hybrid_kaggle
+      topic:
+        description: "Video topic"
+        required: true
+        type: string
+      config_file:
+        description: "Profile YAML path within the repository"
+        required: true
+        default: "factory/config.yaml"
+        type: string
+      start_stage:
+        description: "Stage to start from (cross-run resume requires an existing package)"
+        required: true
+        default: "1"
+        type: choice
+        options:
+          - "1"
+          - "2"
+          - "3"
+          - "4"
+          - "5"
+          - "6"
+          - "7"
+          - "8"
+          - "9"
+          - "10"
+      enable_shorts:
+        description: "Generate Shorts after Director review"
+        required: true
+        default: false
+        type: boolean
+      upload_youtube:
+        description: "Upload privately after Director approval"
+        required: true
+        default: true
+        type: boolean
+      asset_dataset:
+        description: "Optional Kaggle dataset containing music sets set_a through set_d"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  factory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+      SWC_WORKING_DIR: ${{ github.workspace }}/working
+      SWC_SCRIPTS_DIR: ${{ github.workspace }}/scripts
+      SWC_VAULT_DIR: ${{ github.workspace }}/vault
+      SWC_MUSIC_DIR: ${{ github.workspace }}/vault/music
+      SWC_VAULT_INDEX: ${{ github.workspace }}/vault_index
+      SWC_UPLOAD_YOUTUBE: ${{ inputs.upload_youtube }}
+      YOUTUBE_PRIVACY_STATUS: private
+      PYTHONUNBUFFERED: "1"
+      PYTHONIOENCODING: utf-8
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install FFmpeg and Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Configure profile and restore media assets
+        env:
+          SWC_INPUT_TOPIC: ${{ inputs.topic }}
+          SWC_INPUT_CONFIG: ${{ inputs.config_file }}
+          SWC_INPUT_SHORTS: ${{ inputs.enable_shorts }}
+          SWC_INPUT_UPLOAD: ${{ inputs.upload_youtube }}
+          SWC_INPUT_ASSET_DATASET: ${{ inputs.asset_dataset }}
+          SWC_EXECUTION_MODE: ${{ inputs.execution_mode }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p working vault/music vault/pixabay vault_index
+          mkdir -p factory/logs
+          : > factory/logs/workflow_run.log
+          exec > >(tee -a factory/logs/workflow_run.log) 2>&1
+
+          if [[ -n "$SWC_INPUT_ASSET_DATASET" ]]; then
+            if [[ -z "$KAGGLE_USERNAME" || -z "$KAGGLE_KEY" ]]; then
+              echo "Kaggle asset restore requires KAGGLE_USERNAME and KAGGLE_KEY secrets."
+              exit 1
+            fi
+            if [[ ! "$SWC_INPUT_ASSET_DATASET" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+              echo "asset_dataset must use the Kaggle owner/dataset-slug format."
+              exit 1
+            fi
+            python -m pip install "kaggle==1.7.4.5"
+            mkdir -p "$RUNNER_TEMP/swc-assets"
+            kaggle datasets download \
+              -d "$SWC_INPUT_ASSET_DATASET" \
+              -p "$RUNNER_TEMP/swc-assets" \
+              --unzip
+            python -c "from pathlib import Path; import shutil; from kaggle_notebooks.prepare_kaggle_package import restore_music_assets; restore_music_assets(Path('$RUNNER_TEMP/swc-assets'), Path('vault/music'))"
+          fi
+
+          python - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+          import yaml
+
+          root = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          config_path = (root / os.environ["SWC_INPUT_CONFIG"]).resolve()
+          if root not in config_path.parents or config_path.suffix.lower() not in {".yaml", ".yml"}:
+              raise SystemExit("config_file must be a YAML file inside the repository")
+          if not config_path.is_file():
+              raise SystemExit(f"Config file does not exist: {config_path}")
+          topic = os.environ["SWC_INPUT_TOPIC"].strip()
+          if not topic:
+              raise SystemExit("topic must not be empty")
+          slug = re.sub(r"[^A-Za-z0-9_-]+", "_", topic).strip("_")[:48]
+          if not slug:
+              raise SystemExit("topic did not produce a valid package slug")
+
+          config = yaml.safe_load(config_path.read_text(encoding="utf-8-sig")) or {}
+          config.setdefault("video", {})["topic"] = topic
+          config["video"]["topic_slug"] = slug
+          config.setdefault("features", {})["generate_shorts"] = (
+              os.environ["SWC_INPUT_SHORTS"].lower() == "true"
+          )
+          config["features"]["generate_thumbnail"] = True
+          config["features"]["upload_youtube"] = (
+              os.environ["SWC_INPUT_UPLOAD"].lower() == "true"
+          )
+          config.setdefault("upload", {})["privacy"] = "private"
+          paths = config.setdefault("paths", {})
+          paths.update({
+              "working_dir": str(root / "working"),
+              "scripts_dir": str(root / "scripts"),
+              "logs_dir": str(root / "factory" / "logs"),
+              "vault_dir": str(root / "vault"),
+              "vault_index_dir": str(root / "vault_index"),
+              "env_file": str(root / "config" / ".env"),
+              "cache_dir": str(root / "factory" / "cache"),
+              "metrics_dir": str(root / "factory" / "metrics"),
+          })
+          config.setdefault("assets", {})["vault_path"] = str(root / "vault" / "pixabay")
+          config["assets"]["music_dir"] = str(root / "vault" / "music")
+
+          output = Path(os.environ["RUNNER_TEMP"]) / "swc-cloud-config.yaml"
+          output.write_text(
+              yaml.safe_dump(config, allow_unicode=True, sort_keys=False),
+              encoding="utf-8",
+          )
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
+              env_file.write(f"SWC_CONFIG_PATH={output}\n")
+              env_file.write(f"SWC_TOPIC_SLUG={slug}\n")
+          print(f"Configured topic slug: {slug}")
+          PY
+
+          if ! find vault/music -type f -name 'music_act1.mp3' -print -quit | grep -q .; then
+            echo "Music assets are missing. Provide asset_dataset or include vault/music in the repository."
+            exit 1
+          fi
+          if [[ "$SWC_EXECUTION_MODE" == "hybrid_kaggle" ]]; then
+            if [[ -z "$KAGGLE_USERNAME" || -z "$KAGGLE_KEY" ]]; then
+              echo "Hybrid mode requires KAGGLE_USERNAME and KAGGLE_KEY secrets."
+              exit 1
+            fi
+            if [[ -z "$GEMINI_API_KEY" ]]; then
+              echo "Hybrid Director review requires the GEMINI_API_KEY GitHub secret for Kaggle Secrets setup."
+              echo "Add the same key as GEMINI_API_KEY in Kaggle Secrets; it is not sent in the input dataset."
+              exit 1
+            fi
+          fi
+
+      - name: Run full pipeline on GitHub Actions
+        if: ${{ inputs.execution_mode == 'full_github' }}
+        env:
+          SWC_START_STAGE: ${{ inputs.start_stage }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$SWC_START_STAGE" != "1" ]] && \
+             ! python -c "from pathlib import Path; from kaggle_notebooks.prepare_kaggle_package import locate_package; raise SystemExit(0 if locate_package(Path('$SWC_WORKING_DIR'), '$SWC_TOPIC_SLUG') else 1)"; then
+            echo "start_stage > 1 requires an existing matching package under working/."
+            exit 1
+          fi
+          python -m factory.v13 "$SWC_CONFIG_PATH" --from "$SWC_START_STAGE" \
+            2>&1 | tee -a factory/logs/workflow_run.log
+
+      - name: Run stages 1-5 on GitHub Actions
+        if: ${{ inputs.execution_mode == 'hybrid_kaggle' }}
+        env:
+          SWC_START_STAGE: ${{ inputs.start_stage }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if (( SWC_START_STAGE > 5 )); then
+            echo "Hybrid mode needs stages 1-5 in this run; start_stage must be 1 through 5."
+            echo "Cross-run resume requires restoring a package into working/ first."
+            exit 1
+          fi
+          if (( SWC_START_STAGE > 1 )) && \
+             ! python -c "from pathlib import Path; from kaggle_notebooks.prepare_kaggle_package import locate_package; raise SystemExit(0 if locate_package(Path('$SWC_WORKING_DIR'), '$SWC_TOPIC_SLUG') else 1)"; then
+            echo "start_stage > 1 requires an existing matching package under working/."
+            exit 1
+          fi
+          for stage in $(seq "$SWC_START_STAGE" 5); do
+            python -m factory.v13 "$SWC_CONFIG_PATH" --stage "$stage" \
+              2>&1 | tee -a factory/logs/workflow_run.log
+          done
+
+      - name: Locate generated package
+        if: ${{ success() }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from kaggle_notebooks.prepare_kaggle_package import locate_package
+
+          package = locate_package(
+              Path(os.environ["SWC_WORKING_DIR"]),
+              os.environ["SWC_TOPIC_SLUG"],
+          )
+          if package is None:
+              raise SystemExit("No package folder was produced for this topic.")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
+              env_file.write(f"SWC_PACKAGE_DIR={package.resolve()}\n")
+          print(f"Selected package folder: {package.name}")
+          PY
+
+      - name: Prepare secret-free Kaggle input package
+        if: ${{ inputs.execution_mode == 'hybrid_kaggle' }}
+        run: |
+          python kaggle_notebooks/prepare_kaggle_package.py \
+            --repo-root "$GITHUB_WORKSPACE" \
+            --package-dir "$SWC_PACKAGE_DIR" \
+            --config "$SWC_CONFIG_PATH" \
+            --output "$RUNNER_TEMP/swc_payload.zip" \
+            2>&1 | tee -a factory/logs/workflow_run.log
+
+      - name: Upload private package and launch Kaggle GPU worker
+        if: ${{ inputs.execution_mode == 'hybrid_kaggle' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install "kaggle==1.7.4.5"
+          owner="$KAGGLE_USERNAME"
+          if [[ ! "$owner" =~ ^[A-Za-z0-9_-]+$ ]]; then
+            echo "KAGGLE_USERNAME contains unsupported characters."
+            exit 1
+          fi
+          run_slug="swc-run-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          dataset_id="${owner}/${run_slug}-input"
+          kernel_id="${owner}/${run_slug}-render"
+          dataset_dir="$RUNNER_TEMP/swc-kaggle-dataset"
+          kernel_dir="$RUNNER_TEMP/swc-kaggle-kernel"
+          mkdir -p "$dataset_dir" "$kernel_dir"
+          cp "$RUNNER_TEMP/swc_payload.zip" "$dataset_dir/swc_payload.zip"
+          cat > "$dataset_dir/dataset-metadata.json" <<EOF
+          {
+            "id": "$dataset_id",
+            "title": "SWC Run $GITHUB_RUN_ID $GITHUB_RUN_ATTEMPT Input",
+            "licenses": [{"name": "other"}]
+          }
+          EOF
+          kaggle datasets create --path "$dataset_dir" --dir-mode zip \
+            2>&1 | tee -a factory/logs/workflow_run.log
+
+          cp kaggle_notebooks/swc_render_worker.py "$kernel_dir/swc_render_worker.py"
+          cat > "$kernel_dir/kernel-metadata.json" <<EOF
+          {
+            "id": "$kernel_id",
+            "title": "SWC Run $GITHUB_RUN_ID $GITHUB_RUN_ATTEMPT Render",
+            "code_file": "swc_render_worker.py",
+            "language": "python",
+            "kernel_type": "script",
+            "is_private": "true",
+            "enable_gpu": "true",
+            "enable_internet": "true",
+            "dataset_sources": ["$dataset_id"],
+            "competition_sources": [],
+            "kernel_sources": []
+          }
+          EOF
+          kaggle kernels push --path "$kernel_dir" \
+            2>&1 | tee -a factory/logs/workflow_run.log
+          {
+            echo "SWC_KAGGLE_DATASET_ID=$dataset_id"
+            echo "SWC_KAGGLE_KERNEL_ID=$kernel_id"
+          } >> "$GITHUB_ENV"
+
+      - name: Wait for Kaggle render and download outputs
+        id: wait_kaggle
+        if: ${{ inputs.execution_mode == 'hybrid_kaggle' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/swc-kaggle-output"
+          mkdir -p "$output"
+          complete=false
+          for attempt in $(seq 1 180); do
+            status="$(kaggle kernels status "$SWC_KAGGLE_KERNEL_ID" 2>&1 || true)"
+            printf '%s\n' "$status" >> factory/logs/workflow_run.log
+            status_lower="$(printf '%s' "$status" | tr '[:upper:]' '[:lower:]')"
+            if [[ "$status_lower" == *complete* ]]; then
+              complete=true
+              break
+            fi
+            if [[ "$status_lower" == *error* || "$status_lower" == *cancel* ]]; then
+              printf '%s\n' "$status"
+              exit 1
+            fi
+            echo "Kaggle worker is still running (poll $attempt/180)."
+            sleep 60
+          done
+          if [[ "$complete" != true ]]; then
+            echo "Timed out waiting for the Kaggle render worker."
+            exit 1
+          fi
+          kaggle kernels output "$SWC_KAGGLE_KERNEL_ID" -p "$output" \
+            2>&1 | tee -a factory/logs/workflow_run.log
+          gate_output="$(python kaggle_notebooks/merge_kaggle_outputs.py \
+            --output-root "$output" \
+            --package-dir "$SWC_PACKAGE_DIR" \
+            --config "$SWC_CONFIG_PATH")"
+          printf '%s\n' "$gate_output" | tee -a factory/logs/workflow_run.log
+          approved="$(printf '%s\n' "$gate_output" | sed -n 's/^Director approval: //p' | tail -n 1)"
+          if [[ "$approved" != "true" && "$approved" != "false" ]]; then
+            echo "Kaggle output did not provide a valid Director gate result."
+            exit 1
+          fi
+          echo "approved=$approved" >> "$GITHUB_OUTPUT"
+
+      - name: Generate Shorts
+        if: ${{ inputs.execution_mode == 'hybrid_kaggle' && inputs.enable_shorts }}
+        run: |
+          set -o pipefail
+          python -m factory.v13 "$SWC_CONFIG_PATH" --stage 9 \
+            2>&1 | tee -a factory/logs/workflow_run.log
+
+      - name: Upload privately after Director approval
+        if: ${{ inputs.execution_mode == 'hybrid_kaggle' && inputs.upload_youtube && steps.wait_kaggle.outputs.approved == 'true' }}
+        run: |
+          set -o pipefail
+          python -m factory.v13 "$SWC_CONFIG_PATH" --stage 10 \
+            2>&1 | tee -a factory/logs/workflow_run.log
+
+      - name: Sanitize debug artifacts
+        if: ${{ always() }}
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          SAMBANOVA_API_KEY: ${{ secrets.SAMBANOVA_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python scripts/ci_notify_and_diagnose.py \
+            --sanitize-artifacts-only \
+            --package-dir "${SWC_PACKAGE_DIR:-}"
+
+      - name: Upload debug artifacts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: swc-debug-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          path: |
+            factory/logs/**
+            working/**/director_review_full.json
+            working/**/director_gate.json
+            working/**/youtube_upload.json
+            working/**/compliance_final.json
+            working/**/compliance_report.json
+            working/**/compliance_summary.md
+
+      - name: Diagnose run and notify Telegram
+        if: ${{ always() }}
+        env:
+          CI_RUN_STATUS: ${{ job.status }}
+          CI_WORKFLOW_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          CI_TOPIC: ${{ inputs.topic }}
+          CI_CONFIG_FILE: ${{ inputs.config_file }}
+          CI_LOG_FILE: ${{ github.workspace }}/factory/logs/workflow_run.log
+          CI_LOGS_DIR: ${{ github.workspace }}/factory/logs
+          CI_ENV_FILE: ${{ github.workspace }}/config/.env
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          SAMBANOVA_API_KEY: ${{ secrets.SAMBANOVA_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python scripts/ci_notify_and_diagnose.py \
+            --package-dir "${SWC_PACKAGE_DIR:-}"
+
+      - name: Publish run artifacts
+        if: ${{ always() && success() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: swc-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          path: |
+            working/**/SWC_FINAL_video.mp4
+            working/**/director_review_full.json
+            working/**/director_gate.json
+            working/**/youtube_upload.json
+            working/**/thumbnails/

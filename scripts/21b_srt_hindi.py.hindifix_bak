@@ -1,0 +1,325 @@
+"""
+Hindi SRT with NATURAL translation (not literal)
+"""
+import os
+import json
+import re
+import sys
+import time
+import subprocess
+from pathlib import Path
+from dotenv import load_dotenv
+from google import genai
+
+FACTORY_HELPERS = Path(__file__).resolve().parent.parent / "factory"
+sys.path.insert(0, str(FACTORY_HELPERS))
+from cache import cached_provider_text
+from utilities import log_api_call_from_env
+
+load_dotenv(os.environ.get("SWC_ENV_FILE", "C:/SWC/config/.env"), override=True)
+
+GEMINI_KEY = os.getenv("GEMINI_API_KEY")
+if not GEMINI_KEY:
+    print("❌ GEMINI_API_KEY not found")
+    exit(1)
+
+client = genai.Client(api_key=GEMINI_KEY)
+
+WORKING = Path(os.environ.get("SWC_WORKING_DIR", "C:/SWC/working"))
+TOPIC_SLUG = os.environ.get("SWC_TOPIC_SLUG", "BuyBorrowDie")
+candidates = list(WORKING.glob(f"*{TOPIC_SLUG}*/documentary_package.json"))
+package_override = os.environ.get("SWC_PACKAGE_DIR")
+if package_override:
+    candidates = [Path(package_override) / "documentary_package.json"]
+if not candidates:
+    print("❌ Package not found")
+    exit(1)
+
+package_file = candidates[-1]
+out_dir = package_file.parent
+
+with open(package_file, "r", encoding="utf-8") as f:
+    package = json.load(f)
+
+script = package.get("script", {}).get("full_text", "").strip()
+voice = out_dir / "voice_en.mp3"
+
+def get_duration(path):
+    probe = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+         "-of", "default=noprint_wrappers=1:nokey=1", str(path)],
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+        timeout=30, check=False
+    )
+    if probe.returncode != 0:
+        raise RuntimeError(f"ffprobe failed for {path}: {probe.stderr[-300:]}")
+    return float(probe.stdout.strip())
+
+duration = get_duration(voice)
+
+print("=" * 74)
+print("📝 NATURAL HINDI SUBTITLES")
+print("=" * 74)
+print(f"📁 Package: {out_dir.name}")
+print(f"🎙️ Voice: {duration:.2f}s ({duration/60:.2f} min)")
+print()
+
+# ============================================================
+# Split into blocks
+# ============================================================
+sentences = re.split(r'(?<=[.!?])\s+', script)
+sentences = [s.strip() for s in sentences if s.strip()]
+
+blocks = []
+current = []
+current_words = 0
+MAX_WORDS = 10
+
+for sent in sentences:
+    words = sent.split()
+    n = len(words)
+    if current_words + n > MAX_WORDS and current:
+        blocks.append(" ".join(current))
+        current = words
+        current_words = n
+    else:
+        current.extend(words)
+        current_words += n
+
+if current:
+    blocks.append(" ".join(current))
+
+print(f"✂️  English blocks: {len(blocks)}")
+print()
+
+# ============================================================
+# NATURAL TRANSLATION with Gemini
+# ============================================================
+def translate_batch(batch, batch_num, total_batches):
+    prompt = f"""You are a Hindi documentary scriptwriter for a premium YouTube channel.
+Translate the following English narration into NATURAL, CONVERSATIONAL Hindi.
+
+═══════════════════════════════════════════
+CRITICAL STYLE RULES:
+═══════════════════════════════════════════
+
+1. **NATURAL HINDI** — जैसे कोई इंसान बोलता है, machine translation जैसी नहीं
+2. **छोटे वाक्य** — अगर English line लंबी है, तो Hindi में तोड़ो
+3. **English words की जगह Hindi शब्द** जहाँ naturally fit हो:
+   - "tax" → "टैक्स" (acceptable, common word)
+   - "wealthy" → "अमीर" (not "धनवान")
+   - "money" → "पैसा" (not "धन")
+   - "strategy" → "तरीका" या "रणनीति"
+   - "system" → "व्यवस्था" या "सिस्टम"
+4. **Proper nouns English में रखो**: Elon Musk, ProPublica, IRS, Amazon, Warren Buffett
+5. **Numbers Hindi words में**:
+   - "one hundred fifty billion" → "डेढ़ सौ अरब"
+   - "one billion" → "एक अरब"
+   - "twenty twenty one" → "दो हज़ार इक्कीस"
+   - "twenty three percent" → "तेईस प्रतिशत"
+6. **Tone**: Documentary narrator — calm, intelligent, authoritative (not casual, not formal)
+7. **Same line count**: Input जितनी lines, output उतनी lines
+
+═══════════════════════════════════════════
+EXAMPLES OF GOOD vs BAD:
+═══════════════════════════════════════════
+
+❌ BAD (machine translation):
+"यह समाचार शीर्षक उस सामान्य विश्वास को तोड़ता है कि सबसे अमीर अमेरिकी करों का आनुपातिक हिस्सा भुगतान करते हैं।"
+
+✅ GOOD (natural Hindi):
+"ये सुनकर आम धारणा टूट जाती है — कि अमीर अमेरिकी भी उतना ही टैक्स देते हैं।"
+
+❌ BAD:
+"अगले कुछ मिनटों में हम एक रणनीति की परतों को उजागर करेंगे जो कागजी लाभ को नकदी में बदल देती है..."
+
+✅ GOOD:
+"अगले कुछ मिनट में हम वो तरीका समझेंगे जिससे कागज़ी कमाई, बिना टैक्स दिए, सीधे जेब में आ जाती है।"
+
+═══════════════════════════════════════════
+INPUT ({len(batch)} English lines):
+═══════════════════════════════════════════
+{json.dumps(batch, ensure_ascii=False, indent=2)}
+
+═══════════════════════════════════════════
+OUTPUT FORMAT:
+═══════════════════════════════════════════
+
+Return ONLY a JSON array with EXACTLY {len(batch)} Hindi translations:
+["हिंदी line 1", "हिंदी line 2", ...]
+
+NO explanations. NO markdown. ONLY the JSON array."""
+
+    models = ["gemini-3.8-flash", "gemini-3.5-flash", "gemini-flash-latest"]
+
+    def tracked_request(model, prompt_text):
+        usage = log_api_call_from_env("gemini", "models.generate_content")
+        if usage.get("warning"):
+            print(f"WARN: Gemini daily usage is {usage['calls_today']}/{usage['daily_limit']}")
+        return client.models.generate_content(model=model, contents=prompt_text).text
+
+    for model in models:
+        for attempt in range(1, 3):
+            try:
+                print(f"   Batch {batch_num}/{total_batches}, {model}, attempt {attempt}/2...")
+                txt = cached_provider_text(
+                    "gemini",
+                    model,
+                    "Natural conversational Hindi documentary translation",
+                    prompt,
+                    lambda: tracked_request(model, prompt),
+                    parameters={"response": "json-array", "batch_size": len(batch)},
+                )
+                txt = txt.strip()
+
+                if txt.startswith("```"):
+                    txt = txt.split("```")[1]
+                    if txt.startswith("json"):
+                        txt = txt[4:]
+                    txt = txt.rsplit("```", 1)[0]
+                txt = txt.strip()
+
+                parsed = json.loads(txt)
+
+                if isinstance(parsed, list) and len(parsed) == len(batch):
+                    print(f"      ✅ Got {len(parsed)} natural translations")
+                    return parsed
+                else:
+                    print(f"      ⚠️  Count mismatch")
+
+            except json.JSONDecodeError as e:
+                print(f"      ⚠️  JSON error: {str(e)[:80]}")
+                time.sleep(2)
+            except Exception as e:
+                err = str(e)
+                if "503" in err:
+                    wait = 10 * attempt
+                    print(f"      ⏸️  Server busy. Waiting {wait}s...")
+                    time.sleep(wait)
+                elif "404" in err:
+                    print(f"      ⏭️  Model unavailable")
+                    break
+                else:
+                    print(f"      ⚠️  {err[:100]}")
+                    time.sleep(3)
+
+    return None
+
+# 3 batches
+batch_size = (len(blocks) + 2) // 3
+batches = [blocks[i:i+batch_size] for i in range(0, len(blocks), batch_size)]
+
+print(f"🌐 Translating in {len(batches)} batches (natural style)...")
+print()
+
+hindi_blocks = []
+for i, batch in enumerate(batches, 1):
+    result = translate_batch(batch, i, len(batches))
+    if not result:
+        print(f"❌ Batch {i} failed")
+        exit(1)
+    hindi_blocks.extend(result)
+    print()
+
+if len(hindi_blocks) != len(blocks):
+    print(f"❌ Count mismatch: {len(hindi_blocks)} vs {len(blocks)}")
+    exit(1)
+
+print(f"✅ Total: {len(hindi_blocks)} Hindi blocks")
+print()
+
+# ============================================================
+# BUILD SRT
+# ============================================================
+total_words = sum(len(b.split()) for b in blocks)
+sec_per_word = duration / total_words
+
+def fmt(t):
+    h = int(t // 3600)
+    m = int((t % 3600) // 60)
+    s = int(t % 60)
+    ms = int((t - int(t)) * 1000)
+    return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+
+def _split_hindi_block(hi_text, max_words=12):
+    """Split long Hindi block at natural boundaries."""
+    words = hi_text.split()
+    if len(words) <= max_words:
+        return [hi_text]
+    sentences = [s.strip() for s in re.split(r'(?<=[।.!?])\s+', hi_text) if s.strip()]
+    if len(sentences) > 1 and all(len(s.split()) <= max_words for s in sentences):
+        return sentences
+    parts = [s.strip() for s in re.split(r'(?<=[,;])\s*|\s+(?=(?:और|लेकिन|पर|तो|या)\s)', hi_text) if s.strip()]
+    chunks, current, current_count = [], [], 0
+    for part in parts:
+        part_words = part.split()
+        if current_count + len(part_words) > max_words and current:
+            chunks.append(" ".join(current))
+            current, current_count = part_words, len(part_words)
+        else:
+            current.extend(part_words)
+            current_count += len(part_words)
+    if current:
+        chunks.append(" ".join(current))
+    final = []
+    for chunk in chunks:
+        cw = chunk.split()
+        if len(cw) <= max_words:
+            final.append(chunk)
+        else:
+            for j in range(0, len(cw), max_words):
+                final.append(" ".join(cw[j:j+max_words]))
+    return final
+
+
+srt = []
+t = 0.0
+_cue_idx = 1
+for en_block, hi_block in zip(blocks, hindi_blocks):
+    dur = len(en_block.split()) * sec_per_word
+    seg_start, seg_end = t, min(t + dur, duration)
+    _chunks = _split_hindi_block(hi_block, max_words=12)
+    if len(_chunks) == 1:
+        srt.append(str(_cue_idx)); _cue_idx += 1
+        srt.append(f"{fmt(seg_start)} --> {fmt(seg_end)}")
+        srt.append(_chunks[0])
+        srt.append("")
+    else:
+        _total = sum(len(c.split()) for c in _chunks)
+        _cur_t = seg_start
+        for _chunk in _chunks:
+            _ratio = len(_chunk.split()) / _total
+            _dur = (seg_end - seg_start) * _ratio
+            _end = _cur_t + _dur
+            srt.append(str(_cue_idx)); _cue_idx += 1
+            srt.append(f"{fmt(_cur_t)} --> {fmt(_end)}")
+            srt.append(_chunk)
+            srt.append("")
+            _cur_t = _end
+    t = seg_end
+
+content = "\n".join(srt)
+
+output = out_dir / "subtitles_hi.srt"
+temporary = output.with_name(output.name + ".tmp")
+with open(temporary, "w", encoding="utf-8", newline="\n") as f:
+    f.write(content)
+if not temporary.is_file() or temporary.stat().st_size == 0:
+    raise IOError(f"Subtitle write was empty: {temporary}")
+temporary.replace(output)
+
+print("=" * 74)
+print("✅ NATURAL HINDI SRT CREATED")
+print("=" * 74)
+print()
+print("📄 First 15 blocks (English → Hindi):")
+print("-" * 74)
+for en, hi in zip(blocks[:15], hindi_blocks[:15]):
+    print(f"EN: {en[:80]}")
+    print(f"HI: {hi[:80]}")
+    print()
+print("-" * 74)
+print()
+print(f"💾 {output}")
+print(f"📊 {output.stat().st_size / 1024:.1f} KB")
+print()

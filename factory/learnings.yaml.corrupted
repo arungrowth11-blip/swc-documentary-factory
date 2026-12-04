@@ -1,0 +1,80 @@
+# 様様様様様様様様様様様様様様様様様様様様様様様様様様様様様様様
+# SWC FACTORY - LEARNINGS DATABASE
+# Auto-updated after each video's director review.
+# Read by 01_generate_script.py to inject lessons into prompt.
+# 様様様様様様様様様様様様様様様様様様様様様様様様様様様様様様様
+
+version: 1
+
+video_history:
+  - slug: BuyBorrowDie
+    date: "2026-10-17"
+    topic: "How Billionaires Use Debt to Never Pay Tax (Buy, Borrow, Die)"
+    scores:
+      overall: 90.5
+      grade: "A"
+      hook: 7
+      visual_ai: 8
+      visual_local: 90
+      compliance_percent: 79
+      audio: 95
+      structure: 100
+      content: 100
+    compliance:
+      pass: 8
+      warn: 3
+      fail: 1
+    failed_rules:
+      - "50_source_cards: No source cards detected"
+    warned_rules:
+      - "29_silence: Climax 6.0-6.5min - no 2s silence (position misaligned)"
+      - "32_zero_edit_tts: 4 numeric chars (TTS may err)"
+      - "33_word_count: 1642 words (near upper limit)"
+    passed_rules:
+      - "5_truth_rule"
+      - "12_three_act"
+      - "13_retention: 6 open loop questions"
+      - "17_contrast"
+      - "42_music"
+      - "47_color_grade: Warm grade contrast 55.7"
+      - "53_title_thumb"
+      - "55_cta"
+
+aggregated_lessons:
+  hook_rules:
+    - "MUST start with: 'In [year], [person] [did specific action]. [Surprising result]?'"
+    - "MUST include named billionaire (Musk, Buffett, Bezos)"
+    - "MUST include contradiction (zero tax, paid nothing, less than secretary)"
+    - "MUST mention mechanism (loophole, borrow, trust, strategy)"
+    - "NO preamble, NO 'Imagine', NO 'Welcome'"
+    - "First sentence under 20 words"
+
+  script_rules:
+    - "Word count: target 1500 (avoid 1642 upper-limit)"
+    - "Spell out ALL numbers in words (zero numeric digits)"
+    - "Include 3+ open loop questions"
+    - "Include worker vs billionaire comparison"
+    - "End with 3 CTA lines: subscribe, like, support"
+    - "No 'Act One' headers or markdown in full_text"
+
+  visual_rules:
+    - "ALWAYS include 1-2 source card graphics (50 fix)"
+    - "Source card example: 'Source: ProPublica IRS Files, 2021' graphic"
+    - "Warm color grade required (never neutral)"
+    - "Contrast 1.15+ for cinematic feel"
+
+  assembly_rules:
+    - "Climax silence: position from shotlist climax section, NOT hardcoded 80%"
+    - "Verify silence lands at actual climax timestamp"
+    - "Music ducking under voice (sidechain)"
+
+  content_rules:
+    - "Title: no '(Shocking Truth)' clickbait"
+    - "Thumbnail: face + big number + contrast"
+    - "Description: numeric figures (2021, $150B) not spelled out"
+
+improvement_priorities:
+  - "50 source cards: HIGH - failed in video #1, must never fail again"
+  - "29 climax silence: MEDIUM - position detection needed"
+  - "Hook quality: MEDIUM - 7/10 acceptable, aim for 8+"
+  - "Color grade: LOW - already strong (8/10)"

@@ -1,0 +1,404 @@
+version: 2
+updated: '2026-10-28 22:10:01'
+total_videos: 3
+video_history:
+- slug: BuyBorrowDie
+  date: '2026-10-17'
+  folder: 2026-10-17_21-58_BuyBorrowDie
+  scores:
+    technical: 100
+    audio: 80
+    visual_local: 90
+    structure_local: 100
+    content: 100
+    compliance: 79.2
+    ai_hook: 70
+    ai_structure: 60
+    ai_visual: 80
+    ai_seo: 80
+    overall: 87.81
+    grade: A (Excellent)
+  compliance:
+    pass: 8
+    warn: 3
+    fail: 1
+  failed_rules:
+  - '§50_source_cards: No source cards detected'
+  warned_rules:
+  - '§29_silence: Climax 6.0-6.5min — no 2s silence'
+  - '§32_zero_edit_tts: 4 numeric chars (TTS may err)'
+  - '§33_word_count: 1642 words (near target)'
+  passed_rules:
+  - §5_truth_rule
+  - §12_three_act
+  - §13_retention
+  - §17_contrast
+  - §42_music
+  - §47_color_grade
+  - §53_title_thumb
+  - §55_cta
+  fix_suggestions:
+    §29_silence: Add 2s music mute at climax
+    §32_zero_edit_tts: Consider spelling out more
+    §50_source_cards: Add source citation overlays
+  high_actions:
+  - '[§16 §29_silence] Climax 6.0-6.5min — no 2s silence'
+  - '[§16 §32_zero_edit_tts] 4 numeric chars (TTS may err)'
+  - '[§16 §33_word_count] 1642 words (near target)'
+  - '[HOOK] Cut the date and flip the paradox to sentence one: ''Elon Musk unlocked 5.5 billion dollars in tax-free cash—and
+    legally paid zero dollars to the IRS.'''
+  - '[HOOK] Keep the Johnny Harris cadence (''He didn''t cheat. He didn''t hide it offshore.'') but immediately tease the
+    viewer''s payoff: ''...and the ultra-wealthy use this exact same formula every single day.'''
+  - '[STRUCTURE] Engineer a distinct Midpoint Reveal halfway through Act 2 (e.g., shifting the blame from billionaire ''loopholes''
+    to systemic government complicity) to reset the viewer''s attention span'
+  - '[STRUCTURE] Vary cutting cadence dynamically: tighten Hook and Climax to 2–3s cuts for visceral momentum, and expand
+    Act 2 explanatory sequences to 7–9s for clarity'
+  - '[STRUCTURE] Compress the standalone CTA to 10–12 seconds and bake the ask directly over the resolving narrative beat
+    rather than cutting to a cold pitch'
+  - '[AUDIO] Clipping risk: true peak -0.30 dBTP'
+  - '[AUDIO] Flat dynamics (3.0 LU)'
+  medium_actions:
+  - '[VISUAL] Pull down shadow levels by 5-8% on the toe to increase dynamic contrast and pop the warm highlights.'
+  - '[VISUAL] Introduce subtle 35mm print grain to add organic texture to the clean digital capture.'
+  - '[SEO] Switch written numbers in the first 2 lines of the description (e.g., ''twenty twenty one'' to ''2021'', ''one
+    hundred fifty billion'' to ''$150B'') to capture standard YouTube/Google search queries.'
+  - '[SEO] Add recognizable faces of Elon Musk or Jeff Bezos adjacent to the IRS form in the thumbnail to anchor the story
+    to high-volume entities.'
+  - '[SEO] Front-load the first 120 characters of the description with secondary long-tail keywords like ''SBLOC'' and ''tax
+    avoidance vs tax evasion''.'
+  - '[VISUAL] High brightness variation (45.1) - jarring cuts'
+  low_actions: []
+  hook_score: 7
+  hook_retention: 71%
+  hook_recommendations:
+  - 'Cut the date and flip the paradox to sentence one: ''Elon Musk unlocked 5.5 billion dollars in tax-free cash—and legally
+    paid zero dollars to the IRS.'''
+  - 'Keep the Johnny Harris cadence (''He didn''t cheat. He didn''t hide it offshore.'') but immediately tease the viewer''s
+    payoff: ''...and the ultra-wealthy use this exact same formula every single day.'''
+- slug: StepUpBasis
+  date: '2026-10-18'
+  folder: 2026-10-18_18-10_StepUpBasis
+  scores:
+    technical: 100
+    audio: 95
+    visual_local: 90
+    structure_local: 100
+    content: 100
+    compliance: 95.8
+    ai_hook: 60
+    ai_structure: 60
+    ai_visual: 40
+    ai_seo: 80
+    overall: 89.49
+    grade: A (Excellent)
+  compliance:
+    pass: 11
+    warn: 1
+    fail: 0
+  failed_rules: []
+  warned_rules:
+  - '§29_silence: Climax 4.9-6.8min — no 2s silence'
+  passed_rules:
+  - §5_truth_rule
+  - §12_three_act
+  - §13_retention
+  - §17_contrast
+  - §32_zero_edit_tts
+  - §33_word_count
+  - §42_music
+  - §47_color_grade
+  - §50_source_cards
+  - §53_title_thumb
+  - §55_cta
+  fix_suggestions:
+    §29_silence: Add 2s music mute at climax
+  high_actions:
+  - '[§16 §29_silence] Climax 4.9-6.8min — no 2s silence'
+  - '[HOOK] Swap jargon for a visceral mystery in seconds 0-3: ''There is a legal cheat code the ultra-wealthy use that permanently
+    deletes their taxes the moment their heart stops beating.'''
+  - '[HOOK] Quantify Buffett''s 1% into hard cash to heighten dramatic stakes: ''Warren Buffett is giving away 99% of his
+    wealth—but the remaining 1% is worth over $1.4 billion, and his heirs will pay exactly zero dollars on it.'''
+  - '[HOOK] End with an explicit viewer-focused payoff: ''This is the government''s best-kept tax secret, and here is how
+    the top 0.1% weaponize it to build untouchable dynastic wealth.'''
+  - '[STRUCTURE] Trim 35-40 seconds of dry statutory exposition from Act 1 and reallocate it to Act 2 to build a distinct
+    midpoint shift (e.g., anchor the abstract $500B figure to a single high-profile family dynasty).'
+  - '[STRUCTURE] Dramatically accelerate pacing in the climax by cutting shot lengths down from 5.8s to 2.5-3.5s to create
+    emotional urgency before landing the final takeaway and CTA.'
+  - '[AUDIO] Flat dynamics (2.7 LU)'
+  medium_actions:
+  - '[VISUAL] Normalize exposure and apply a cohesive master show LUT across all shots to enforce continuity.'
+  - '[VISUAL] Expand dynamic range by dropping black points to true blacks and pushing contrast to create a punchier, high-end
+    look.'
+  - '[VISUAL] Introduce intentional split-toning by pairing golden highlight rolls with clean, cool shadows to elevate perceived
+    production value.'
+  - '[SEO] Convert spelled-out numbers in the description (''twenty twenty one'', ''one hundred fifty billion'') into numerical
+    digits (''2021'', ''$150 billion'') to capture high-volume exact search queries.'
+  - '[SEO] Incorporate a recognizable billionaire silhouette or half-profile (Musk or Bezos) alongside the official IRS seal
+    in the thumbnail to boost Browse Features impressions.'
+  - '[SEO] Add the core keyword ''Buy Borrow Die'' directly into a secondary title test to target high-intent search traffic.'
+  - '[VISUAL] High brightness variation (65.3) - jarring cuts'
+  low_actions: []
+  hook_score: 6
+  hook_retention: 62%
+  hook_recommendations:
+  - 'Swap jargon for a visceral mystery in seconds 0-3: ''There is a legal cheat code the ultra-wealthy use that permanently
+    deletes their taxes the moment their heart stops beating.'''
+  - 'Quantify Buffett''s 1% into hard cash to heighten dramatic stakes: ''Warren Buffett is giving away 99% of his wealth—but
+    the remaining 1% is worth over $1.4 billion, and his heirs will pay exactly zero dollars on it.'''
+  - 'End with an explicit viewer-focused payoff: ''This is the government''s best-kept tax secret, and here is how the top
+    0.1% weaponize it to build untouchable dynastic wealth.'''
+- slug: TrustLoophole
+  date: '2026-10-24'
+  folder: 2026-10-24_09-29_TrustLoophole
+  scores:
+    technical: 100
+    audio: 80
+    visual_local: 90
+    structure_local: 80
+    content: 95
+    compliance: 87.5
+    ai_hook: 60
+    ai_structure: 60
+    ai_visual: 70
+    ai_seo: 70
+    overall: 83.77
+    grade: A- (Very Good)
+  compliance:
+    pass: 9
+    warn: 3
+    fail: 0
+  failed_rules: []
+  warned_rules:
+  - '§13_retention: Only 12 question(s) — could be more'
+  - '§29_silence: Climax 7.7-7.8min — no 2s silence'
+  - '§33_word_count: 1363 words (near target)'
+  passed_rules:
+  - §5_truth_rule
+  - §12_three_act
+  - §17_contrast
+  - §32_zero_edit_tts
+  - §42_music
+  - §47_color_grade
+  - §50_source_cards
+  - §53_title_thumb
+  - §55_cta
+  fix_suggestions:
+    §13_retention: Add 1-2 more open loops
+    §29_silence: Add 2s music mute at climax
+  high_actions:
+  - '[§16 §13_retention] Only 12 question(s) — could be more'
+  - '[§16 §29_silence] Climax 7.7-7.8min — no 2s silence'
+  - '[§16 §33_word_count] 1363 words (near target)'
+  - '[HOOK] Cut the attribution and lead with a high-contrast visceral gut-punch: ''America''s 25 richest billionaires pay
+    a lower tax rate than their janitors—and it is 100% legal.'''
+  - '[HOOK] Delay naming ''Trusts'' until 30-45 seconds in; refer to it initially as an ''invisible legal fortress'' or an
+    ''architected tax shelter'' to keep the cognitive loop open.'
+  - '[HOOK] Explicitly frame the payoff at second 12-15: ''Over the next 10 minutes, we are exposing the exact paper trail
+    hiding trillion-dollar fortunes from the IRS—and why they can''t touch a single cent.'''
+  - '[STRUCTURE] Inject a definitive Midpoint Reversal around 05:00 that shifts the narrative from explaining mechanics to
+    exposing real-world consequences and human stakes.'
+  - '[STRUCTURE] Expand the climax from 8 seconds to 30-45 seconds by cross-cutting high-tension visual reveals and accelerating
+    shot cadence (down to 2-3s ASL) before resolving.'
+  - '[STRUCTURE] Integrate the CTA seamlessly into Act 3''s final emotional takeaway rather than tacking on an abrupt 18-second
+    outro.'
+  - '[AUDIO] Too quiet (-20.1 LUFS, target -14)'
+  - '[AUDIO] Flat dynamics (3.1 LU)'
+  - '[STRUCT] Missing hook section - critical'
+  medium_actions:
+  - '[VISUAL] Apply an S-curve to push toe blacks down and lift specular highlights, expanding dynamic punch'
+  - '[VISUAL] Tighten shot matching in DaVinci Resolve to bring cross-scene consistency above 8.0'
+  - '[VISUAL] Introduce split-toning with targeted warm gold mid/high tones and clean, cool-neutral shadows typical of high-end
+    finance docs'
+  - '[SEO] Replace single-word meta tags (''mechanism'', ''evidence'', ''legal'') with targeted long-tail search phrases like
+    ''how the rich avoid taxes''.'
+  - '[SEO] Fix chapter titles; currently contains redundant wording glitch (''How How Trusts Hide Trillion-Dollar Fortunes...'').'
+  - '[SEO] Change spelled-out numbers in description (''twenty twenty one'') to digits (''2021'') to align with search query
+    indexing.'
+  - '[VISUAL] High brightness variation (46.6) - jarring cuts'
+  - '[CONTENT] Slow narration (127 wpm)'
+  low_actions: []
+  hook_score: 6
+  hook_retention: 61%
+  hook_recommendations:
+  - 'Cut the attribution and lead with a high-contrast visceral gut-punch: ''America''s 25 richest billionaires pay a lower
+    tax rate than their janitors—and it is 100% legal.'''
+  - Delay naming 'Trusts' until 30-45 seconds in; refer to it initially as an 'invisible legal fortress' or an 'architected
+    tax shelter' to keep the cognitive loop open.
+  - 'Explicitly frame the payoff at second 12-15: ''Over the next 10 minutes, we are exposing the exact paper trail hiding
+    trillion-dollar fortunes from the IRS—and why they can''t touch a single cent.'''
+aggregated_lessons:
+  hook_rules:
+  - 'MUST start with: ''In [year], [person] [did specific action]. [Surprising result]?'''
+  - MUST include named billionaire (Musk, Buffett, Bezos)
+  - MUST include contradiction (zero tax, paid nothing, less than secretary)
+  - MUST mention mechanism (loophole, borrow, trust, strategy)
+  - NO preamble, NO 'Imagine', NO 'Welcome'
+  - First sentence under 20 words
+  - 'MUST target hook score 80+ (last: 7/100 from BuyBorrowDie)'
+  - '[BuyBorrowDie] Cut the date and flip the paradox to sentence one: ''Elon Musk unlocked 5.5 billion dollars in tax-free
+    cash—and legally paid zero dollars to the IRS.'''
+  - '[BuyBorrowDie] Keep the Johnny Harris cadence (''He didn''t cheat. He didn''t hide it offshore.'') but immediately tease
+    the viewer''s payoff: ''...and the ultra-wealthy use this exact same formula every single day.'''
+  - 'MUST target hook score 80+ (last: 6/100 from StepUpBasis)'
+  - '[StepUpBasis] Swap jargon for a visceral mystery in seconds 0-3: ''There is a legal cheat code the ultra-wealthy use
+    that permanently deletes their taxes the moment their heart stops beating.'''
+  - '[StepUpBasis] Quantify Buffett''s 1% into hard cash to heighten dramatic stakes: ''Warren Buffett is giving away 99%
+    of his wealth—but the remaining 1% is worth over $1.4 billion, and his heirs will pay exactly zero dollars on it.'''
+  - '[StepUpBasis] End with an explicit viewer-focused payoff: ''This is the government''s best-kept tax secret, and here
+    is how the top 0.1% weaponize it to build untouchable dynastic wealth.'''
+  - 'MUST target hook score 80+ (last: 6/100 from TrustLoophole)'
+  - '[TrustLoophole] Cut the attribution and lead with a high-contrast visceral gut-punch: ''America''s 25 richest billionaires
+    pay a lower tax rate than their janitors—and it is 100% legal.'''
+  - '[TrustLoophole] Delay naming ''Trusts'' until 30-45 seconds in; refer to it initially as an ''invisible legal fortress''
+    or an ''architected tax shelter'' to keep the cognitive loop open.'
+  - '[TrustLoophole] Explicitly frame the payoff at second 12-15: ''Over the next 10 minutes, we are exposing the exact paper
+    trail hiding trillion-dollar fortunes from the IRS—and why they can''t touch a single cent.'''
+  script_rules:
+  - 'Word count: target 1500 (avoid 1642 upper-limit)'
+  - Spell out ALL numbers in words (zero numeric digits)
+  - Include 3+ open loop questions
+  - Include worker vs billionaire comparison
+  - 'End with 3 CTA lines: subscribe, like, support'
+  - No 'Act One' headers or markdown in full_text
+  - '§32_zero_edit_tts [MEDIUM]: 4 numeric chars (TTS may err) | Fix: Consider spelling out more'
+  - '§33_word_count [HIGH]: 1642 words (near target)'
+  - '§50_source_cards [CRITICAL]: No source cards detected | Fix: Add source citation overlays'
+  - '§13_retention [MEDIUM]: Only 12 question(s) — could be more | Fix: Add 1-2 more open loops'
+  visual_rules:
+  - ALWAYS include 1-2 source card graphics (S16-50 fix)
+  - 'Source card example: ''Source: ProPublica IRS Files, 2021'' graphic'
+  - Warm color grade required (never neutral)
+  - Contrast 1.15+ for cinematic feel
+  audio_rules: []
+  assembly_rules:
+  - 'Climax silence: position from shotlist climax section, NOT hardcoded 80%'
+  - Verify silence lands at actual climax timestamp
+  - Music ducking under voice (sidechain)
+  - '§29_silence [HIGH]: Climax 6.0-6.5min — no 2s silence | Fix: Add 2s music mute at climax'
+  content_rules:
+  - 'Title: no ''(Shocking Truth)'' clickbait'
+  - 'Thumbnail: face + big number + contrast'
+  - 'Description: numeric figures (2021, $150B) not spelled out'
+improvement_priorities:
+- priority: CRITICAL
+  category: script
+  rule: '§50_source_cards [CRITICAL]: No source cards detected | Fix: Add source citation overlays'
+- priority: HIGH
+  category: hook
+  rule: 'MUST start with: ''In [year], [person] [did specific action]. [Surprising result]?'''
+- priority: HIGH
+  category: hook
+  rule: MUST include named billionaire (Musk, Buffett, Bezos)
+- priority: HIGH
+  category: hook
+  rule: MUST include contradiction (zero tax, paid nothing, less than secretary)
+- priority: HIGH
+  category: hook
+  rule: MUST mention mechanism (loophole, borrow, trust, strategy)
+- priority: HIGH
+  category: hook
+  rule: NO preamble, NO 'Imagine', NO 'Welcome'
+- priority: HIGH
+  category: hook
+  rule: First sentence under 20 words
+- priority: HIGH
+  category: hook
+  rule: 'MUST target hook score 80+ (last: 7/100 from BuyBorrowDie)'
+- priority: HIGH
+  category: hook
+  rule: '[BuyBorrowDie] Cut the date and flip the paradox to sentence one: ''Elon Musk unlocked 5.5 billion dollars in tax-free
+    cash—and legally paid zero dollars to the IRS.'''
+- priority: HIGH
+  category: hook
+  rule: '[BuyBorrowDie] Keep the Johnny Harris cadence (''He didn''t cheat. He didn''t hide it offshore.'') but immediately
+    tease the viewer''s payoff: ''...and the ultra-wealthy use this exact same formula every single day.'''
+- priority: HIGH
+  category: hook
+  rule: 'MUST target hook score 80+ (last: 6/100 from StepUpBasis)'
+- priority: HIGH
+  category: hook
+  rule: '[StepUpBasis] Swap jargon for a visceral mystery in seconds 0-3: ''There is a legal cheat code the ultra-wealthy
+    use that permanently deletes their taxes the moment their heart stops beating.'''
+- priority: HIGH
+  category: hook
+  rule: '[StepUpBasis] Quantify Buffett''s 1% into hard cash to heighten dramatic stakes: ''Warren Buffett is giving away
+    99% of his wealth—but the remaining 1% is worth over $1.4 billion, and his heirs will pay exactly zero dollars on it.'''
+- priority: HIGH
+  category: hook
+  rule: '[StepUpBasis] End with an explicit viewer-focused payoff: ''This is the government''s best-kept tax secret, and here
+    is how the top 0.1% weaponize it to build untouchable dynastic wealth.'''
+- priority: HIGH
+  category: hook
+  rule: 'MUST target hook score 80+ (last: 6/100 from TrustLoophole)'
+- priority: HIGH
+  category: hook
+  rule: '[TrustLoophole] Cut the attribution and lead with a high-contrast visceral gut-punch: ''America''s 25 richest billionaires
+    pay a lower tax rate than their janitors—and it is 100% legal.'''
+- priority: HIGH
+  category: hook
+  rule: '[TrustLoophole] Delay naming ''Trusts'' until 30-45 seconds in; refer to it initially as an ''invisible legal fortress''
+    or an ''architected tax shelter'' to keep the cognitive loop open.'
+- priority: HIGH
+  category: hook
+  rule: '[TrustLoophole] Explicitly frame the payoff at second 12-15: ''Over the next 10 minutes, we are exposing the exact
+    paper trail hiding trillion-dollar fortunes from the IRS—and why they can''t touch a single cent.'''
+- priority: HIGH
+  category: script
+  rule: 'Word count: target 1500 (avoid 1642 upper-limit)'
+- priority: HIGH
+  category: script
+  rule: Spell out ALL numbers in words (zero numeric digits)
+- priority: HIGH
+  category: script
+  rule: Include 3+ open loop questions
+- priority: HIGH
+  category: script
+  rule: Include worker vs billionaire comparison
+- priority: HIGH
+  category: script
+  rule: 'End with 3 CTA lines: subscribe, like, support'
+- priority: HIGH
+  category: script
+  rule: No 'Act One' headers or markdown in full_text
+- priority: HIGH
+  category: script
+  rule: '§33_word_count [HIGH]: 1642 words (near target)'
+- priority: HIGH
+  category: visual
+  rule: ALWAYS include 1-2 source card graphics (S16-50 fix)
+- priority: HIGH
+  category: visual
+  rule: 'Source card example: ''Source: ProPublica IRS Files, 2021'' graphic'
+- priority: HIGH
+  category: visual
+  rule: Warm color grade required (never neutral)
+- priority: HIGH
+  category: visual
+  rule: Contrast 1.15+ for cinematic feel
+- priority: HIGH
+  category: assembly
+  rule: 'Climax silence: position from shotlist climax section, NOT hardcoded 80%'
+- priority: HIGH
+  category: assembly
+  rule: Verify silence lands at actual climax timestamp
+- priority: HIGH
+  category: assembly
+  rule: Music ducking under voice (sidechain)
+- priority: HIGH
+  category: assembly
+  rule: '§29_silence [HIGH]: Climax 6.0-6.5min — no 2s silence | Fix: Add 2s music mute at climax'
+- priority: HIGH
+  category: content
+  rule: 'Title: no ''(Shocking Truth)'' clickbait'
+- priority: HIGH
+  category: content
+  rule: 'Thumbnail: face + big number + contrast'
+- priority: HIGH
+  category: content
+  rule: 'Description: numeric figures (2021, $150B) not spelled out'
+- priority: MEDIUM
+  category: script
+  rule: '§32_zero_edit_tts [MEDIUM]: 4 numeric chars (TTS may err) | Fix: Consider spelling out more'
+- priority: MEDIUM
+  category: script
+  rule: '§13_retention [MEDIUM]: Only 12 question(s) — could be more | Fix: Add 1-2 more open loops'

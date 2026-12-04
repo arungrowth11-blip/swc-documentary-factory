@@ -1,0 +1,27 @@
+{
+  "topic": "The Step-Up Basis Loophole",
+  "hook": "In 2021, Elon Musk used a billion-dollar borrow strategy to pay zero tax through a trust.",
+  "script": {
+    "full_text": "In 2021, Elon Musk used a billion-dollar borrow strategy to pay zero tax through a trust. What happens next? How does the system work? Who pays the cost? A worker and a billionaire face different rules. Subscribe, like, and support the channel."
+  },
+  "shotlist": [
+    {"shot_id": "01_Hook", "duration": 6, "section": "hook", "source": "graphic"},
+    {"shot_id": "02_Source", "duration": 6, "section": "act1", "source": "graphic", "graphic_type": "source_card"},
+    {"shot_id": "03_CTA", "duration": 6, "section": "cta", "source": "graphic"},
+    {"shot_id": "04_CTA", "duration": 6, "section": "cta", "source": "graphic"},
+    {"shot_id": "05_CTA", "duration": 6, "section": "cta", "source": "graphic"}
+  ],
+  "titles": [
+    "The Step-Up Basis Loophole: How Tax Changes",
+    "How the Step-Up Basis Rule Changes Wealth",
+    "The Tax Rule Behind the Step-Up Basis"
+  ],
+  "seo": {
+    "description": "The step-up basis rule changes how billionaire wealth and taxes work. This documentary explains the mechanism.",
+    "tags": ["tag01", "tag02", "tag03", "tag04", "tag05", "tag06", "tag07", "tag08", "tag09", "tag10", "tag11", "tag12", "tag13", "tag14", "tag15"],
+    "hashtags": ["#tax", "#wealth", "#finance", "#documentary", "#policy"],
+    "chapters": ["a", "b", "c", "d", "e", "f"]
+  },
+  "thumbnail": {"text_overlay": "STEP-UP BASIS"},
+  "music": {"act1": "a", "act2": "b", "act3": "c", "climax": "d"}
+}

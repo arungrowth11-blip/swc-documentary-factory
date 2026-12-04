@@ -1,0 +1,58 @@
+video:
+  topic: "The Step-Up Basis Loophole"
+  topic_slug: "StepUpBasis"
+  target_minutes: 11
+system_16_compliance:
+  hook_required_elements: [year, named_person, number, contradiction, mechanism]
+  forbidden_opening_phrases: [imagine, welcome]
+  word_count_min: 5
+  word_count_max: 200
+  min_open_loops: 3
+  required_cta_phrases: [subscribe, like, support]
+  min_source_cards: 1
+  require_visual_contrast: true
+  climax_silence_seconds: 2
+voice:
+  provider: edge
+  name: en-US-ChristopherNeural
+  rate: "-8%"
+  pitch: "-2Hz"
+assets:
+  stock_sources: [pexels, pixabay]
+  vault_path: C:/SWC/vault/pixabay
+  music_dir: C:/SWC/vault/music
+  min_shots_required: 3
+  max_shots_allowed: 90
+assembly:
+  music_volume: 0.18
+subtitles:
+  burn_hindi: true
+shorts:
+  count: 3
+  duration_seconds: 55
+thumbnail:
+  text_overlay: "STEP-UP BASIS"
+  subtext: "How death erases tax"
+upload:
+  privacy: private
+  channel_id: channel-test
+  sub_confirmation_url: https://example.invalid/subscribe
+validation:
+  max_script_retries: 3
+  max_package_retries: 2
+  fail_fast: false
+paths:
+  working_dir: C:/SWC/working
+  scripts_dir: C:/SWC/scripts
+  logs_dir: C:/SWC/factory/logs
+  vault_dir: C:/SWC/vault
+  vault_index_dir: C:/SWC/vault_index
+  env_file: C:/SWC/config/.env
+  backup_count: 3
+  cleanup_after_days: 7
+music_set: a
+features:
+  generate_graphics: true
+  generate_subtitles: true
+  generate_thumbnail: true
+  generate_shorts: true

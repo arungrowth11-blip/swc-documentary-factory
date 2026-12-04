@@ -1,0 +1,1001 @@
+[
+  {
+    "run_id": "20261020_230145_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-20T23:02:10",
+    "duration_s": 23.41,
+    "success": false,
+    "retry_count": 0,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n==========================================================================\n🎬 SOVEREIGN WEALTH CORP\n   SCRIPT GENERATOR (RESEARCH EDITION v11)\n==========================================================================\n\n🔑 API Keys Status:\n   ├─ Groq:       ✅ Loaded\n   ├─ Gemini:     ✅ Loaded\n   └─ OpenRouter: ✅ Loaded\n\n🔧 Initializing API clients...\n   ✅ Groq client ready       (key: gsk_V05GPQOhde...)\n   ✅ Gemini client ready     (key: AQ.Ab8RN6L-coe...)\n   ✅ OpenRouter client ready (key: sk-or-v1-8f193...)\n\nTraceback (most recent call last):\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 533, in <module>\n    PACKAGE_USER = f\"\"\"Generate the production package for this documentary:\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: Invalid format specifier ' 64, \"subtitle\": 32, \"body\": 20' for object of type 'str' Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261020_230458_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-20T23:05:08",
+    "duration_s": 10.0,
+    "success": false,
+    "retry_count": 0,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n==========================================================================\n🎬 SOVEREIGN WEALTH CORP\n   SCRIPT GENERATOR (RESEARCH EDITION v11)\n==========================================================================\n\n🔑 API Keys Status:\n   ├─ Groq:       ✅ Loaded\n   ├─ Gemini:     ✅ Loaded\n   └─ OpenRouter: ✅ Loaded\n\n🔧 Initializing API clients...\n   ✅ Groq client ready       (key: gsk_V05GPQOhde...)\n   ✅ Gemini client ready     (key: AQ.Ab8RN6L-coe...)\n   ✅ OpenRouter client ready (key: sk-or-v1-8f193...)\n\nTraceback (most recent call last):\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 533, in <module>\n    PACKAGE_USER = f\"\"\"Generate the production package for this documentary:\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: Invalid format specifier ' 64, \"subtitle\": 32, \"body\": 20' for object of type 'str' Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261020_230743_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-20T23:11:17",
+    "duration_s": 213.64,
+    "success": false,
+    "retry_count": 2,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n      📦 Model 3/4: llama-3.1-8b-instant\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 404 - {'error': {'message': 'The model `llama-3.1-8b-instant` does not exist or you do not have access to it\n         ⏭️  Model unavailable, next\n      📦 Model 4/4: openai/gpt-oss-20b\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 400 - {'error': {'message': \"Failed to validate JSON. Please adjust your prompt. See 'failed_generation' for\n         🔄 Attempt 2/2...\n         ✅ Success with openai/gpt-oss-20b (took 32.7s)\n\n   📊 Script words: 762\n   🎣 Hook validation: ❌ FAIL\n      Reason: Missing elements: year, contradiction\n\n   🔄 RETRY 2/2 — Previous hook failed validation\n\n   🚀 [PASS 1b attempt 3] Trying Groq...\n      📦 Model 1/4: openai/gpt-oss-120b\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 413 - {'error': {'message': 'Request too large for model `openai/gpt-oss-120b` in organization `org_01m1tvky\n         ⏸️  Rate limit. Waiting 15s...\n         🔄 Attempt 2/2...\n         ✅ Success with openai/gpt-oss-120b (took 6.8s)\n\n   📊 Script words: 1308\n   🎣 Hook validation: ❌ FAIL\n      Reason: Missing elements: contradiction\n   ❌ Max retries reached; script failed its compliance gate.\n\n❌ CRITICAL: Script generation failed its content validation Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261020_232242_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-20T23:24:13",
+    "duration_s": 91.58,
+    "success": false,
+    "retry_count": 2,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n\n   📊 Script words: 1642\n   🎣 Hook validation: ✅ PASS\n\n   🔄 RETRY 1/2 — Previous hook failed validation\n\n   🚀 [PASS 1b attempt 2] Trying Groq...\n      📦 Model 1/4: openai/gpt-oss-120b\n         🔄 Attempt 1/2...\n         ✅ Success with openai/gpt-oss-120b (took 7.1s)\n\n   📊 Script words: 1303\n   🎣 Hook validation: ✅ PASS\n\n   🔄 RETRY 2/2 — Previous hook failed validation\n\n   🚀 [PASS 1b attempt 3] Trying Groq...\n      📦 Model 1/4: openai/gpt-oss-120b\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 413 - {'error': {'message': 'Request too large for model `openai/gpt-oss-120b` in organization `org_01m1tvky\n         ⏸️  Rate limit. Waiting 15s...\n         🔄 Attempt 2/2...\n         ✅ Success with openai/gpt-oss-120b (took 6.7s)\n\n   📊 Script words: 1394\n   🎣 Hook validation: ❌ FAIL\n      Reason: Missing elements: year\n   ❌ Max retries reached; script failed its compliance gate.\n\n❌ CRITICAL: Script generation failed its content validation Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261020_233115_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-20T23:31:27",
+    "duration_s": 11.12,
+    "success": false,
+    "retry_count": 2,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n         ✅ Success with openai/gpt-oss-120b (took 0.0s)\n\n   📊 Script words: 1642\n   🎣 Hook validation: ✅ PASS\n\n   🔄 RETRY 1/2 — Previous hook failed validation\n\n   🚀 [PASS 1b attempt 2] Trying Groq...\n      📦 Model 1/4: openai/gpt-oss-120b\n         🔄 Attempt 1/2...\n   CACHE HIT: groq/openai/gpt-oss-120b\n         ✅ Success with openai/gpt-oss-120b (took 0.1s)\n\n   📊 Script words: 1303\n   🎣 Hook validation: ✅ PASS\n\n   🔄 RETRY 2/2 — Previous hook failed validation\n\n   🚀 [PASS 1b attempt 3] Trying Groq...\n      📦 Model 1/4: openai/gpt-oss-120b\n         🔄 Attempt 1/2...\n   CACHE HIT: groq/openai/gpt-oss-120b\n         ✅ Success with openai/gpt-oss-120b (took 0.0s)\n\n   📊 Script words: 1394\n   🎣 Hook validation: ❌ FAIL\n      Reason: Missing elements: year\n   ❌ Max retries reached; script failed its compliance gate.\n\n❌ CRITICAL: Script generation failed its content validation Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261020_233421_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-20T23:34:22",
+    "duration_s": 0.52,
+    "success": false,
+    "retry_count": 0,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 1731\n    failure_reasons = []\n                        ^\nIndentationError: unindent does not match any outer indentation level Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261020_233620_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-20T23:36:30",
+    "duration_s": 9.81,
+    "success": false,
+    "retry_count": 2,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n\n   🚀 [PASS 1b attempt 2] Trying Groq...\n      📦 Model 1/4: openai/gpt-oss-120b\n         🔄 Attempt 1/2...\n   CACHE HIT: groq/openai/gpt-oss-120b\n         ✅ Success with openai/gpt-oss-120b (took 0.0s)\n\n   📊 Script words: 1303\n   🎣 Hook validation: ✅ PASS\n[DBG_STATES] hook=True wc=False loops=False num=True truth=True fin=True attr=True deep=False\n[DBG_LOOPS] ['Open-loop gap exceeds 110 words']\n[DBG_DEEP] [(3, ['Tax rate needs a tax category: The effective federal tax rate for the top one percent was thirty percent in twenty twenty', 'Tax rate needs a tax category: The Tax Cuts and Jobs Act of twenty seventeen raised the exemption further and lowered the']), (4, ['Superlative claim needs a source or date: Act Two – The Machine\\n\\nThe first component of the trust strategy is the grantor retained a', 'Superlative claim needs a source or date: Understanding how these mechanisms operate is the first step toward an informed public deb'])]\n\n   🔄 RETRY 2/2 — Previous hook failed validation\n\n   🚀 [PASS 1b attempt 3] Trying Groq...\n      📦 Model 1/4: openai/gpt-oss-120b\n         🔄 Attempt 1/2...\n   CACHE HIT: groq/openai/gpt-oss-120b\n         ✅ Success with openai/gpt-oss-120b (took 0.0s)\n\n   📊 Script words: 1394\n   🎣 Hook validation: ❌ FAIL\n      Reason: Missing elements: year\n[DBG_STATES] hook=False wc=False loops=False num=True truth=True fin=True attr=True deep=False\n[DBG_LOOPS] ['Open-loop gap exceeds 110 words']\n[DBG_DEEP] [(3, ['Tax rate needs a tax category: Moreover, the Tax Cuts and Jobs Act of twenty seventeen raised the exemption to eleven poi', 'Tax rate needs a tax category: household paid an effective federal tax rate of fourteen percent in twenty twenty two, whi'])]\n   ❌ Max retries reached; script failed its compliance gate.\n\n❌ CRITICAL: Script generation failed its content validation Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261020_234113_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-20T23:43:31",
+    "duration_s": 138.08,
+    "success": false,
+    "retry_count": 2,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n         ✅ Success with openai/gpt-oss-120b (took 55.4s)\n\n   📊 Script words: 1309\n   🎣 Hook validation: ✅ PASS\n[DBG_STATES] hook=True wc=False loops=False num=True truth=True fin=True attr=True deep=False\n[DBG_LOOPS] ['Open-loop gap exceeds 180 words']\n[DBG_DEEP] [(3, ['Percentage needs context: billionaires was only twelve percent, lower than the top one percent average.', 'Percentage needs context: billionaires was twelve percent, a gap explained by the trust mechanisms described.']), (4, ['Superlative claim needs a source or date: billionaires was only twelve percent, lower than the top one percent average.', 'Superlative claim needs a source or date: Understanding the hidden architecture of wealth is the first step toward informed debate.'])]\n\n   🔄 RETRY 2/2 — Previous hook failed validation\n\n   🚀 [PASS 1b attempt 3] Trying Groq...\n      📦 Model 1/4: openai/gpt-oss-120b\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 413 - {'error': {'message': 'Request too large for model `openai/gpt-oss-120b` in organization `org_01m1tvky\n         ⏸️  Rate limit. Waiting 15s...\n         🔄 Attempt 2/2...\n         ⚠️  Error: Error code: 413 - {'error': {'message': 'Request too large for model `openai/gpt-oss-120b` in organization `org_01m1tvky\n         ⏸️  Rate limit. Waiting 30s...\n      📦 Model 2/4: qwen/qwen3.8-27b\n         🔄 Attempt 1/2...\n         ✅ Success with qwen/qwen3.8-27b (took 6.4s)\n\n   📊 Script words: 2260\n   🎣 Hook validation: ✅ PASS\n[DBG_STATES] hook=True wc=False loops=False num=True truth=True fin=True attr=True deep=False\n[DBG_LOOPS] ['First open loop is too late', 'Open-loop gap exceeds 180 words']\n[DBG_DEEP] [(3, ['Percentage needs context: But for the billionaire tier, the number dropped to twelve percent.', 'Percentage needs context: The worker, the median household, pays fourteen percent.']), (4, ['Superlative claim needs a source or date: If they sell it tomorrow, they pay tax only on the gain from that point forward.', 'Superlative claim needs a source or date: Only four percent were above that.'])]\n   ❌ Max retries reached; script failed its compliance gate.\n\n❌ CRITICAL: Script generation failed its content validation Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261020_234944_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-20T23:52:17",
+    "duration_s": 152.75,
+    "success": false,
+    "retry_count": 2,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n   🚀 [PASS 1b attempt 2] Trying Groq...\n      📦 Model 1/4: openai/gpt-oss-120b\n         🔄 Attempt 1/2...\n         ✅ Success with openai/gpt-oss-120b (took 56.9s)\n\n   📊 Script words: 1353\n   🎣 Hook validation: ✅ PASS\n[DBG_STATES] hook=True wc=False loops=False num=True truth=True fin=True attr=True deep=False\n[DBG_LOOPS] ['Open-loop gap exceeds 300 words']\n[DBG_DEEP] [(3, ['Percentage needs context: billionaires at twelve percent.', 'Percentage needs context: Between twenty ten and twenty twenty, GRAT assets grew forty three percent, from one point']), (4, ['Superlative claim needs a source or date: First, that wealth automatically triggers the estate‑tax exemption of twelve point zero si', 'Superlative claim needs a source or date: Yet the IRS reported that only zero point two percent of estates paid the maximum forty pe'])]\n\n   🔄 RETRY 2/2 — Previous hook failed validation\n\n   🚀 [PASS 1b attempt 3] Trying Groq...\n      📦 Model 1/4: openai/gpt-oss-120b\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 413 - {'error': {'message': 'Request too large for model `openai/gpt-oss-120b` in organization `org_01m1tvky\n         ⏸️  Rate limit. Waiting 15s...\n         🔄 Attempt 2/2...\n         ✅ Success with openai/gpt-oss-120b (took 7.0s)\n\n   📊 Script words: 1450\n   🎣 Hook validation: ✅ PASS\n[DBG_STATES] hook=True wc=True loops=False num=False truth=True fin=True attr=True deep=False\n[DBG_NUM] ['Narration contains 7 numeric digit(s); spell them out']\n[DBG_LOOPS] ['Open-loop gap exceeds 300 words']\n[DBG_DEEP] [(3, ['Tax rate needs a tax category: The narrative suggests that the ultra‑rich shoulder a heavier burden, especially after the', 'Percentage needs context: billionaires was estimated at twelve percent in twenty twenty‑two, a gap explained entirel']), (4, ['Superlative claim needs a source or date: The first move is to establish a legal entity, such as a grantor retained annuity trust (G', 'Superlative claim needs a source or date: First, the grantor trust treatment ensures that any ordinary income is taxed at the granto'])]\n   ❌ Max retries reached; script failed its compliance gate.\n\n❌ CRITICAL: Script generation failed its content validation Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261020_235604_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-21T00:11:05",
+    "duration_s": 900.11,
+    "success": false,
+    "retry_count": 0,
+    "error": "[01_generate_script.py] Script timed out after 900s Suggestion: Check the log for the last progress line, then retry the stage."
+  },
+  {
+    "run_id": "20261021_001533_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-21T00:30:00",
+    "duration_s": 866.81,
+    "success": false,
+    "retry_count": 0,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n         ⏸️  Quota limit. Waiting 30s...\n         🔄 Attempt 2/2...\nWARN: refusing to cache invalid LLM response for gemini/gemini-flash-latest\n         ⚠️  Error: Invalid JSON from Gemini gemini-flash-latest: Unterminated string starting at: line 305 column 7 (char 13290)\n      ❌ Gemini: All models exhausted\n\n   🔄 [PASS 2 attempt 1] Trying OpenRouter...\n      📦 Model 1/4: deepseek/deepseek-r1:free\n         🔄 Attempt...\n         ⚠️  Error: Error code: 404 - {'error': {'message': 'No endpoints found for deepseek/deepseek-r1:free.', 'code': 404}, 'user_id': 'u\n      📦 Model 2/4: google/gemma-3-27b-it:free\n         🔄 Attempt...\n         ⚠️  Error: Error code: 404 - {'error': {'message': 'This model is unavailable for free. The paid version is available now - use thi\n      📦 Model 3/4: meta-llama/llama-3.3-70b-instruct:free\n         🔄 Attempt...\n         ⚠️  Error: Error code: 404 - {'error': {'message': 'This model is unavailable for free. The paid version is available now - use thi\n      📦 Model 4/4: qwen/qwen-2.5-72b-instruct:free\n         🔄 Attempt...\n         ⚠️  Error: Error code: 404 - {'error': {'message': 'This model is unavailable for free. The paid version is available now - use thi\n      ❌ OpenRouter: All models exhausted\n\n   ❌ ALL PROVIDERS FAILED for PASS 2 attempt 1\n   ⚠️  Attempt 1: No valid package returned\nTraceback (most recent call last):\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 1985, in <module>\n    main()\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 1798, in main\n    if failure_reasons:\n       ^^^^^^^^^^^^^^^\nUnboundLocalError: cannot access local variable 'failure_reasons' where it is not associated with a value Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261021_003312_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-21T00:33:45",
+    "duration_s": 33.09,
+    "success": false,
+    "retry_count": 1,
+    "error": "[script] shots=34 (need 60+); Hook missing contradiction; Header/markdown leak: ^\\s*act\\s+(one|two|three|four|1|2|3|4); Only 34 shots (need 60+); check_open_loops: Open-loop gap exceeds 110 words; check_source_cards: Source card 25_Establishing_Source_Card_TRUST_ASSETS has no ledger reference; check_title_thumbnail_match: Thumbnail overlay must share a meaningful keyword with a title; check_data_visualization: Data visualization 24_Macro_Comparison_Worker_Billionaire needs two data points; check_shot_size_distribution: macro shots are 12%; expected 5%-10%; check_chart_integrity: Chart 24_Macro_Comparison_Worker_Billionaire needs labeled numeric data; check_financial_context: Tax rate needs a tax category: Even for estates above that level, the top estate‑tax rate was reduced to forty percent by; check_financial_context: Large amount needs a unit: The numbers are clear: trusts hide trillions, reduce estate‑tax revenue by billions, and a; check_claim_attribution: Superlative claim needs a source or date: First, the GRAT freezes the value of an asset for gift‑tax purposes while letting apprecia Suggestion: Repair the generated package; it is preserved for inspection."
+  },
+  {
+    "run_id": "20261021_004634_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-21T00:50:32",
+    "duration_s": 238.16,
+    "success": false,
+    "retry_count": 2,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n   🎣 Hook validation: ✅ PASS\n[DBG_STATES] hook=True wc=True loops=False num=True truth=True fin=True attr=True deep=False\n[DBG_LOOPS] ['Open-loop gap exceeds 300 words']\n[DBG_DEEP] [(3, ['Percentage needs context: The IRS enforcement budget fell by roughly thirty percent between fiscal year twenty ten a', 'Large amount needs a unit: But for the ultra-wealthy, these penalties are a negligible cost compared to the billions ']), (4, ['Superlative claim needs a source or date: Yet the Internal Revenue Service audited only a fraction of a percent of such entities.', 'Superlative claim needs a source or date: First, an individual creates an irrevocable trust.'])]\n\n   🔄 RETRY 2/2 — Previous hook failed validation\n\n   🚀 [PASS 1b attempt 3] Trying Groq...\n      📦 Model 1/4: openai/gpt-oss-120b\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 413 - {'error': {'message': 'Request too large for model `openai/gpt-oss-120b` in organization `org_01m1tvky\n         ⏸️  Rate limit. Waiting 15s...\n         🔄 Attempt 2/2...\n         ⚠️  Error: Error code: 413 - {'error': {'message': 'Request too large for model `openai/gpt-oss-120b` in organization `org_01m1tvky\n         ⏸️  Rate limit. Waiting 30s...\n      📦 Model 2/4: qwen/qwen3.8-27b\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m1tvkyq7e\n         ⏸️  Rate limit. Waiting 15s...\n         🔄 Attempt 2/2...\n         ✅ Success with qwen/qwen3.8-27b (took 5.3s)\n\n   📊 Script words: 1866\n   🎣 Hook validation: ✅ PASS\n[DBG_STATES] hook=True wc=False loops=False num=True truth=True fin=True attr=True deep=False\n[DBG_LOOPS] ['Open-loop gap exceeds 300 words']\n[DBG_DEEP] [(0, ['Act 3 needs a distributed rhetorical open loop']), (2, ['Insider claim lacks attribution']), (3, ['Large amount needs a unit: If you are a wealthy heir with a trust holding hundreds of millions, eighteen months is a ', 'Percentage needs context: The IRS enforcement budget fell by roughly thirty percent between fiscal year twenty ten a']), (4, ['Superlative claim needs a source or date: That belief is the first illusion.', 'Superlative claim needs a source or date: This is the first layer of protection.'])]\n   ❌ Max retries reached; script failed its compliance gate.\n\n❌ CRITICAL: Script generation failed its content validation Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261021_005648_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-21T00:59:54",
+    "duration_s": 185.7,
+    "success": false,
+    "retry_count": 2,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n   🚀 [PASS 1b attempt 3] Trying Groq...\n      📦 Model 1/6: llama-3.3-70b-versatile\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 404 - {'error': {'message': 'The model `llama-3.3-70b-versatile` does not exist or you do not have access to\n         ⏭️  Model unavailable, next\n      📦 Model 2/6: moonshotai/kimi-k2-instruct-0905\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 404 - {'error': {'message': 'The model `moonshotai/kimi-k2-instruct-0905` does not exist or you do not have \n         ⏭️  Model unavailable, next\n      📦 Model 3/6: meta-llama/llama-4-maverick-17b-128e-instruct\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 404 - {'error': {'message': 'The model `meta-llama/llama-4-maverick-17b-128e-instruct` does not exist or you\n         ⏭️  Model unavailable, next\n      📦 Model 4/6: qwen/qwen3-32b\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 404 - {'error': {'message': 'The model `qwen/qwen3-32b` does not exist or you do not have access to it.', 't\n         ⏭️  Model unavailable, next\n      📦 Model 5/6: openai/gpt-oss-120b\n         🔄 Attempt 1/2...\n         ✅ Success with openai/gpt-oss-120b (took 55.2s)\n\n   📊 Script words: 1325\n   🎣 Hook validation: ✅ PASS\n[DBG_STATES] hook=True wc=False loops=False num=True truth=True fin=True attr=False deep=False\n[DBG_LOOPS] ['Open-loop gap exceeds 300 words']\n[DBG_ATTR] ['Unattributed legal or criminal allegation: Yet many believe trusts are illegal tax evasion tools.']\n[DBG_DEEP] [(0, ['Act 3 needs a distributed rhetorical open loop']), (3, ['Percentage needs context: This step is documented by the Internal Revenue Service data showing a thirty five percent']), (4, ['Superlative claim needs a source or date: The first act of this hidden system is an illusion: a belief that the tax code treats ever', 'Superlative claim needs a source or date: Yet only two tenths of one percent of estates actually paid that full rate, a figure that '])]\n   ❌ Max retries reached; script failed its compliance gate.\n\n❌ CRITICAL: Script generation failed its content validation Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261021_214653_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-21T21:47:29",
+    "duration_s": 34.8,
+    "success": false,
+    "retry_count": 0,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n\n🔧 Initializing API clients...\n   ✅ Groq client ready       (key: gsk_V05GPQOhde...)\n   ✅ Gemini client ready     (key: AQ.Ab8RN6L-coe...)\n   ✅ OpenRouter client ready (key: sk-or-v1-8f193...)\n\nINFO: Discovered Groq models: ['qwen/qwen3.8-27b', 'openai/gpt-oss-120b', 'openai/gpt-oss-20b']\nINFO: Discovered Gemini models: ['gemini-2.5-pro', 'gemini-2.5-flash', 'gemma-4-26b-a4b-it']\nINFO: Discovered OpenRouter models: ['minimax/minimax-m3.1-flash:free', 'deepseek/deepseek-v4.1-flash-1017', 'elorian/glimpse']\nINFO: Shot range: 55-88 for 11 minutes\n==========================================================================\n🎬 SOVEREIGN WEALTH CORP - UNIVERSAL SCRIPT GENERATOR\n==========================================================================\n📌 Topic: How Trusts Hide Trillion-Dollar Fortunes From the IRS\n📚 Pass 1a: Research (Truth Ledger)\n📝 Pass 1b: Script (1400-1650 words, validated)\n📦 Pass 2:  Package (55-88 shots + validation)\n🔀 Fallback: Groq → Gemini → OpenRouter\n==========================================================================\n\n==========================================================================\n📚 PASS 1a: RESEARCHING TOPIC\n==========================================================================\n\n   🚀 [PASS 1a - Research] Trying Groq...\n      📦 Model 1/3: qwen/qwen3.8-27b\n         🔄 Attempt 1/2...\n         ✅ Success with qwen/qwen3.8-27b (took 10.9s)\n❌ Pre-production research gate failed:\n   - Ledger entry 4 has invalid claim type Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261021_215221_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-21T21:52:47",
+    "duration_s": 26.01,
+    "success": false,
+    "retry_count": 0,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\nINFO: Discovered OpenRouter models: ['minimax/minimax-m3.1-flash:free', 'deepseek/deepseek-v4.1-flash-1017', 'elorian/glimpse']\nINFO: Shot range: 55-88 for 11 minutes\n==========================================================================\n🎬 SOVEREIGN WEALTH CORP - UNIVERSAL SCRIPT GENERATOR\n==========================================================================\n📌 Topic: How Trusts Hide Trillion-Dollar Fortunes From the IRS\n📚 Pass 1a: Research (Truth Ledger)\n📝 Pass 1b: Script (1400-1650 words, validated)\n📦 Pass 2:  Package (55-88 shots + validation)\n🔀 Fallback: Groq → Gemini → OpenRouter\n==========================================================================\n\n==========================================================================\n📚 PASS 1a: RESEARCHING TOPIC\n==========================================================================\n\n   🚀 [PASS 1a - Research] Trying Groq...\n      📦 Model 1/3: qwen/qwen3.8-27b\n         🔄 Attempt 1/2...\n         ✅ Success with qwen/qwen3.8-27b (took 7.7s)\nTraceback (most recent call last):\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 1754, in <module>\n    main()\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 1341, in main\n    validate_truth_ledger(research.get(\"truth_ledger\")),\n    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\SWC\\factory\\validate.py\", line 515, in validate_truth_ledger\n    research = _normalize_ledger_entries(research)\n                                         ^^^^^^^^\nUnboundLocalError: cannot access local variable 'research' where it is not associated with a value Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261021_215629_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-21T21:56:55",
+    "duration_s": 25.81,
+    "success": false,
+    "retry_count": 0,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\nINFO: Discovered Gemini models: ['gemini-2.5-pro', 'gemini-2.5-flash', 'gemma-4-26b-a4b-it']\nINFO: Discovered OpenRouter models: ['minimax/minimax-m3.1-flash:free', 'deepseek/deepseek-v4.1-flash-1017', 'elorian/glimpse']\nINFO: Shot range: 55-88 for 11 minutes\n==========================================================================\n🎬 SOVEREIGN WEALTH CORP - UNIVERSAL SCRIPT GENERATOR\n==========================================================================\n📌 Topic: How Trusts Hide Trillion-Dollar Fortunes From the IRS\n📚 Pass 1a: Research (Truth Ledger)\n📝 Pass 1b: Script (1400-1650 words, validated)\n📦 Pass 2:  Package (55-88 shots + validation)\n🔀 Fallback: Groq → Gemini → OpenRouter\n==========================================================================\n\n==========================================================================\n📚 PASS 1a: RESEARCHING TOPIC\n==========================================================================\n\n   🚀 [PASS 1a - Research] Trying Groq...\n      📦 Model 1/3: qwen/qwen3.8-27b\n         🔄 Attempt 1/2...\n         ✅ Success with qwen/qwen3.8-27b (took 8.3s)\n❌ Pre-production research gate failed:\n   - Ledger entry 5 has invalid confidence\n   - Ledger entry 8 has invalid confidence\n   - Ledger entry 12 has invalid confidence\n   - Ledger entry 14 has invalid confidence\n   - Ledger entry 16 has invalid confidence\n   - Ledger entry 19 has invalid confidence\n   - Ledger entry 20 has invalid confidence\n   - Ledger entry 23 has invalid confidence Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261021_215857_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-21T22:03:01",
+    "duration_s": 243.08,
+    "success": false,
+    "retry_count": 3,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n         ✅ Success with openai/gpt-oss-120b (took 5.7s)\n\n   📊 Script words: 1151\n   🎣 Hook validation: ✅ PASS\n[DBG_STATES] hook=True wc=False loops=False num=True truth=True fin=True attr=True deep=True\n[DBG_LOOPS] ['Open-loop gap exceeds 110 words']\n\n   🔄 RETRY 3/3 — Previous hook failed validation\n\n   🚀 [PASS 1b attempt 4] Trying Groq...\n      📦 Model 1/3: qwen/qwen3.8-27b\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m1tvkyq7e\n         ⏸️  Rate limit. Waiting 15s...\n         🔄 Attempt 2/2...\n         ⚠️  Error: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m1tvkyq7e\n         ⏸️  Rate limit. Waiting 30s...\n      📦 Model 2/3: openai/gpt-oss-120b\n         🔄 Attempt 1/2...\n         ✅ Success with openai/gpt-oss-120b (took 5.3s)\n\n   📊 Script words: 917\n   🎣 Hook validation: ❌ FAIL\n      Reason: Missing elements: year\n[DBG_STATES] hook=False wc=False loops=False num=True truth=True fin=True attr=True deep=False\n[DBG_LOOPS] ['Open-loop gap exceeds 110 words']\n[DBG_DEEP] [(4, ['Current-event claim needs a date: The National Bureau of Economic Research notes that the United States lacks a public regis'])]\n   ❌ Max retries reached; script failed its compliance gate.\n\n❌ CRITICAL: Script generation failed its content validation Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261021_220617_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-21T22:06:18",
+    "duration_s": 0.84,
+    "success": false,
+    "retry_count": 0,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 1463\n    ═══════════════════════════════════════════════════════════════\n    ^\nSyntaxError: invalid character '═' (U+2550) Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261021_220936_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-21T22:10:02",
+    "duration_s": 26.34,
+    "success": false,
+    "retry_count": 0,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n🎬 SOVEREIGN WEALTH CORP - UNIVERSAL SCRIPT GENERATOR\n==========================================================================\n📌 Topic: How Trusts Hide Trillion-Dollar Fortunes From the IRS\n📚 Pass 1a: Research (Truth Ledger)\n📝 Pass 1b: Script (1400-1650 words, validated)\n📦 Pass 2:  Package (55-88 shots + validation)\n🔀 Fallback: Groq → Gemini → OpenRouter\n==========================================================================\n\n==========================================================================\n📚 PASS 1a: RESEARCHING TOPIC\n==========================================================================\n\n   🚀 [PASS 1a - Research] Trying Groq...\n      📦 Model 1/3: qwen/qwen3.8-27b\n         🔄 Attempt 1/2...\n         ✅ Success with qwen/qwen3.8-27b (took 9.7s)\n\n   📊 Truth ledger entries: 20\n\n==========================================================================\n📝 PASS 1b: GENERATING SCRIPT (with hook validation)\n==========================================================================\nTraceback (most recent call last):\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 1750, in <module>\n    main()\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 1427, in main\n    script_user = script_user_base + \"\\n\\nReturn ONLY JSON with hook and full_text keys. Write the COMPLETE script. No abbreviation. 1400-1650 words.\"\n                  ^^^^^^^^^^^^^^^^\nUnboundLocalError: cannot access local variable 'script_user_base' where it is not associated with a value Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261022_064902_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-22T06:53:07",
+    "duration_s": 241.72,
+    "success": false,
+    "retry_count": 2,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m1tvkyq7e\n         ⏸️  Rate limit. Waiting 15s...\n         🔄 Attempt 2/2...\n         ✅ Success with qwen/qwen3.8-27b (took 8.0s)\n\n   📊 Script words: 2070\n   🎣 Hook validation: ❌ FAIL\n      Reason: Missing elements: number, contradiction\n\n   🔄 RETRY 2/2 — Previous hook failed validation\n\n   🚀 [PASS 1b attempt 3] Trying Groq...\n      📦 Model 1/3: qwen/qwen3.8-27b\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m1tvkyq7e\n         ⏸️  Rate limit. Waiting 15s...\n         🔄 Attempt 2/2...\n         ⚠️  Error: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m1tvkyq7e\n         ⏸️  Rate limit. Waiting 30s...\n      📦 Model 2/3: openai/gpt-oss-120b\n         🔄 Attempt 1/2...\n         ✅ Success with openai/gpt-oss-120b (took 6.8s)\n\n   📊 Script words: 1192\n   🎣 Hook validation: ❌ FAIL\n      Reason: Missing elements: contradiction\n   ❌ Max retries reached; script failed its compliance gate.\n\n❌ CRITICAL: Script generation failed its content validation Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261022_071410_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-22T07:19:24",
+    "duration_s": 313.01,
+    "success": false,
+    "retry_count": 2,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n         ⏸️  Rate limit. Waiting 30s...\n      📦 Model 3/3: openai/gpt-oss-20b\n         🔄 Attempt 1/2...\n         ✅ Success with openai/gpt-oss-20b (took 4.6s)\n\n   📊 Script words: 1323\n   🎣 Hook validation: ✅ PASS\n\n   🔄 RETRY 2/2 — Previous hook failed validation\n\n   🚀 [PASS 1b attempt 3] Trying Groq...\n      📦 Model 1/3: qwen/qwen3.8-27b\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m1tvkyq7e\n         ⏸️  Rate limit. Waiting 15s...\n         🔄 Attempt 2/2...\n         ⚠️  Error: Error code: 413 - {'error': {'message': 'Request too large for model `qwen/qwen3.8-27b` in organization `org_01m1tvkyq7e\n         ⏸️  Rate limit. Waiting 30s...\n      📦 Model 2/3: openai/gpt-oss-120b\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 413 - {'error': {'message': 'Request too large for model `openai/gpt-oss-120b` in organization `org_01m1tvky\n         ⏸️  Rate limit. Waiting 15s...\n         🔄 Attempt 2/2...\n         ✅ Success with openai/gpt-oss-120b (took 8.8s)\n\n   📊 Script words: 1530\n   🎣 Hook validation: ✅ PASS\n   ❌ Max retries reached; script failed its compliance gate.\n\n❌ CRITICAL: Script generation failed its content validation Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261022_072424_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-22T07:26:22",
+    "duration_s": 117.08,
+    "success": false,
+    "retry_count": 0,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n\n==========================================================================\n📚 PASS 1a: RESEARCHING TOPIC\n==========================================================================\n\n   🚀 [PASS 1a - Research] Trying Groq...\n      📦 Model 1/3: qwen/qwen3.8-27b\n         🔄 Attempt 1/2...\n         ✅ Success with qwen/qwen3.8-27b (took 12.0s)\n\n   📊 Truth ledger entries: 23\n\n==========================================================================\n📝 PASS 1b: GENERATING SCRIPT (with hook validation)\n==========================================================================\n\n   🚀 [PASS 1b attempt 1] Trying Groq...\n      📦 Model 1/3: qwen/qwen3.8-27b\n         🔄 Attempt 1/2...\n         ✅ Success with qwen/qwen3.8-27b (took 35.3s)\n\n   📊 Script words: 1625\n   🎣 Hook validation: ✅ PASS\nTraceback (most recent call last):\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 2009, in <module>\n    main()\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 1737, in main\n    print(f\"   [DBG] hook={is_valid} wc={wc_valid} loops={loops_valid} num={numbers_valid} truth={truth_valid} fin={financial_valid} attr={attribution_valid} deep={deep_valid}\")\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nUnboundLocalError: cannot access local variable 'wc_valid' where it is not associated with a value Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261022_073057_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-22T07:33:43",
+    "duration_s": 165.64,
+    "success": false,
+    "retry_count": 2,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n   📊 Script words: 2214\n   🎣 Hook validation: ✅ PASS\n   [DBG] hook=True wc=False loops=False num=True truth=True fin=True attr=True deep=False\n   [DBG] word_count=2214 (need 1400-1650)\n   [DBG] loops_errors: ['First open loop is too late', 'Open-loop gap exceeds 110 words']\n   [DBG] deep[fin_ctx]: ['Tax rate needs a tax category: Yet, the effective tax rate for the top zero point one percent of earners is significantly', 'Tax rate needs a tax category: When we combine these, the effective tax rate for that worker is approximately fifteen to ']\n   [DBG] deep[claim_attr]: ['Absolute claim needs qualification: And if the asset is never sold, the tax is never paid.', 'Superlative claim needs a source or date: This is the first layer of the mechanism.']\n\n   🔄 RETRY 2/2 — Previous attempt failed validation(s)\n\n   🚀 [PASS 1b attempt 3] Trying Groq...\n      📦 Model 1/3: qwen/qwen3.8-27b\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m1tvkyq7e\n         ⏭️  Request too large (413) — skipping retries, next model\n      📦 Model 2/3: openai/gpt-oss-120b\n         🔄 Attempt 1/2...\n         ✅ Success with openai/gpt-oss-120b (took 7.7s)\n\n   📊 Script words: 1387\n   🎣 Hook validation: ✅ PASS\n   [DBG] hook=True wc=False loops=False num=False truth=True fin=True attr=True deep=False\n   [DBG] word_count=1387 (need 1400-1650)\n   [DBG] loops_errors: ['First open loop is too late', 'Open-loop gap exceeds 110 words']\n   [DBG] numbers_errors: ['Narration contains 4 numeric digit(s); spell them out']\n   [DBG] deep[fin_ctx]: ['Large amount needs a unit: The narrative is reinforced by headlines that celebrate billionaires paying billions in ta', 'Tax rate needs a tax category: The Tax Policy Center notes that the effective tax rate for the top zero point one percent']\n   [DBG] deep[claim_attr]: ['Superlative claim needs a source or date: The mechanism: trusts do not require beneficiaries to report the trust’s total asset value', 'Superlative claim needs a source or date: Those gains are only taxed when the asset is sold.']\n   ❌ Max retries reached; script failed its compliance gate.\n\n❌ CRITICAL: Script generation failed its content validation Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261022_075239_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-22T07:55:29",
+    "duration_s": 169.44,
+    "success": false,
+    "retry_count": 2,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n   [DBG] hook=True wc=False loops=False num=False truth=True fin=True attr=True deep=False\n   [DBG] word_count=1151 (need 1400-1650)\n   [DBG] loops_errors: ['Open-loop gap exceeds 300 words']\n   [DBG] numbers_errors: ['Narration contains 45 numeric digit(s); spell them out']\n   [DBG] deep[insider]: ['Insider claim lacks attribution']\n   [DBG] deep[fin_ctx]: ['Percentage needs context: For the top point‑zero one percent, trusts become dynastic engines that lock assets into l']\n   [DBG] deep[claim_attr]: ['Superlative claim needs a source or date: Act One – The Illusion (0:15‑2:30)\\n\\nMost observers assume that the richest families hide t', 'Absolute claim needs qualification: The beneficiary’s right to withdraw is merely theoretical; most never exercise it, yet the']\n\n   🔄 RETRY 2/2 — Previous attempt failed validation(s)\n\n   🚀 [PASS 1b attempt 3] Trying Groq...\n      📦 Model 1/3: qwen/qwen3.8-27b\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m1tvkyq7e\n         ⏭️  Model unavailable, next\n      📦 Model 2/3: openai/gpt-oss-120b\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 400 - {'error': {'message': \"Failed to validate JSON. Please adjust your prompt. See 'failed_generation' for\n         🔄 Attempt 2/2...\n         ✅ Success with openai/gpt-oss-120b (took 32.1s)\n\n   📊 Script words: 1303\n   🎣 Hook validation: ✅ PASS\n   [DBG] hook=True wc=True loops=False num=True truth=True fin=True attr=True deep=False\n   [DBG] loops_errors: ['Open-loop gap exceeds 300 words']\n   [DBG] deep[fin_ctx]: ['Percentage needs context: Audit rates for the top one percent have fallen to near zero, while middle‑class audit rat']\n   [DBG] deep[claim_attr]: ['Superlative claim needs a source or date: The contradiction between the public belief in universal collection and the lived experien', 'Superlative claim needs a source or date: The system, by design, allows the richest families to preserve and grow wealth across gene']\n   ❌ Max retries reached; script failed its compliance gate.\n\n❌ CRITICAL: Script generation failed its content validation Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261022_080748_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-22T08:10:45",
+    "duration_s": 176.61,
+    "success": false,
+    "retry_count": 2,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n      📦 Model 2/3: openai/gpt-oss-120b\n         🔄 Attempt 1/2...\n         ✅ Success with openai/gpt-oss-120b (took 56.8s)\n\n   📊 Script words: 1273\n   🎣 Hook validation: ✅ PASS\n   [DBG] hook=True wc=True loops=False num=True truth=True fin=True attr=True deep=False\n   [DBG] loops_errors: ['Open-loop gap exceeds 300 words']\n   [DBG] deep[claim_attr]: ['Absolute claim needs qualification: The trust’s Form one hundred forty one reports the sale, but the beneficiary’s name is abs', 'Absolute claim needs qualification: The climax of this hidden system is revealed when we consider the cumulative effect of tri']\n\n   🔄 RETRY 2/2 — Previous attempt failed validation(s)\n\n   🚀 [PASS 1b attempt 3] Trying Groq...\n      📦 Model 1/3: qwen/qwen3.8-27b\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m1tvkyq7e\n         ⏭️  Request too large (413) — skipping retries, next model\n      📦 Model 2/3: openai/gpt-oss-120b\n         🔄 Attempt 1/2...\n         ✅ Success with openai/gpt-oss-120b (took 56.3s)\n\n   📊 Script words: 1187\n   🎣 Hook validation: ✅ PASS\n   [DBG] hook=True wc=False loops=False num=True truth=True fin=True attr=True deep=False\n   [DBG] word_count=1187 (need 1400-1650)\n   [DBG] loops_errors: ['Open-loop gap exceeds 300 words']\n   [DBG] deep[insider]: ['Insider claim lacks attribution']\n   ❌ Max retries reached; script failed its compliance gate.\n\n❌ CRITICAL: Script generation failed its content validation Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261022_081616_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-22T08:23:19",
+    "duration_s": 422.81,
+    "success": false,
+    "retry_count": 2,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n         ⏸️  Quota limit. Waiting 60s...\n      📦 Model 5/46: gemini-flash-latest\n         🔄 Attempt 1/2...\n         ✅ Success with gemini-flash-latest (took 72.5s)\n\n   📊 Script words: 1756\n   🎣 Hook validation: ✅ PASS\n   [DBG] hook=True wc=True loops=False num=True truth=True fin=True attr=True deep=False\n   [DBG] loops_errors: ['Open-loop gap exceeds 600 words']\n   [DBG] deep[fin_ctx]: ['Tax rate needs a tax category: According to the Institute on Taxation and Economic Policy, the top four hundred families ', 'Tax rate needs a tax category: Even more striking, the Institute on Taxation and Economic Policy documented that Bill Gat']\n\n   🔄 RETRY 2/2 — Previous attempt failed validation(s)\n\n   🚀 [PASS 1b attempt 3] Trying Groq...\n      📦 Model 1/3: qwen/qwen3.8-27b\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 413 - {'error': {'message': 'Request too large for model `qwen/qwen3.8-27b` in organization `org_01m1tvkyq7e\n         ⏭️  Request too large (413) — skipping retries, next model\n      📦 Model 2/3: openai/gpt-oss-120b\n         🔄 Attempt 1/2...\n         ✅ Success with openai/gpt-oss-120b (took 6.2s)\n\n   📊 Script words: 1409\n   🎣 Hook validation: ✅ PASS\n   [DBG] hook=True wc=True loops=False num=True truth=True fin=True attr=True deep=False\n   [DBG] loops_errors: ['Open-loop gap exceeds 600 words']\n   [DBG] deep[fin_ctx]: ['Percentage needs context: The Institute on Taxation and Economic Policy notes that the step-up in basis loophole ben']\n   ❌ Max retries reached; script failed its compliance gate.\n\n❌ CRITICAL: Script generation failed its content validation Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261022_082551_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-22T08:26:21",
+    "duration_s": 30.45,
+    "success": false,
+    "retry_count": 0,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n🔑 API Keys Status:\n   ├─ Groq:       ✅ Loaded\n   ├─ Gemini:     ✅ Loaded\n   └─ OpenRouter: ✅ Loaded\n\n🔧 Initializing API clients...\n   ✅ Groq client ready       (key: gsk_V05GPQOhde...)\n   ✅ Gemini client ready     (key: AQ.Ab8RN6L-coe...)\n   ✅ OpenRouter client ready (key: sk-or-v1-8f193...)\n\n==========================================================================\n🎬 SOVEREIGN WEALTH CORP - SCRIPT GENERATOR v11\n==========================================================================\n📌 Topic: How Trusts Hide Trillion-Dollar Fortunes From the IRS\n📚 Pass 1a: Research (Truth Ledger)\n📝 Pass 1b: Script (1200-2200 words, validated)\n📦 Pass 2:  Package (60-80 shots + validation)\n🔀 Fallback: Groq → Gemini → OpenRouter\n==========================================================================\n\n==========================================================================\n📚 PASS 1a: RESEARCHING TOPIC\n==========================================================================\n\n   🚀 [PASS 1a - Research] Trying Groq...\n      📦 Model 1/3: qwen/qwen3.8-27b\n         🔄 Attempt 1/2...\n         ✅ Success with qwen/qwen3.8-27b (took 8.5s)\n❌ Pre-production research gate failed:\n   - Pre-production research missing central_contradiction Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261022_084221_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-22T08:45:07",
+    "duration_s": 166.19,
+    "success": false,
+    "retry_count": 2,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n   [DBG] hook=True wc=False loops=True num=False truth=True fin=True attr=True deep=False\n   [DBG] word_count=1152 (need 1400-1650)\n   [DBG] numbers_errors: ['Narration contains 3 numeric digit(s); spell them out']\n   [DBG] deep[fin_ctx]: ['Tax rate needs a tax category: The average American worker pays an effective combined federal, state, and local tax rate ']\n   [DBG] deep[claim_attr]: ['Superlative claim needs a source or date: Ordinary wages are taxed at the highest marginal rate of thirty seven percent, and even th', 'Absolute claim needs qualification: If the asset is never sold, the unrealized appreciation never becomes taxable.']\n\n   🔄 RETRY 2/2 — Previous attempt failed validation(s)\n\n   🚀 [PASS 1b attempt 3] Trying Groq...\n      📦 Model 1/3: qwen/qwen3.8-27b\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m1tvkyq7e\n         ⏭️  Request too large (413) — skipping retries, next model\n      📦 Model 2/3: openai/gpt-oss-120b\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 413 - {'error': {'message': 'Request too large for model `openai/gpt-oss-120b` in organization `org_01m1tvky\n         ⏭️  Request too large (413) — skipping retries, next model\n      📦 Model 3/3: openai/gpt-oss-20b\n         🔄 Attempt 1/2...\n         ✅ Success with openai/gpt-oss-20b (took 3.3s)\n\n   📊 Script words: 1312\n   🎣 Hook validation: ✅ PASS\n   [DBG] hook=True wc=True loops=True num=False truth=True fin=True attr=True deep=False\n   [DBG] numbers_errors: ['Narration contains 9 numeric digit(s); spell them out']\n   [DBG] deep[fin_ctx]: ['Percentage needs context: The billionaire, however, might only pay three point two percent or eight percent, dependi']\n   [DBG] deep[claim_attr]: ['Absolute claim needs qualification: If the trust never sells the shares, the gain remains unrealized and untaxed.']\n   ❌ Max retries reached; script failed its compliance gate.\n\n❌ CRITICAL: Script generation failed its content validation Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261022_085221_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-22T08:52:42",
+    "duration_s": 20.28,
+    "success": false,
+    "retry_count": 0,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n==========================================================================\n🎬 SOVEREIGN WEALTH CORP\n   SCRIPT GENERATOR (RESEARCH EDITION v11)\n==========================================================================\n\n🔑 API Keys Status:\n   ├─ Groq:       ✅ Loaded\n   ├─ Gemini:     ✅ Loaded\n   └─ OpenRouter: ✅ Loaded\n\n🔧 Initializing API clients...\n   ✅ Groq client ready       (key: gsk_V05GPQOhde...)\n   ✅ Gemini client ready     (key: AQ.Ab8RN6L-coe...)\n   ✅ OpenRouter client ready (key: sk-or-v1-8f193...)\n   ✅ Mistral client ready    (key: mstrl_k1ET...)\n   ✅ NVIDIA NIM client ready (key: nvapi-mBoBk7...)\n\nTraceback (most recent call last):\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 210, in <module>\n    MISTRAL_MODELS = _discover_models(\"mistral\") or [\"mistral-small-latest\"]\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\SWC\\factory\\model_discovery.py\", line 172, in discover_models\n    return _discover_mistral(cache_dir)\n           ^^^^^^^^^^^^^^^^^\nNameError: name '_discover_mistral' is not defined Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261022_085506_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-22T08:59:28",
+    "duration_s": 261.95,
+    "success": false,
+    "retry_count": 5,
+    "error": "[script] shots=26 (need 60+); Only 26 shots (need 60+); check_three_act_structure: Shotlist must contain act1, act2, act3 in that order; check_climax_silence: Invalid climax silence window: Shotlist has no climax section; check_source_cards: Source card 15_Act1_SourceCard_IRS has no ledger reference; check_title_thumbnail_match: Thumbnail overlay must share a meaningful keyword with a title; check_shot_size_distribution: establishing shots are 15%; expected 20%-30%; check_shot_size_distribution: close shots are 35%; expected 20%-30%; check_shot_size_distribution: macro shots are 4%; expected 5%-10%; check_claim_attribution: Current-event claim needs a date: If the estate tax were repealed, the Congressional Budget Office estimates that the federa Suggestion: Repair the generated package; it is preserved for inspection."
+  },
+  {
+    "run_id": "20261022_090639_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-22T09:16:27",
+    "duration_s": 588.41,
+    "success": false,
+    "retry_count": 5,
+    "error": "[script] shots=52 (need 60+); Hook missing specific number; Only 52 shots (need 60+); check_climax_silence: Invalid climax silence window: Shotlist has no climax section; check_source_cards: Source card 09_Act1_Estates_Tax has no ledger reference; check_source_cards: Source card 21_Act1_SourceCard_Trust has no ledger reference; check_source_cards: Source card 27_Act2_Tax_Evasion has no ledger reference; check_source_cards: Source card 37_Act2_Tax_Exemptions has no ledger reference; check_source_cards: Source card 41_Act3_Trust_Income_Taxes has no ledger reference; check_source_cards: Source card 48_Act3_Trust_Financials has no ledger reference; check_title_thumbnail_match: Thumbnail overlay must share a meaningful keyword with a title; check_data_visualization: Data visualization 49_Act3_Comparison_Taxes needs a value unit; check_data_visualization: Data visualization 49_Act3_Comparison_Taxes needs a truth-ledger source ID; check_shot_size_distribution: establishing shots are 6%; expected 20%-30%; check_shot_size_distribution: medium shots are 54%; expected 40%-50%; check_shot_size_distribution: close shots are 35%; expected 20%-30%; check_chart_integrity: Chart 49_Act3_Comparison_Taxes source must link to a truth-ledger claim; check_financial_context: Percentage needs context: The step-up in basis provision alone saves the top one percent an estimated twenty to fift; check_claim_attribution: Current-event claim needs a date: Wealthy families have, over decades, refined a set of legal tools that allow them to separ; check_claim_attribution: Current-event claim needs a date: In effect, the grantor pays taxes on today’s income while the trust’s capital can compound; check_motion_variety: Every shot needs slow, non-static camera movement Suggestion: Repair the generated package; it is preserved for inspection."
+  },
+  {
+    "run_id": "20261022_202235_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-22T20:29:00",
+    "duration_s": 385.06,
+    "success": true,
+    "retry_count": 5,
+    "error": null
+  },
+  {
+    "run_id": "20261022_204151_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-22T20:56:52",
+    "duration_s": 900.16,
+    "success": false,
+    "retry_count": 0,
+    "error": "[01_generate_script.py] Script timed out after 900s Suggestion: Check the log for the last progress line, then retry the stage."
+  },
+  {
+    "run_id": "20261022_210118_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-22T21:31:18",
+    "duration_s": 1800.11,
+    "success": false,
+    "retry_count": 0,
+    "error": "[01_generate_script.py] Script timed out after 1800s Suggestion: Check the log for the last progress line, then retry the stage."
+  },
+  {
+    "run_id": "20261022_213519_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-22T21:42:32",
+    "duration_s": 433.62,
+    "success": true,
+    "retry_count": 3,
+    "error": null
+  },
+  {
+    "run_id": "20261023_050956_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-23T05:28:06",
+    "duration_s": 1088.61,
+    "success": true,
+    "retry_count": 2,
+    "error": null
+  },
+  {
+    "run_id": "20261023_053724_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-23T05:41:24",
+    "duration_s": 239.38,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261023_060150_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-23T06:21:50",
+    "duration_s": 1200.14,
+    "success": false,
+    "retry_count": 0,
+    "error": "[01_generate_script.py] Script timed out after 1200s Suggestion: Check the log for the last progress line, then retry the stage."
+  },
+  {
+    "run_id": "20261023_063655_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-23T06:56:57",
+    "duration_s": 1200.2,
+    "success": false,
+    "retry_count": 2,
+    "error": "[01_generate_script.py] Script timed out after 1200s Suggestion: Check the log for the last progress line, then retry the stage."
+  },
+  {
+    "run_id": "20261023_070718_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-23T07:09:21",
+    "duration_s": 122.42,
+    "success": false,
+    "retry_count": 4,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n      ❌ OpenRouter: All models exhausted\n\n   ❌ ALL PROVIDERS FAILED for PASS 2 attempt 1\n   ⚠️  Attempt 1: No valid package returned\n\n   🔄 RETRY 1/1 — Previous package had issues\n\n   🚀 [PASS 2 attempt 2] Trying Groq...\n      📦 Model 1/1: openai/gpt-oss-20b\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 413 - {'error': {'message': 'Request too large for model `openai/gpt-oss-20b` in organization `org_01m1tvkyq\n         ✂️  413 — retrying with 50% prompt\n         🔄 Attempt 2/2...\n         ⚠️  Error: Error code: 413 - {'error': {'message': 'Request too large for model `openai/gpt-oss-20b` in organization `org_01m1tvkyq\n         ⏭️  413 again — next model\n      ❌ Groq: All models exhausted\n\n   🔄 [PASS 2 attempt 2] Trying NVIDIA NIM...\n      ❌ NVIDIA NIM: All models exhausted\n\n   🔄 [PASS 2 attempt 2] Trying Mistral...\n      ❌ Mistral: All models exhausted\n\n   🔄 [PASS 2 attempt 2] Trying OpenRouter...\n      ❌ OpenRouter: All models exhausted\n\n   ❌ ALL PROVIDERS FAILED for PASS 2 attempt 2\n   ⚠️  Attempt 2: No valid package returned\n\n❌ CRITICAL: Package generation failed Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261023_071238_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-23T07:18:55",
+    "duration_s": 377.19,
+    "success": false,
+    "retry_count": 3,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n         ⚠️  Error: Error code: 400 - {'error': {'message': \"Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for\n         ⏸️  Rate limit. Waiting 15s...\n         🔄 Attempt 2/2...\n         ✅ Success with openai/gpt-oss-20b (took 39.6s)\n\n   📊 Script words: 1263\n   🎣 Hook validation: ❌ FAIL\n      Reason: Missing elements: number\n   [DBG] hook=False wc=True loops=True num=False truth=True fin=True attr=True deep=True\n   [DBG] hook_reason: Missing elements: number\n   [DBG] numbers_errors: ['Narration contains 3 numeric digit(s); spell them out']\n\n   🔄 RETRY 2/3 — Previous attempt failed validation(s)\n\n   🚀 [PASS 1b attempt 3] Trying Groq...\n      📦 Model 1/1: openai/gpt-oss-20b\n         🔄 Attempt 1/2...\n         ✅ Success with openai/gpt-oss-20b (took 40.5s)\n   ⚠️  Attempt 3: No valid script returned\n\n   🔄 RETRY 3/3 — Previous attempt failed validation(s)\n\n   🚀 [PASS 1b attempt 4] Trying Groq...\n      📦 Model 1/1: openai/gpt-oss-20b\n         🔄 Attempt 1/2...\n   CACHE HIT: groq/openai/gpt-oss-20b\n         ✅ Success with openai/gpt-oss-20b (took 0.2s)\n   ⚠️  Attempt 4: No valid script returned\n\n❌ CRITICAL: Script generation failed its content validation Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261023_072035_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-23T07:20:47",
+    "duration_s": 11.41,
+    "success": false,
+    "retry_count": 0,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n==========================================================================\n🎬 SOVEREIGN WEALTH CORP\n   SCRIPT GENERATOR (RESEARCH EDITION v11)\n==========================================================================\n\n🔑 API Keys Status:\n   ├─ Groq:       ✅ Loaded\n   ├─ Gemini:     ✅ Loaded\n   └─ OpenRouter: ✅ Loaded\n\n🔧 Initializing API clients...\n   ✅ Groq client ready       (key: gsk_V05GPQOhde...)\n   ✅ Gemini client ready     (key: AQ.Ab8RN6L-coe...)\n   ✅ OpenRouter client ready (key: sk-or-v1-8f193...)\n   ✅ Mistral client ready    (key: mstrl_k1ET...)\nTraceback (most recent call last):\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 183, in <module>\n    if NVIDIA_API_KEY and NVIDIA_MODELS:  # Skip if disabled\n                          ^^^^^^^^^^^^^\nNameError: name 'NVIDIA_MODELS' is not defined Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261023_072250_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-23T07:27:28",
+    "duration_s": 278.06,
+    "success": false,
+    "retry_count": 4,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n   🔄 [PASS 1b attempt 3] Trying Mistral...\n      ❌ Mistral: All models exhausted\n\n   🔄 [PASS 1b attempt 3] Trying OpenRouter...\n      ❌ OpenRouter: All models exhausted\n\n   ❌ ALL PROVIDERS FAILED for PASS 1b attempt 3\n   ⚠️  Attempt 3: No valid script returned\n\n   🔄 RETRY 3/3 — Previous attempt failed validation(s)\n\n   🚀 [PASS 1b attempt 4] Trying Groq...\n      📦 Model 1/1: openai/gpt-oss-20b\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 400 - {'error': {'message': \"Failed to validate JSON. Please adjust your prompt. See 'failed_generation' for\n         🔄 Attempt 2/2...\n         ⚠️  Error: Error code: 400 - {'error': {'message': \"Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for\n         ⏸️  Rate limit. Waiting 30s...\n      ❌ Groq: All models exhausted\n\n   🔄 [PASS 1b attempt 4] Trying Mistral...\n      ❌ Mistral: All models exhausted\n\n   🔄 [PASS 1b attempt 4] Trying OpenRouter...\n      ❌ OpenRouter: All models exhausted\n\n   ❌ ALL PROVIDERS FAILED for PASS 1b attempt 4\n   ⚠️  Attempt 4: No valid script returned\n\n❌ CRITICAL: Script generation failed its content validation Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261023_073240_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-23T07:32:59",
+    "duration_s": 19.11,
+    "success": false,
+    "retry_count": 0,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n🎬 SOVEREIGN WEALTH CORP - SCRIPT GENERATOR v11\n==========================================================================\n📌 Topic: How Trusts Hide Trillion-Dollar Fortunes From the IRS\n📚 Pass 1a: Research (Truth Ledger)\n📝 Pass 1b: Script (1200-2200 words, validated)\n📦 Pass 2:  Package (60-80 shots + validation)\n🔀 Fallback: DeepSeek → SambaNova → Groq → Mistral → OpenRouter\n==========================================================================\n\n==========================================================================\n📚 PASS 1a: RESEARCHING TOPIC\n==========================================================================\n\n   🚀 [PASS 1a - Research] Trying Groq...\n      📦 Model 1/1: openai/gpt-oss-20b\n         🔄 Attempt 1/2...\n         ✅ Success with openai/gpt-oss-20b (took 8.8s)\n\n   📊 Truth ledger entries: 22\n\n==========================================================================\n📝 PASS 1b: GENERATING SCRIPT (with hook validation)\n==========================================================================\nTraceback (most recent call last):\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 2701, in <module>\n    main()\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 2240, in main\n    _research_trim = dict(research) if isinstance(research, dict) else {}\n    ^^^^^^^^^^^^^^\nUnboundLocalError: cannot access local variable 'attempt' where it is not associated with a value Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261023_073508_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-23T07:37:49",
+    "duration_s": 160.7,
+    "success": false,
+    "retry_count": 5,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n      ❌ Mistral: All models exhausted\n\n   🔄 [PASS 1b attempt 2] Trying OpenRouter...\n      ❌ OpenRouter: All models exhausted\n\n   ❌ ALL PROVIDERS FAILED for PASS 1b attempt 2\n   ⚠️  Attempt 2: No valid script returned\n\n   🔄 RETRY 2/2 — Previous attempt failed validation(s)\n\n   🚀 [PASS 1b attempt 3] Trying Groq...\n      📦 Model 1/1: openai/gpt-oss-20b\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 413 - {'error': {'message': 'Request too large for model `openai/gpt-oss-20b` in organization `org_01m1tvkyq\n         ✂️  413 — retrying with 50% prompt\n         🔄 Attempt 2/2...\n         ⚠️  Error: Error code: 400 - {'error': {'message': \"Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for\n         ⏸️  Rate limit. Waiting 90s...\n      ❌ Groq: All models exhausted\n\n   🔄 [PASS 1b attempt 3] Trying Mistral...\n      ❌ Mistral: All models exhausted\n\n   🔄 [PASS 1b attempt 3] Trying OpenRouter...\n      ❌ OpenRouter: All models exhausted\n\n   ❌ ALL PROVIDERS FAILED for PASS 1b attempt 3\n   ⚠️  Attempt 3: No valid script returned\n\n❌ CRITICAL: Script generation failed its content validation Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261023_084205_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-23T08:42:25",
+    "duration_s": 20.05,
+    "success": false,
+    "retry_count": 0,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n   OK Gemini client ready (OpenAI-compat, key: AQ.Ab8RN6L...)\n   ✅ OpenRouter client ready (key: sk-or-v1-8f193...)\n   ✅ Mistral client ready    (key: mstrl_k1ET...)\n   SKIP NVIDIA client (disabled)\n   SKIP DeepSeek client (disabled)\n   SKIP SambaNova client (disabled)\n\n==========================================================================\n🎬 SOVEREIGN WEALTH CORP - SCRIPT GENERATOR v11\n==========================================================================\n📌 Topic: How Trusts Hide Trillion-Dollar Fortunes From the IRS\n📚 Pass 1a: Research (Truth Ledger)\n📝 Pass 1b: Script (1200-2200 words, validated)\n📦 Pass 2:  Package (60-80 shots + validation)\n🔀 Fallback: DeepSeek → SambaNova → Groq → Mistral → OpenRouter\n==========================================================================\n\n==========================================================================\n📚 PASS 1a: RESEARCHING TOPIC\n==========================================================================\n\n   🔄 [PASS 1a - Research] Trying Mistral...\n      ❌ Mistral: All models exhausted\n\n   🔄 [PASS 1a - Research] Trying OpenRouter...\n      ❌ OpenRouter: All models exhausted\n\n   ❌ ALL PROVIDERS FAILED for PASS 1a - Research\n\n❌ CRITICAL: Research failed Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261023_084629_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-23T08:53:20",
+    "duration_s": 410.77,
+    "success": false,
+    "retry_count": 2,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n      📦 Model 1/1: openai/gpt-oss-20b\n         🔄 Attempt 1/2...\n         ⚠️  Error: Error code: 400 - {'error': {'message': \"Failed to validate JSON. Please adjust your prompt. See 'failed_generation' for\n         🔄 Attempt 2/2...\n         ⚠️  Error: Error code: 400 - {'error': {'message': \"Failed to validate JSON. Please adjust your prompt. See 'failed_generation' for\n      ❌ Groq: All models exhausted\n\n   🔄 [PASS 1b attempt 3] Trying Gemini...\n      📦 Model 1/2: gemini-2.5-flash\n         🔄 Attempt 1/2...\n         ⚠️  Error: 'Models' object has no attribute 'generate_content'\n         🔄 Attempt 2/2...\n         ⚠️  Error: 'Models' object has no attribute 'generate_content'\n      📦 Model 2/2: gemini-2.5-flash-lite\n         🔄 Attempt 1/2...\n         ⚠️  Error: 'Models' object has no attribute 'generate_content'\n         🔄 Attempt 2/2...\n         ⚠️  Error: 'Models' object has no attribute 'generate_content'\n      ❌ Gemini: All models exhausted\n\n   🔄 [PASS 1b attempt 3] Trying Mistral...\n      ❌ Mistral: All models exhausted\n\n   🔄 [PASS 1b attempt 3] Trying OpenRouter...\n      ❌ OpenRouter: All models exhausted\n\n   ❌ ALL PROVIDERS FAILED for PASS 1b attempt 3\n   ⚠️  Attempt 3: No valid script returned\n\n❌ CRITICAL: Script generation failed its content validation Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261023_090009_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-23T09:00:26",
+    "duration_s": 16.7,
+    "success": false,
+    "retry_count": 0,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n🔀 Fallback: Gemini (only active provider)\n==========================================================================\n\n==========================================================================\n📚 PASS 1a: RESEARCHING TOPIC\n==========================================================================\n   [MODEL-DEBUG] gemini_client=True, GEMINI_MODELS=['gemini-2.5-flash', 'gemini-2.5-flash-lite']\n   [MODEL-DEBUG] groq_client=True, GROQ_MODELS=[]\n\n   [GEMINI] [PASS 1a - Research] Trying Gemini...\n      Model 1/2: gemini-2.5-flash\n         Attempt 1/2...\n         ERROR: Error code: 404 - [{'error': {'code': 404, 'message': 'This model models/gemini-2.5-flash is no longer available to new \n      Model 2/2: gemini-2.5-flash-lite\n         Attempt 1/2...\n         ERROR: Error code: 404 - [{'error': {'code': 404, 'message': 'This model models/gemini-2.5-flash-lite is no longer available to\n      [GEMINI] All models exhausted\n\n   🚀 [PASS 1a - Research] Trying Groq...\n      ❌ Groq: All models exhausted\n\n   🔄 [PASS 1a - Research] Trying Mistral...\n      ❌ Mistral: All models exhausted\n\n   🔄 [PASS 1a - Research] Trying OpenRouter...\n      ❌ OpenRouter: All models exhausted\n\n   ❌ ALL PROVIDERS FAILED for PASS 1a - Research\n\n❌ CRITICAL: Research failed Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261023_090253_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-23T09:21:05",
+    "duration_s": 1092.56,
+    "success": false,
+    "retry_count": 3,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n         Attempt 2/2...\n         ERROR: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi\n         Rate limit. Waiting 30s...\n      Model 2/3: gemini-3.8-flash\n         Attempt 1/2...\n         ERROR: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi\n         Rate limit. Waiting 15s...\n         Attempt 2/2...\n         ERROR: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi\n         Rate limit. Waiting 30s...\n      Model 3/3: gemini-flash-lite-latest\n         Attempt 1/2...\n         ERROR: Invalid JSON from Gemini gemini-flash-lite-latest: Expecting property name enclosed in double quotes: line 662 column 7 \n         Attempt 2/2...\n         ERROR: Invalid JSON from Gemini gemini-flash-lite-latest: Unterminated string starting at: line 681 column 18 (char 25862)\n      [GEMINI] All models exhausted\n\n   🚀 [PASS 2 attempt 2] Trying Groq...\n      ❌ Groq: All models exhausted\n\n   🔄 [PASS 2 attempt 2] Trying Mistral...\n      ❌ Mistral: All models exhausted\n\n   🔄 [PASS 2 attempt 2] Trying OpenRouter...\n      ❌ OpenRouter: All models exhausted\n\n   ❌ ALL PROVIDERS FAILED for PASS 2 attempt 2\n   ⚠️  Attempt 2: No valid package returned\n\n❌ CRITICAL: Package generation failed Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261023_092455_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-23T09:27:28",
+    "duration_s": 153.22,
+    "success": false,
+    "retry_count": 3,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n\n   [GEMINI] [PASS 2 attempt 2] Trying Gemini...\n      Model 1/3: gemini-flash-latest\n         Attempt 1/2...\n         ERROR: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi\n         429 rate limit - next model\n      Model 2/3: gemini-3.8-flash\n         Attempt 1/2...\n         ERROR: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi\n         429 rate limit - next model\n      Model 3/3: gemini-flash-lite-latest\n         Attempt 1/2...\n         ERROR: Invalid JSON from Gemini gemini-flash-lite-latest: Unterminated string starting at: line 666 column 7 (char 26747)\n         Attempt 2/2...\n         ERROR: Invalid JSON from Gemini gemini-flash-lite-latest: Unterminated string starting at: line 684 column 7 (char 26012)\n      [GEMINI] All models exhausted\n\n   🚀 [PASS 2 attempt 2] Trying Groq...\n      ❌ Groq: All models exhausted\n\n   🔄 [PASS 2 attempt 2] Trying Mistral...\n      ❌ Mistral: All models exhausted\n\n   🔄 [PASS 2 attempt 2] Trying OpenRouter...\n      ❌ OpenRouter: All models exhausted\n\n   ❌ ALL PROVIDERS FAILED for PASS 2 attempt 2\n   ⚠️  Attempt 2: No valid package returned\n\n❌ CRITICAL: Package generation failed Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261023_114920_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-23T12:04:36",
+    "duration_s": 916.31,
+    "success": false,
+    "retry_count": 3,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n\n   [GEMINI] [PASS 2 attempt 2] Trying Gemini...\n      Model 1/3: gemini-flash-latest\n         Attempt 1/2...\n         ERROR: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi\n         429 rate limit - next model\n      Model 2/3: gemini-3.8-flash\n         Attempt 1/2...\n         ERROR: Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billi\n         429 rate limit - next model\n      Model 3/3: gemini-flash-lite-latest\n         Attempt 1/2...\n         ERROR: Invalid JSON from Gemini gemini-flash-lite-latest: Unterminated string starting at: line 696 column 18 (char 26150)\n         Attempt 2/2...\n         ERROR: Invalid JSON from Gemini gemini-flash-lite-latest: Expecting property name enclosed in double quotes: line 683 column 1 \n      [GEMINI] All models exhausted\n\n   🚀 [PASS 2 attempt 2] Trying Groq...\n      ❌ Groq: All models exhausted\n\n   🔄 [PASS 2 attempt 2] Trying Mistral...\n      ❌ Mistral: All models exhausted\n\n   🔄 [PASS 2 attempt 2] Trying OpenRouter...\n      ❌ OpenRouter: All models exhausted\n\n   ❌ ALL PROVIDERS FAILED for PASS 2 attempt 2\n   ⚠️  Attempt 2: No valid package returned\n\n❌ CRITICAL: Package generation failed Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261023_120805_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-23T12:11:06",
+    "duration_s": 181.17,
+    "success": true,
+    "retry_count": 2,
+    "error": null
+  },
+  {
+    "run_id": "20261023_121439_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-23T12:25:40",
+    "duration_s": 660.69,
+    "success": true,
+    "retry_count": 3,
+    "error": null
+  },
+  {
+    "run_id": "20261023_124122_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-23T12:47:43",
+    "duration_s": 380.84,
+    "success": true,
+    "retry_count": 3,
+    "error": null
+  },
+  {
+    "run_id": "20261023_131551_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-23T13:15:51",
+    "duration_s": 0.14,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261023_131551_TrustLoophole",
+    "stage": "graphics",
+    "completed_at": "2026-10-23T13:16:43",
+    "duration_s": 51.77,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261023_131551_TrustLoophole",
+    "stage": "voice",
+    "completed_at": "2026-10-23T13:18:55",
+    "duration_s": 132.2,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261023_131551_TrustLoophole",
+    "stage": "clips",
+    "completed_at": "2026-10-23T13:36:33",
+    "duration_s": 1057.05,
+    "success": true,
+    "retry_count": 2,
+    "error": null
+  },
+  {
+    "run_id": "20261023_131551_TrustLoophole",
+    "stage": "subtitles",
+    "completed_at": "2026-10-23T13:44:55",
+    "duration_s": 502.02,
+    "success": false,
+    "retry_count": 0,
+    "error": "[subtitles] Cue 1 has 26 words (expected 1-14); Cue 1 duration must be 1.5-8 seconds; Cue 2 has 16 words (expected 1-14); Cue 6 has 16 words (expected 1-14); Cue 7 has 18 words (expected 1-14); Cue 8 has 19 words (expected 1-14); Cue 8 duration must be 1.5-8 seconds; Cue 10 has 24 words (expected 1-14); Cue 10 duration must be 1.5-8 seconds; Cue 14 has 15 words (expected 1-14); Cue 15 has 19 words (expected 1-14); Cue 16 has 18 words (expected 1-14); Cue 17 has 20 words (expected 1-14); Cue 19 has 15 words (expected 1-14); Cue 21 has 21 words (expected 1-14); Cue 21 duration must be 1.5-8 seconds; Cue 22 has 17 words (expected 1-14); Cue 23 has 21 words (expected 1-14); Cue 27 has 22 words (expected 1-14); Cue 27 duration must be 1.5-8 seconds; Cue 29 has 16 words (expected 1-14); Cue 30 has 15 words (expected 1-14); Cue 34 has 19 words (expected 1-14); Cue 36 has 19 words (expected 1-14); Cue 41 has 21 words (expected 1-14); Cue 42 has 19 words (expected 1-14); Cue 43 has 23 words (expected 1-14); Cue 43 duration must be 1.5-8 seconds; Cue 45 has 18 words (expected 1-14); Cue 47 has 17 words (expected 1-14); Cue 52 has 22 words (expected 1-14); Cue 53 has 19 words (expected 1-14); Cue 56 has 17 words (expected 1-14); Cue 57 has 18 words (expected 1-14); Cue 58 has 16 words (expected 1-14); Cue 61 has 23 words (expected 1-14); Cue 61 duration must be 1.5-8 seconds; Cue 65 has 15 words (expected 1-14); Cue 67 duration must be 1.5-8 seconds; Cue 68 has 21 words (expected 1-14); Cue 68 duration must be 1.5-8 seconds; Cue 70 has 17 words (expected 1-14); Cue 71 has 19 words (expected 1-14); Cue 71 duration must be 1.5-8 seconds; Cue 73 has 18 words (expected 1-14); Cue 73 duration must be 1.5-8 seconds; Cue 74 has 16 words (expected 1-14); Cue 80 has 15 words (expected 1-14); Cue 83 has 16 words (expected 1-14); Cue 84 has 17 words (expected 1-14); Cue 85 has 16 words (expected 1-14); Cue 86 has 15 words (expected 1-14); Cue 89 has 15 words (expected 1-14); Cue 90 has 29 words (expected 1-14); Cue 90 duration must be 1.5-8 seconds; Cue 91 has 15 words (expected 1-14); Cue 93 has 20 words (expected 1-14); Cue 95 has 19 words (expected 1-14); Cue 96 has 16 words (expected 1-14); Cue 97 has 16 words (expected 1-14); Cue 98 has 29 words (expected 1-14); Cue 98 duration must be 1.5-8 seconds; Cue 100 has 16 words (expected 1-14); Cue 102 has 15 words (expected 1-14); Cue 103 has 21 words (expected 1-14); Cue 106 has 17 words (expected 1-14); Cue 107 has 24 words (expected 1-14); Cue 107 duration must be 1.5-8 seconds; Cue 110 has 21 words (expected 1-14); Cue 110 duration must be 1.5-8 seconds; Cue 112 has 20 words (expected 1-14); Cue 114 has 21 words (expected 1-14); Cue 116 has 15 words (expected 1-14); Cue 117 has 18 words (expected 1-14); Cue 121 has 15 words (expected 1-14); Cue 125 has 16 words (expected 1-14); Cue 127 duration must be 1.5-8 seconds; Subtitle line exceeds the 60-character readability limit Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261023_135433_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-23T13:54:33",
+    "duration_s": 0.11,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261023_135433_TrustLoophole",
+    "stage": "graphics",
+    "completed_at": "2026-10-23T13:55:13",
+    "duration_s": 39.97,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261023_135433_TrustLoophole",
+    "stage": "voice",
+    "completed_at": "2026-10-23T13:55:17",
+    "duration_s": 3.91,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261023_135433_TrustLoophole",
+    "stage": "clips",
+    "completed_at": "2026-10-23T13:55:22",
+    "duration_s": 4.09,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261023_135433_TrustLoophole",
+    "stage": "subtitles",
+    "completed_at": "2026-10-23T13:55:29",
+    "duration_s": 7.5,
+    "success": false,
+    "retry_count": 0,
+    "error": "[subtitles] Subtitle line exceeds the 60-character readability limit Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261023_140656_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-23T14:06:56",
+    "duration_s": 0.09,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261023_140656_TrustLoophole",
+    "stage": "graphics",
+    "completed_at": "2026-10-23T14:07:36",
+    "duration_s": 39.52,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261023_140656_TrustLoophole",
+    "stage": "voice",
+    "completed_at": "2026-10-23T14:07:40",
+    "duration_s": 3.86,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261023_140656_TrustLoophole",
+    "stage": "clips",
+    "completed_at": "2026-10-23T14:07:44",
+    "duration_s": 4.16,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261023_140656_TrustLoophole",
+    "stage": "subtitles",
+    "completed_at": "2026-10-23T14:07:57",
+    "duration_s": 12.95,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261023_140656_TrustLoophole",
+    "stage": "assembly",
+    "completed_at": "2026-10-23T14:41:32",
+    "duration_s": 2014.34,
+    "success": false,
+    "retry_count": 0,
+    "error": "[10b_v6_final.py] 10b_v6_final.py exited with return code 1. Recent output:\nERROR: Cannot place climax silence from shotlist timing: Shotlist has no climax section Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261023_144911_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-23T14:49:11",
+    "duration_s": 0.08,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261023_144911_TrustLoophole",
+    "stage": "graphics",
+    "completed_at": "2026-10-23T14:50:16",
+    "duration_s": 64.98,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261023_144911_TrustLoophole",
+    "stage": "voice",
+    "completed_at": "2026-10-23T14:50:24",
+    "duration_s": 8.41,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261023_144911_TrustLoophole",
+    "stage": "clips",
+    "completed_at": "2026-10-23T14:50:31",
+    "duration_s": 6.38,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261023_144911_TrustLoophole",
+    "stage": "subtitles",
+    "completed_at": "2026-10-23T14:50:39",
+    "duration_s": 8.7,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261023_144911_TrustLoophole",
+    "stage": "assembly",
+    "completed_at": "2026-10-23T15:24:35",
+    "duration_s": 2036.0,
+    "success": false,
+    "retry_count": 0,
+    "error": "[10b_v6_final.py] 10b_v6_final.py exited with return code 1. Recent output:\n   [CLIMAX-FALLBACK] No climax section (Shotlist has no climax section), using fallback at 0.0s\nERROR: No shotlist boundary or configured timestamp for hook_to_act1 Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261023_152908_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-23T15:29:08",
+    "duration_s": 0.16,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261023_152908_TrustLoophole",
+    "stage": "graphics",
+    "completed_at": "2026-10-23T15:29:55",
+    "duration_s": 47.2,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261023_152908_TrustLoophole",
+    "stage": "voice",
+    "completed_at": "2026-10-23T15:29:59",
+    "duration_s": 3.95,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261023_152908_TrustLoophole",
+    "stage": "clips",
+    "completed_at": "2026-10-23T15:30:04",
+    "duration_s": 4.2,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261023_152908_TrustLoophole",
+    "stage": "subtitles",
+    "completed_at": "2026-10-23T15:30:11",
+    "duration_s": 7.61,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261023_152908_TrustLoophole",
+    "stage": "assembly",
+    "completed_at": "2026-10-23T16:04:30",
+    "duration_s": 2058.72,
+    "success": false,
+    "retry_count": 0,
+    "error": "[10b_v6_final.py] 10b_v6_final.py exited with return code 1. Recent output:\n   [CLIMAX-FALLBACK] No climax section (Shotlist has no climax section), using fallback at 0.0s\nERROR: No shotlist boundary or configured timestamp for hook_to_act1 Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261024_065325_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-24T06:53:26",
+    "duration_s": 0.12,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261024_065325_TrustLoophole",
+    "stage": "graphics",
+    "completed_at": "2026-10-24T06:54:51",
+    "duration_s": 85.16,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261024_065325_TrustLoophole",
+    "stage": "voice",
+    "completed_at": "2026-10-24T06:54:58",
+    "duration_s": 7.05,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261024_065325_TrustLoophole",
+    "stage": "clips",
+    "completed_at": "2026-10-24T06:55:08",
+    "duration_s": 9.41,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261024_065325_TrustLoophole",
+    "stage": "subtitles",
+    "completed_at": "2026-10-24T06:55:25",
+    "duration_s": 16.52,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261024_065325_TrustLoophole",
+    "stage": "assembly",
+    "completed_at": "2026-10-24T07:33:37",
+    "duration_s": 2292.67,
+    "success": false,
+    "retry_count": 0,
+    "error": "[assembly] Video file missing: C:\\SWC\\working\\2026-10-23_12-47_TrustLoophole\\SWC_FINAL_video.mp4; Could not validate rendered climax silence: [assembly] ffprobe failed for C:\\SWC\\working\\2026-10-23_12-47_TrustLoophole\\SWC_FINAL_video.mp4: C:\\SWC\\working\\2026-10-23_12-47_TrustLoophole\\SWC_FINAL_video.mp4: No such file or directory Suggestion: Confirm FFmpeg tools are installed and the media file is readable.; FFmpeg could not measure mastered audio loudness; Generated sound-design audit missing or invalid: [Errno 2] No such file or directory: 'C:\\\\SWC\\\\working\\\\2026-10-23_12-47_TrustLoophole\\\\sound_design_cues.json'; Could not complete deep media checks: [assembly] ffprobe failed for C:\\SWC\\working\\2026-10-23_12-47_TrustLoophole\\SWC_FINAL_video.mp4: C:\\SWC\\working\\2026-10-23_12-47_TrustLoophole\\SWC_FINAL_video.mp4: No such file or directory Suggestion: Confirm FFmpeg tools are installed and the media file is readable. Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261024_073847_TrustLoophole",
+    "stage": "review",
+    "completed_at": "2026-10-24T08:01:41",
+    "duration_s": 1374.09,
+    "success": false,
+    "retry_count": 0,
+    "error": "[review] Director review found 2 compliance failure(s); upload is blocked; §4 check_story_structure: Shotlist must contain act1, act2, act3 in that order; §5 check_truth_rule: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §10 check_financial_terms: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §11 check_attribution: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §12 check_three_act_structure: Shotlist must contain act1, act2, act3 in that order; §13 check_open_loops: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §14 check_information_density: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §15 check_visual_storytelling: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §17 check_visual_contrast: Visuals must explicitly contrast workers and wealthy subjects; §27 check_music_cues: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §28 check_sound_design: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §29 check_climax_silence: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §43 check_audio_mastering: Could not inspect mastered audio: Command '['ffmpeg', '-hide_banner', '-nostats', '-i', 'C:\\\\SWC\\\\working\\\\2026-10-23_12-47_TrustLoophole\\\\SWC_FINAL_video.mp4', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-']' timed out after 180 seconds; §45 check_subtitle_style: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §46 check_motion_design: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §47 check_color_grade: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §48 check_graphic_palette: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §49 check_data_visualization: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §50 check_source_cards: Only 0 source cards (need 1); §52 check_thumbnail_variants: Required thumbnail variant missing or empty: thumbnail_v1.jpg; §52 check_thumbnail_variants: Required thumbnail variant missing or empty: thumbnail_v2_person.jpg; §52 check_thumbnail_variants: Required thumbnail variant missing or empty: thumbnail_v3_symbol.jpg; §53 check_title_thumbnail_match: Thumbnail overlay must share a meaningful keyword with a title Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261024_085337_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-24T08:59:29",
+    "duration_s": 350.99,
+    "success": true,
+    "retry_count": 3,
+    "error": null
+  },
+  {
+    "run_id": "20261024_091012_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-24T09:29:49",
+    "duration_s": 1176.84,
+    "success": true,
+    "retry_count": 3,
+    "error": null
+  },
+  {
+    "run_id": "20261024_110754_TrustLoophole",
+    "stage": "script",
+    "completed_at": "2026-10-24T11:07:56",
+    "duration_s": 0.09,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261024_110754_TrustLoophole",
+    "stage": "graphics",
+    "completed_at": "2026-10-24T11:10:51",
+    "duration_s": 175.53,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261024_110754_TrustLoophole",
+    "stage": "voice",
+    "completed_at": "2026-10-24T11:12:45",
+    "duration_s": 113.0,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261024_110754_TrustLoophole",
+    "stage": "clips",
+    "completed_at": "2026-10-24T11:25:28",
+    "duration_s": 763.58,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261024_110754_TrustLoophole",
+    "stage": "subtitles",
+    "completed_at": "2026-10-24T11:32:11",
+    "duration_s": 402.58,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261024_110754_TrustLoophole",
+    "stage": "assembly",
+    "completed_at": "2026-10-24T12:10:39",
+    "duration_s": 2308.42,
+    "success": false,
+    "retry_count": 0,
+    "error": "[07c_assemble_universal.py] 07c_assemble_universal.py exited with return code 1. Recent output:\n   ✅ 3.1 MB\n[55/65] 55_Broll_29 → 11.0s\n   ✅ 3.3 MB\n[56/65] 56_Broll_30 → 11.0s\n   ✅ 3.0 MB\n[57/65] 57_Broll_31 → 11.0s\n   ✅ 11.4 MB\n[58/65] 58_Broll_32 → 11.0s\n   ✅ 5.7 MB\n[59/65] 59_Broll_33 → 11.0s\n   ✅ 7.6 MB\n[60/65] 60_Broll_34 → 11.0s\n   ✅ 8.2 MB\n[61/65] 61_Broll_35 → 11.0s\n   ✅ 5.1 MB\n[62/65] 62_Broll_36 → 11.0s\n   ✅ 9.2 MB\n[63/65] 63_Broll_37 → 11.0s\n   ✅ 2.9 MB\n[64/65] 64_Broll_38 → 11.0s\n   ✅ 9.1 MB\n[65/65] 65_Broll_39 → 11.0s\n   ✅ 14.8 MB\n\n✅ Normalized: 64 clips\n\nTraceback (most recent call last):\n  File \"C:\\SWC\\scripts\\07c_assemble_universal.py\", line 174, in <module>\n    raise RuntimeError(\nRuntimeError: Only 64/65 clips normalized; refusing to assemble an incomplete video Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261024_125703_TrustLoophole",
+    "stage": "assembly",
+    "completed_at": "2026-10-24T13:30:30",
+    "duration_s": 2007.12,
+    "success": false,
+    "retry_count": 0,
+    "error": "[assembly] Video file missing: C:\\SWC\\working\\2026-10-24_09-29_TrustLoophole\\SWC_FINAL_video.mp4; Could not validate rendered climax silence: [assembly] ffprobe failed for C:\\SWC\\working\\2026-10-24_09-29_TrustLoophole\\SWC_FINAL_video.mp4: C:\\SWC\\working\\2026-10-24_09-29_TrustLoophole\\SWC_FINAL_video.mp4: No such file or directory Suggestion: Confirm FFmpeg tools are installed and the media file is readable.; FFmpeg could not measure mastered audio loudness; Generated sound-design audit missing or invalid: [Errno 2] No such file or directory: 'C:\\\\SWC\\\\working\\\\2026-10-24_09-29_TrustLoophole\\\\sound_design_cues.json'; Could not complete deep media checks: [assembly] ffprobe failed for C:\\SWC\\working\\2026-10-24_09-29_TrustLoophole\\SWC_FINAL_video.mp4: C:\\SWC\\working\\2026-10-24_09-29_TrustLoophole\\SWC_FINAL_video.mp4: No such file or directory Suggestion: Confirm FFmpeg tools are installed and the media file is readable. Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261024_135209_TrustLoophole",
+    "stage": "review",
+    "completed_at": "2026-10-24T14:27:58",
+    "duration_s": 2149.09,
+    "success": false,
+    "retry_count": 0,
+    "error": "[review] §5 check_truth_rule: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §10 check_financial_terms: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §11 check_attribution: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §13 check_open_loops: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §14 check_information_density: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §15 check_visual_storytelling: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §27 check_music_cues: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §28 check_sound_design: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §29 check_climax_silence: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §42 check_audio_mix: Integrated loudness -20.1 LUFS outside target -20 to -14 LUFS; §43 check_audio_mastering: Rendered loudness -20.1 LUFS differs from target -16 by over 1.5 LU; §45 check_subtitle_style: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §46 check_motion_design: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §47 check_color_grade: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §48 check_graphic_palette: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §49 check_data_visualization: Invalid input or unable to evaluate: cannot unpack non-iterable function object; §50 check_source_cards: Only 0 source cards (need 1); §52 check_thumbnail_variants: Required thumbnail variant missing or empty: thumbnail_v1.jpg; §52 check_thumbnail_variants: Required thumbnail variant missing or empty: thumbnail_v2_person.jpg; §52 check_thumbnail_variants: Required thumbnail variant missing or empty: thumbnail_v3_symbol.jpg Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261028_222715_FamilyOffice",
+    "stage": "script",
+    "completed_at": "2026-10-28T22:27:16",
+    "duration_s": 0.67,
+    "success": false,
+    "retry_count": 0,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n[LEARNINGS-WARN] Could not load: No module named 'learnings'\n==========================================================================\n🎬 SOVEREIGN WEALTH CORP - SCRIPT GENERATOR v11\n==========================================================================\nTraceback (most recent call last):\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 2055, in <module>\n    main()\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 1511, in main\n    print(f\"📌 Topic: {TOPIC}\")\n                       ^^^^^\nNameError: name 'TOPIC' is not defined Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261028_223058_FamilyOffice",
+    "stage": "script",
+    "completed_at": "2026-10-28T22:31:00",
+    "duration_s": 1.41,
+    "success": false,
+    "retry_count": 0,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n[LEARNINGS] Injected hook+script rules (3143 chars)\n[LEARNINGS] Injected visual rules (465 chars)\n==========================================================================\n🎬 SOVEREIGN WEALTH CORP - SCRIPT GENERATOR v11\n==========================================================================\n📌 Topic: The Family Office That Controls $1 Trillion\n📚 Pass 1a: Research (Truth Ledger)\n📝 Pass 1b: Script (1200-2200 words, validated)\n📦 Pass 2:  Package (20-25 shots + validation)\n🔀 Fallback: Gemini (only active provider)\n==========================================================================\nTraceback (most recent call last):\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 2067, in <module>\n    main()\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 1530, in main\n    start_total = time.time()\n                  ^^^^\nNameError: name 'time' is not defined Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261028_223307_FamilyOffice",
+    "stage": "script",
+    "completed_at": "2026-10-28T22:33:10",
+    "duration_s": 2.83,
+    "success": false,
+    "retry_count": 0,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n[LEARNINGS] Injected hook+script rules (3143 chars)\n[LEARNINGS] Injected visual rules (465 chars)\n==========================================================================\n🎬 SOVEREIGN WEALTH CORP - SCRIPT GENERATOR v11\n==========================================================================\n📌 Topic: The Family Office That Controls $1 Trillion\n📚 Pass 1a: Research (Truth Ledger)\n📝 Pass 1b: Script (1200-2200 words, validated)\n📦 Pass 2:  Package (20-25 shots + validation)\n🔀 Fallback: Gemini (only active provider)\n==========================================================================\n\n==========================================================================\n📚 PASS 1a: RESEARCHING TOPIC\n==========================================================================\nTraceback (most recent call last):\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 2093, in <module>\n    main()\n  File \"C:\\SWC\\scripts\\01_generate_script.py\", line 1578, in main\n    research = call_provider(RESEARCH_SYSTEM, RESEARCH_USER, \"PASS 1a - Research\")\n                             ^^^^^^^^^^^^^^^\nNameError: name 'RESEARCH_SYSTEM' is not defined Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261029_060440_FamilyOffice",
+    "stage": "script",
+    "completed_at": "2026-10-29T06:05:42",
+    "duration_s": 60.73,
+    "success": false,
+    "retry_count": 2,
+    "error": "[01_generate_script.py] 01_generate_script.py exited with return code 1. Recent output:\n   [DBG] hook=True wc=True loops=False num=False truth=True fin=True attr=True deep=False\n   [DBG] loops_errors: ['Open-loop gap exceeds 110 words']\n   [DBG] numbers_errors: ['Narration contains 4 numeric digit(s); spell them out']\n   [DBG] deep[insider]: ['First-person wealth claim needs attribution: I read the tax code.']\n   [DBG] deep[claim_attr]: ['Absolute claim needs qualification: Yet the average American has never heard of it.']\n\n   🔄 RETRY 2/2 — Previous attempt failed validation(s)\n   [MODEL-DEBUG] gemini_client=True, GEMINI_MODELS=['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-flash-lite-latest']\n   [MODEL-DEBUG] groq_client=True, GROQ_MODELS=[]\n\n   🚀 [PASS 1b attempt 3] Trying DeepSeek...\n      📦 Model 1/2: deepseek-chat\n         🔄 Attempt 1/2...\n         ✅ Success with deepseek-chat (took 12.4s)\n   [EXPAND-SCRIPT] +109 words (now 1200 total)\n   [WARN-SPELL] 4 digit(s) remain: ['2', '0', '3', '0']\n\n   📊 Script words: 1180\n   🎣 Hook validation: ✅ PASS\n   [DBG] hook=True wc=False loops=False num=False truth=True fin=True attr=True deep=False\n   [DBG] word_count=1180 (need 1400-1650)\n   [DBG] loops_errors: ['Open-loop gap exceeds 110 words']\n   [DBG] numbers_errors: ['Narration contains 4 numeric digit(s); spell them out']\n   [DBG] deep[insider]: ['First-person wealth claim needs attribution: I read the tax code.']\n   [DBG] deep[fin_ctx]: [\"Large amount needs a unit: That's trillion with a T.\", \"Percentage needs context: If those assets grow by ten percent, that's a hundred million dollars in gains.\"]\n   [DBG] deep[claim_attr]: [\"Absolute claim needs qualification: But you've probably never seen a family office on the news.\", 'Absolute claim needs qualification: For a family office, the strategy is simple: never sell.']\n   Max retries reached. Best attempt had 3 failure(s).\n   Best attempt has 3 failures (>2) - truly failed\n\n❌ CRITICAL: Script generation failed its content validation Suggestion: Fix the reported script error, then rerun this stage."
+  },
+  {
+    "run_id": "20261029_062055_FamilyOffice",
+    "stage": "script",
+    "completed_at": "2026-10-29T06:21:32",
+    "duration_s": 37.34,
+    "success": true,
+    "retry_count": 3,
+    "error": null
+  },
+  {
+    "run_id": "20261029_062055_FamilyOffice",
+    "stage": "graphics",
+    "completed_at": "2026-10-29T06:23:30",
+    "duration_s": 117.36,
+    "success": false,
+    "retry_count": 0,
+    "error": "[graphics] Graphics 13_Comparison_Worker_Billionaire: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-10-29_06-21_FamilyOffice\\graphics_output; Graphics 17_Family_Office_Growth_Chart: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-10-29_06-21_FamilyOffice\\graphics_output; Graphics 19_Top_1_Percent_Wealth: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-10-29_06-21_FamilyOffice\\graphics_output; Graphics 22_Comparison_Tax_Rates: no rendered file (.mp4/.png/.jpg) in C:\\SWC\\working\\2026-10-29_06-21_FamilyOffice\\graphics_output Suggestion: Correct the invalid output and rerun this stage."
+  },
+  {
+    "run_id": "20261029_062729_FamilyOffice",
+    "stage": "graphics",
+    "completed_at": "2026-10-29T06:30:06",
+    "duration_s": 157.09,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261029_062729_FamilyOffice",
+    "stage": "voice",
+    "completed_at": "2026-10-29T06:31:16",
+    "duration_s": 70.11,
+    "success": true,
+    "retry_count": 0,
+    "error": null
+  },
+  {
+    "run_id": "20261029_062729_FamilyOffice",
+    "stage": "clips",
+    "completed_at": "2026-10-29T06:34:26",
+    "duration_s": 189.25,
+    "success": true,
+    "retry_count": 1,
+    "error": null
+  },
+  {
+    "run_id": "20261029_062729_FamilyOffice",
+    "stage": "subtitles",
+    "completed_at": "2026-10-29T07:04:28",
+    "duration_s": 1802.26,
+    "success": false,
+    "retry_count": 0,
+    "error": "[21b_srt_hindi.py] Script timed out after 1800s Suggestion: Check the log for the last progress line, then retry the stage."
+  },
+  {
+    "run_id": "20261029_071453_FamilyOffice",
+    "stage": "subtitles",
+    "completed_at": "2026-10-29T07:44:54",
+    "duration_s": 1800.91,
+    "success": false,
+    "retry_count": 0,
+    "error": "[21b_srt_hindi.py] Script timed out after 1800s Suggestion: Check the log for the last progress line, then retry the stage."
+  }
+]

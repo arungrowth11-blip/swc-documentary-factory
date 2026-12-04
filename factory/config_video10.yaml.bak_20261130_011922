@@ -1,0 +1,224 @@
+# SWC FACTORY CONFIG - Edit ONLY this per video
+
+config_version: 3.3
+hindi_mode: "youtube_auto"  # options: "youtube_auto" (manual Studio) or "local_tts" (youtube-dubber)
+
+video:
+  topic: "How Billionaires Legally Skip Inheritance Tax"
+  topic_slug: "InheritanceTax"
+  target_minutes: 11
+  target_audience: "US English, curious adults, 25-55"
+  shots_per_minute_min: 5
+  shots_per_minute_max: 8
+
+system_16_compliance:
+  hook_required_elements: ["year", "named_person", "number", "contradiction", "mechanism"]
+  forbidden_opening_phrases:
+    - "imagine"
+    - "think about"
+    - "welcome"
+    - "in this video"
+    - "for centuries"
+    - "since ancient times"
+    - "money is a strange"
+  word_count_min: 1200
+  word_count_max: 2200
+  min_open_loops: 3
+  required_cta_phrases: ["subscribe", "like", "support"]
+  climax_silence_seconds: 2.0
+  min_source_cards: 1
+  require_visual_contrast: true
+
+voice:
+  provider: "edge"
+  name: "en-US-ChristopherNeural"
+  gender: "male"
+  age: "mature"
+  tone: "calm, controlled, deep"
+  rate: "-3%"
+  pitch: "-2Hz"
+
+assets:
+  min_shots_required: 60
+  max_shots_allowed: 90
+  stock_sources: ["pexels", "pixabay"]
+  vault_path: "C:/SWC/vault/pixabay"
+  music_dir: "C:/SWC/vault/music"
+
+assembly:
+  color_grade:
+    contrast: 1.15
+    saturation: 1.05
+    brightness: -0.03
+    colorbalance_rs: 0.08
+    colorbalance_bs: -0.10
+  music_volume: 0.30
+  music_target_db: -15
+  loudnorm_target: -14
+  true_peak_target: -1.5
+  grain_amount: 2
+
+sound_design:
+  minimum_peak_db: -55
+  cues:
+    - {type: "whoosh", placement: "hook_to_act1", duration: 1.0}
+    - {type: "whoosh", placement: "act2_to_act3", duration: 1.0}
+    - {type: "riser", placement: "climax_start", start: 0, duration: 2.0}
+    - {type: "impact", placement: "climax_end", start: 0, duration: 1.0}
+  silence_floor_db: -40
+
+deep_validation:
+  color_sample_count: 24
+  silence_floor_db: -40
+  shot_size_ranges:
+    establishing: [0.20, 0.30]
+    medium: [0.40, 0.50]
+    close: [0.20, 0.30]
+    macro: [0.05, 0.10]
+
+typography:
+  thumbnail_font: "Georgia"
+  graphics_fonts: ["Georgia", "Arial"]
+  hierarchy: {title: 64, subtitle: 32, body: 20}
+
+graphics:
+  palette: ["black", "gold", "white"]
+
+subtitles:
+  burn_hindi: false
+  font_size: 22
+  margin_v: 40
+  min_chars_per_second: 8
+  max_chars_per_second: 20
+  safe_zone_bottom_percent: 15
+
+capabilities:
+  self_healing: true  # Limited to verified title recovery and audited safe fallbacks.
+  fallback_library: true  # Source-card placeholders remain explicitly release-blocking.
+  cost_tracking: true  # Counts instrumented real provider requests, not tokens or charges.
+  auto_recovery: true  # Bounded package-title recovery is attempted after failed stages.
+  batch_queue: true
+  quick_mode: false
+  low_memory_mode: true
+  doctor_mode: true
+
+hardware:
+  cpu_threads: 2
+  frame_cache_seconds: 30
+  max_parallel_downloads: 2
+
+api_daily_limits:
+  groq: 1000
+  gemini: 1000
+  pexels: 200
+
+shorts:
+  count: 3
+  duration_seconds: 55
+  output_format: "vertical_blur"
+  min_keyword_score: 20
+
+thumbnail:
+  text_overlay: "Pentagon"
+  subtext: "The Tax Loophole Strategy"
+  source_video: "video_with_voice.mp4"
+  variants:
+    v1: "TAX: $0"
+    v2_person: "WHO BENEFITS?"
+    v3_symbol: "BUY. BORROW. DIE."
+
+upload:
+  privacy: "private"
+  channel_id: "UCFs4GbJEQT2zGxOfkyLClOw"
+  sub_confirmation_url: "https://www.youtube.com/channel/UCFs4GbJEQT2zGxOfkyLClOw?sub_confirmation=1"
+
+validation:
+  max_script_retries: 3
+  max_package_retries: 2
+  fail_fast: false
+  open_loop_max_words: 500
+  check_three_act_structure: true
+  check_open_loops: true
+  check_visual_contrast: true
+  check_climax_silence: true
+  check_spelled_numbers: true
+  check_word_count: true
+  check_color_grade: true
+  check_source_cards: true
+  check_title_thumbnail_match: true
+  check_cta: true
+  check_truth_rule: true
+  check_preproduction: true
+  check_source_tiers: true
+  check_truth_ledger: true
+  check_information_density: true
+  check_visual_storytelling: true
+  check_visual_metaphors: true
+  check_audio_mix: true
+  check_audio_mix_real: true
+  check_audio_mix_advisory: true
+  audio_mix_target_lufs: -17
+  check_color_grade_real: true
+  check_color_grade_advisory: true
+  check_graphics_files_real: true
+  check_graphics_language_advisory: true
+  check_copyright_real: true
+  check_copyright_advisory: true
+  check_audio_mastering: true
+  check_data_visualization: true
+  check_youtube_seo: true
+  check_financial_terms: true
+  check_attribution: true
+  check_sound_design: true
+  check_voice_config: true
+  check_pronunciation: true
+  check_folder_structure: true
+  check_typography: false
+  check_subtitle_style: false  # TEMP: Hindi subs merged cues
+  check_motion_design: true
+  check_graphic_palette: true
+  check_copyright: true
+  check_thumbnail_variants: true
+  check_final_compliance: true
+  check_open_loop_distribution: true
+  check_filler_density: true
+  check_shot_size_distribution: true
+  check_music_arc: true
+  check_sfx_placement: true
+  check_absolute_silence: true
+  check_color_consistency: true
+  check_graphic_consistency: true
+  check_chart_integrity: true
+  check_insider_persona: true
+  check_financial_context: true
+  check_claim_attribution: true
+  check_typography_hierarchy: false
+  check_subtitle_audio_sync: true
+  check_motion_variety: true
+  final_compliance_pass_percent: 80
+  final_compliance_min_percent: 60
+
+paths:
+  working_dir: "C:/SWC/working"
+  scripts_dir: "C:/SWC/scripts"
+  logs_dir: "C:/SWC/factory/logs"
+  vault_dir: "C:/SWC/vault"
+  vault_index_dir: "C:/SWC/vault_index"
+  env_file: "C:/SWC/config/.env"
+  cache_dir: "C:/SWC/factory/cache"
+  metrics_dir: "C:/SWC/factory/metrics"
+  topic_queue: "C:/SWC/factory/topics_queue.yaml"
+  backup_count: 3
+  cleanup_after_days: 7
+
+music_set: "auto"  # auto alternates a/b using learnings.yaml; or choose a or b
+
+features:
+  generate_graphics: true
+  generate_subtitles: true
+  generate_thumbnail: true
+  generate_shorts: true
+
+resource_guards:
+  minimum_free_disk_gb: 5
+  warn_process_memory_gb: 2

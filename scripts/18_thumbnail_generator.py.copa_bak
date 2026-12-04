@@ -1,0 +1,55 @@
+"""Generate 3 thumbnail variants from documentary_package.json."""
+from pathlib import Path
+import json, sys
+try:
+    from PIL import Image, ImageDraw, ImageFont
+except ImportError:
+    print("[THUMB] PIL missing"); sys.exit(0)
+
+
+def main():
+    pkg = Path.cwd() / "documentary_package.json"
+    if not pkg.exists():
+        print("[THUMB] No package found"); return
+    with open(pkg, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    titles = data.get("titles", ["Documentary"])
+    title = titles[0] if titles else "Documentary"
+    font = None
+    for fp in ["C:/Windows/Fonts/impact.ttf", "C:/Windows/Fonts/arialbd.ttf"]:
+        if Path(fp).exists():
+            try: font = ImageFont.truetype(fp, 85); break
+            except: pass
+    if font is None:
+        font = ImageFont.load_default()
+    variants = [
+        ("thumbnail_v1.jpg", title[:50], (220, 30, 30)),
+        ("thumbnail_v2_person.jpg", title[:30] + " EXPOSED", (30, 60, 200)),
+        ("thumbnail_v3_symbol.jpg", title[:30] + " SECRET", (200, 140, 20)),
+    ]
+    for fname, text, color in variants:
+        out = Path.cwd() / fname
+        if out.exists(): continue
+        img = Image.new("RGB", (1280, 720), (12, 12, 22))
+        draw = ImageDraw.Draw(img)
+        words = text.split()
+        lines = [" ".join(words[:4]), " ".join(words[4:8])]
+        lines = [l for l in lines if l]
+        y = 250
+        for line in lines[:2]:
+            try:
+                bb = draw.textbbox((0, 0), line, font=font)
+                tw = bb[2] - bb[0]
+            except:
+                tw = len(line) * 40
+            x = (1280 - tw) // 2
+            for dx, dy in [(-2,-2),(2,2),(-2,2),(2,-2)]:
+                draw.text((x+dx, y+dy), line, font=font, fill=(0,0,0))
+            draw.text((x, y), line, font=font, fill=color)
+            y += 130
+        img.save(out, "JPEG", quality=92)
+        print(f"[THUMB] {fname}")
+
+
+if __name__ == "__main__":
+    main()

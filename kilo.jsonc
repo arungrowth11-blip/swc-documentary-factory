@@ -1,0 +1,53 @@
+{
+  "$schema": "https://app.kilo.ai/config.json",
+  "mcp": {
+    "pixabay": {
+  "type": "local",
+  "command": ["cmd", "/c", "npx", "-y", "mcp-pixabay-server"],
+  "environment": {
+    "PIXABAY_API_KEY": "57790487-559a65306f2c5ddb8abfe1c39"
+  },
+  "enabled": true,
+  "timeout": 120000
+    },
+    "coverr": {
+      "type": "remote",
+      "url": "https://mcp.coverr.co/mcp",
+      "headers": {
+        "x-api-key": "dbd1c735c49a98f057a1facd3b51f87d"
+      },
+      "enabled": true,
+      "timeout": 120000
+    },
+    "apify": {
+      "type": "local",
+      "command": ["npx", "-y", "@apify/actors-mcp-server"],
+      "environment": {
+        "APIFY_TOKEN": ""
+      },
+      "enabled": true,
+      "timeout": 300000
+    },
+    "nasa": {
+      "type": "local",
+      "command": ["npx", "-y", "@programcomputer/nasa-mcp-server"],
+      "environment": {
+        "NASA_API_KEY": "DEMO_KEY"
+      },
+      "enabled": true,
+      "timeout": 180000
+    },
+    "filesystem": {
+      "type": "local",
+      "command": ["npx", "-y", "@modelcontextprotocol/server-filesystem", "C:\\SWC"],
+      "enabled": true,
+      "timeout": 120000
+    },
+    "fetch": {
+      "type": "local",
+      "command": ["C:\\SWC\\venv\\Scripts\\python.exe", "-m", "mcp_server_fetch"],
+      "enabled": true,
+      "timeout": 120000
+    }
+  }
+}

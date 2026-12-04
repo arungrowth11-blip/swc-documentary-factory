@@ -1,0 +1,161 @@
+import os
+"""
+Build shot-to-file mapping
+Scans BOTH vault clips AND graphics_output
+Creates clips_mapping.json for assembly
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+# ============================================================
+WORKING = Path(os.environ.get("SWC_WORKING_DIR", "C:/SWC/working"))
+VAULT_DIR = Path(os.environ.get("SWC_VAULT_DIR", "C:/SWC/vault")) / "pixabay"
+
+TOPIC_SLUG = os.environ.get("SWC_TOPIC_SLUG", "BuyBorrowDie")
+candidates = list(WORKING.glob(f"*{TOPIC_SLUG}*/documentary_package.json"))
+package_override = os.environ.get("SWC_PACKAGE_DIR")
+if package_override:
+    candidates = [Path(package_override) / "documentary_package.json"]
+if not candidates:
+    print("❌ BuyBorrowDie package not found")
+    sys.exit(1)
+
+package_file = candidates[-1]
+output_dir = package_file.parent
+GRAPHICS_DIR = output_dir / "graphics_output"
+
+print("=" * 74)
+print("🗺️  BUILDING CLIP MAPPING")
+print("=" * 74)
+print(f"📁 Package: {output_dir.name}")
+print(f"📂 Vault: {VAULT_DIR}")
+print(f"📂 Graphics: {GRAPHICS_DIR}")
+print()
+
+with open(package_file, "r", encoding="utf-8") as f:
+    package = json.load(f)
+
+shotlist = package.get("shotlist", [])
+print(f"🎬 Total shots: {len(shotlist)}")
+print()
+
+# ============================================================
+# SCAN BOTH SOURCES
+# ============================================================
+all_files = []
+
+# Vault clips
+if VAULT_DIR.exists():
+    vault_files = list(VAULT_DIR.rglob("*.mp4"))
+    all_files.extend(vault_files)
+    print(f"📚 Vault .mp4 files: {len(vault_files)}")
+
+# Graphics output
+if GRAPHICS_DIR.exists():
+    graphics_files = list(GRAPHICS_DIR.glob("*.mp4"))
+    all_files.extend(graphics_files)
+    print(f"🎨 Graphics .mp4 files: {len(graphics_files)}")
+
+print(f"📊 Total files to match: {len(all_files)}")
+print()
+
+# ============================================================
+# BUILD LOOKUP BY SHOT_ID PREFIX
+# ============================================================
+# Every file starts with shot_id (lowercase) e.g. "01_manhattan_night_aerial_pexels_123.mp4"
+# Extract shot_id prefix from filename
+
+file_map = {}  # shot_id_lower → file_path
+
+for f in all_files:
+    stem = f.stem.lower()
+
+    # Try to match against every shot_id in shotlist
+    for shot in shotlist:
+        sid = shot.get("shot_id", "")
+        sid_lower = sid.lower()
+
+        # File name starts with shot_id
+        if stem.startswith(sid_lower):
+            # Take the biggest file if duplicates
+            if sid_lower in file_map:
+                existing = file_map[sid_lower]
+                if f.stat().st_size > existing.stat().st_size:
+                    file_map[sid_lower] = f
+            else:
+                file_map[sid_lower] = f
+            break
+
+# ============================================================
+# BUILD MAPPING
+# ============================================================
+mapping = {}
+missing = []
+
+for shot in shotlist:
+    sid = shot.get("shot_id", "")
+    sid_lower = sid.lower()
+
+    if sid_lower in file_map:
+        mapping[sid] = str(file_map[sid_lower])
+    else:
+        missing.append(sid)
+
+# ============================================================
+# REPORT
+# ============================================================
+print("=" * 74)
+print("📊 MAPPING RESULTS")
+print("=" * 74)
+print()
+print(f"✅ Matched: {len(mapping)}/{len(shotlist)}")
+print(f"❌ Missing: {len(missing)}")
+
+if missing:
+    print()
+    print("⚠️  Missing shots:")
+    for m in missing[:20]:
+        print(f"   • {m}")
+    if len(missing) > 20:
+        print(f"   ... and {len(missing) - 20} more")
+
+print()
+
+# Show first 10 matches
+print("📋 Sample matches:")
+for i, (sid, path) in enumerate(list(mapping.items())[:10], 1):
+    fname = Path(path).name
+    print(f"   {i}. {sid}")
+    print(f"      → {fname}")
+
+print()
+
+# Save mapping
+mapping_file = output_dir / "clips_mapping.json"
+with open(mapping_file, "w", encoding="utf-8") as f:
+    json.dump(mapping, f, indent=2, ensure_ascii=False)
+
+print(f"💾 Saved: {mapping_file.name}")
+print()
+
+# ============================================================
+# SUMMARY
+# ============================================================
+print("=" * 74)
+print("🎉 MAPPING COMPLETE")
+print("=" * 74)
+print()
+
+if len(missing) == 0:
+    print("✅ All shots mapped!")
+    print("🚀 Ready for assembly: Run 07b_assemble_with_audio.py")
+else:
+    print(f"⚠️  {len(missing)} shots still missing clips")
+    print("   Options:")
+    print("   1. Run 05b_multi_source_downloader.py again (retry failed)")
+    print("   2. Skip missing shots in assembly")
+    print("   3. Generate graphics for missing shots")
+
+print()

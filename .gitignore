@@ -1,0 +1,50 @@
+# ============================================
+# SECRETS - NEVER COMMIT
+# ============================================
+.env
+.env.local
+/config/.env
+/config/client_secret*.json
+/config/*.pickle
+*.key
+kaggle_api/kaggle.json
+.vscode/settings.json
+
+# ============================================
+# Python
+# ============================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+venv/
+venv*/
+.venv/
+env/
+ENV/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# ============================================
+# Vault & Working Files (too large)
+# ============================================
+vault/
+working/
+output/
+logs/
+checkpoints/
+/_chunk_cache/
+/ffmpeg/
+/backup_*/
+*.partial_*.mp4
+
+# ============================================
+# OS
+# ============================================
+.DS_Store
+Thumbs.db
+desktop.ini
+_archive_local/
+
+.visualkit_cache/
