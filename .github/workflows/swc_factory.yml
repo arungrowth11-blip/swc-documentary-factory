@@ -224,7 +224,15 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          python -c 'import os, pathlib; d = pathlib.Path("config"); d.mkdir(exist_ok=True); out = [k + "=" + os.environ[k] for k in [\'APIFY_TOKEN\', \'CF_ACCOUNT_ID\', \'CF_API_TOKEN\', \'COVERR_API_KEY\', \'DEEPSEEK_API_KEY\', \'GEMINI_API_KEY\', \'GROQ_API_KEY\', \'HF_TOKEN\', \'KAGGLE_KEY\', \'KAGGLE_USERNAME\', \'KRUTRIM_API_KEY\', \'MISTRAL_API_KEY\', \'NVIDIA_API_KEY\', \'OPENROUTER_API_KEY\', \'PIXABAY_API_KEY\', \'SAMBANOVA_API_KEY\', \'TELEGRAM_BOT_TOKEN\', \'TELEGRAM_CHAT_ID\'] if os.environ.get(k)]; (d / ".env").write_text("\\n".join(out) + "\\n", encoding="utf-8"); print("Wrote keys:", len(out))'
+          python - <<"PY"
+          import os, pathlib
+          d = pathlib.Path("config")
+          d.mkdir(exist_ok=True)
+          keys = ['APIFY_TOKEN', 'CF_ACCOUNT_ID', 'CF_API_TOKEN', 'COVERR_API_KEY', 'DEEPSEEK_API_KEY', 'GEMINI_API_KEY', 'GROQ_API_KEY', 'HF_TOKEN', 'KAGGLE_KEY', 'KAGGLE_USERNAME', 'KRUTRIM_API_KEY', 'MISTRAL_API_KEY', 'NVIDIA_API_KEY', 'OPENROUTER_API_KEY', 'PIXABAY_API_KEY', 'SAMBANOVA_API_KEY', 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID']
+          lines = [f"{k}={os.environ[k]}" for k in keys if os.environ.get(k)]
+          (d / ".env").write_text("\n".join(lines) + "\n", encoding="utf-8")
+          print("Wrote keys:", len(lines))
+          PY
 
       - name: Run full pipeline on GitHub Actions
         if: ${{ inputs.execution_mode == 'full_github' }}
