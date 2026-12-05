@@ -2355,8 +2355,8 @@ def call_provider(system_prompt, user_prompt, pass_name):
             print(f"         ⚠️  {provider} is at {usage['calls_today']}/{usage['daily_limit']} daily calls")
         return operation()
 
-    # ---- PROVIDER 0: DEEPSEEK (PRIMARY) ----
-    if deepseek_client and DEEPSEEK_MODELS:
+    # ---- PROVIDER 0: DEEPSEEK (PAUSED TO SAVE CREDITS) ----
+    if False and deepseek_client and DEEPSEEK_MODELS:
         print(f"\n   🚀 [{pass_name}] Trying DeepSeek...")
         for model_idx, model_name in enumerate(DEEPSEEK_MODELS, 1):
             print(f"      📦 Model {model_idx}/{len(DEEPSEEK_MODELS)}: {model_name}")
@@ -3151,7 +3151,8 @@ PACKAGE_CHUNK_RETRIES = 3
 
 
 def _deepseek_repair_text(prompt):
-    if deepseek_client is None or not DEEPSEEK_MODELS:
+    return None
+    if False and (deepseek_client is None or not DEEPSEEK_MODELS):
         return None
     try:
         response = deepseek_client.chat.completions.create(
