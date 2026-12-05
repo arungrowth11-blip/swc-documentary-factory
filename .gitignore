@@ -29,7 +29,6 @@ ENV/
 # ============================================
 # Vault & Working Files (too large)
 # ============================================
-vault/
 working/
 output/
 logs/
@@ -48,3 +47,6 @@ desktop.ini
 _archive_local/
 
 .visualkit_cache/
+
+vault/*
+!vault/music/
