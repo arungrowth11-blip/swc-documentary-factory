@@ -353,6 +353,7 @@ jobs:
           }
           EOF
           kaggle kernels push --path "$kernel_dir" \
+          sleep 15
             2>&1 | tee -a factory/logs/workflow_run.log
           {
             echo "SWC_KAGGLE_DATASET_ID=$dataset_id"
@@ -372,10 +373,12 @@ jobs:
             status="$(kaggle kernels status "$SWC_KAGGLE_KERNEL_ID" 2>&1 || true)"
             printf '%s\n' "$status" >> factory/logs/workflow_run.log
             status_lower="$(printf '%s' "$status" | tr '[:upper:]' '[:lower:]')"
+            echo "Kaggle status: ""$status"""
             if [[ "$status_lower" == *complete* ]]; then
               complete=true
               break
             fi
+            echo "Kaggle status: ""$status"""
             if [[ "$status_lower" == *error* || "$status_lower" == *cancel* ]]; then
               printf '%s\n' "$status"
               exit 1
