@@ -97,6 +97,14 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
+      - name: Restore working checkpoint
+        uses: actions/cache@v4
+        with:
+          path: working
+          key: swc-working-${{ inputs.topic }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            swc-working-${{ inputs.topic }}-
+
       - name: Configure profile and restore media assets
         env:
           SWC_INPUT_TOPIC: ${{ inputs.topic }}
@@ -406,6 +414,13 @@ jobs:
           set -o pipefail
           python -m factory.v13 "$SWC_CONFIG_PATH" --stage 10 \
             2>&1 | tee -a factory/logs/workflow_run.log
+
+      - name: Save working checkpoint
+        if: ${{ always() }}
+        uses: actions/cache@v4
+        with:
+          path: working
+          key: swc-working-${{ inputs.topic }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Sanitize debug artifacts
         if: ${{ always() }}
