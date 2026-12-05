@@ -101,9 +101,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: working
-          key: swc-working-${{ inputs.topic }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: swc-working-${{ github.repository_id }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            swc-working-${{ inputs.topic }}-
+            swc-working-${{ github.repository_id }}-
 
       - name: Configure profile and restore media assets
         env:
@@ -420,7 +420,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: working
-          key: swc-working-${{ inputs.topic }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: swc-working-${{ github.repository_id }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Sanitize debug artifacts
         if: ${{ always() }}
