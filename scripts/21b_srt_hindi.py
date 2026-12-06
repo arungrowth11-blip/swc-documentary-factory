@@ -311,14 +311,14 @@ def _split_hindi_block(hi_text, max_words=12):
     return final
 
 
-def _fit_hindi_cues(hi_text, seg_start, seg_end, max_chars=52, min_dur=1.5, max_dur=8.0):
-    chunks = _split_hindi_block(hi_text, max_words=9)
+def _fit_hindi_cues(hi_text, seg_start, seg_end, max_chars=50, max_words=13, min_dur=1.5, max_dur=8.0):
+    chunks = _split_hindi_block(hi_text, max_words=8)
     refined = []
     for ch in chunks:
         cur = []
         for w in ch.split():
             cand = (" ".join(cur + [w])).strip()
-            if cur and len(cand) > max_chars:
+            if cur and (len(cand) > max_chars or len(cur) + 1 > max_words):
                 refined.append(" ".join(cur))
                 cur = [w]
             else:
@@ -333,24 +333,26 @@ def _fit_hindi_cues(hi_text, seg_start, seg_end, max_chars=52, min_dur=1.5, max_
         merged = False
         for i in range(len(refined) - 1):
             comb = f"{refined[i]} {refined[i+1]}".strip()
-            if len(comb) <= max_chars + 6:
+            if len(comb) <= max_chars and len(comb.split()) <= max_words:
                 refined[i:i+2] = [comb]
                 merged = True
                 break
         if not merged:
-            idx_min = min(range(len(refined) - 1), key=lambda k: len(refined[k]) + len(refined[k+1]))
-            refined[idx_min:idx_min+2] = [f"{refined[idx_min]} {refined[idx_min+1]}".strip()]
-    total_w = sum(max(1, len(c.split())) for c in refined)
-    durs = []
-    for c in refined:
-        est = span * (max(1, len(c.split())) / total_w)
-        durs.append(max(min_dur, min(max_dur, est)))
-    tot = sum(durs)
-    if tot > span and tot > 0:
-        durs = [max(min_dur if span >= min_dur * len(durs) else 0.5, d * (span / tot)) for d in durs]
+            break
+    if len(refined) > max_cues:
+        refined = refined[:max_cues]
+    n = len(refined)
+    if span >= min_dur * n:
+        base = min_dur
+        rem = span - base * n
+        weights = [max(1, len(c.split())) for c in refined]
+        w_sum = sum(weights)
+        durs = [min(max_dur, base + rem * (w / w_sum)) for w in weights]
+    else:
+        durs = [max(0.5, span / n) for _ in refined]
     cues, cur_t = [], seg_start
     for idx, (txt, d) in enumerate(zip(refined, durs)):
-        end_t = seg_end if idx == len(refined) - 1 else min(seg_end, cur_t + d)
+        end_t = seg_end if idx == n - 1 else min(seg_end, cur_t + d)
         if end_t <= cur_t:
             end_t = min(seg_end, cur_t + 0.5)
         cues.append((cur_t, end_t, txt))
