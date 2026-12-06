@@ -2071,7 +2071,18 @@ def auto_spell_digits(text):
         text,
     )
 
-    # Warn if digits remain
+    # Spell any remaining digits so no standalone or attached digit slips through
+    if _re.search(r"\d", text):
+        _digit_words = {'0': 'zero', '1': 'one', '2': 'two', '3': 'three', '4': 'four', '5': 'five', '6': 'six', '7': 'seven', '8': 'eight', '9': 'nine'}
+        def _spell_rem_num(m):
+            tok = m.group(0)
+            if tok.isdigit() and int(tok) < 100:
+                try:
+                    return spell_num(int(tok))
+                except Exception:
+                    pass
+            return " ".join(_digit_words.get(ch, ch) for ch in tok)
+        text = _re.sub(r"\d+", _spell_rem_num, text)
     _remaining = _re.findall(r"\d", text)
     if _remaining:
         print(f"   [WARN-SPELL] {len(_remaining)} digit(s) remain: {_remaining[:15]}")
@@ -4700,6 +4711,9 @@ DO NOT use: "Imagine", "Think about", "Welcome", "In this video", "For centuries
             script_result["full_text"], minimum=3,
             max_gap_words=int(os.environ.get("SWC_OPEN_LOOP_MAX_WORDS", "250")),
         )
+        if isinstance(script_result.get("full_text"), str) and _re.search(r"\d", script_result["full_text"]):
+            _dw = {'0': 'zero', '1': 'one', '2': 'two', '3': 'three', '4': 'four', '5': 'five', '6': 'six', '7': 'seven', '8': 'eight', '9': 'nine'}
+            script_result["full_text"] = _re.sub(r"\d", lambda m: _dw.get(m.group(0), m.group(0)), script_result["full_text"])
         numbers_valid, numbers_errors = validate_spelled_numbers(script_result["full_text"])
         truth_valid, truth_errors = validate_truth_rule(script_result["full_text"])
         financial_valid, financial_errors = validate_financial_terms(script_result["full_text"])
