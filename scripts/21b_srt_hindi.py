@@ -634,6 +634,54 @@ def _enforce_srt_line_limit(srt_text, max_len=48, max_words=12):
 content = _enforce_srt_line_limit(content, max_len=48, max_words=12)
 output = out_dir / "subtitles_hi.srt"
 temporary = output.with_name(output.name + ".tmp")
+def _strict_45_srt(srt_text, cap=45, mw=12):
+    def _pt(ts):
+        h, m, s_ms = ts.strip().split(":")
+        s, ms = s_ms.split(",")
+        return int(h)*3600 + int(m)*60 + int(s) + int(ms)/1000.0
+    def _wrap(wds):
+        out, cur = [], ""
+        for tok in wds:
+            segs = [tok[i:i+cap] for i in range(0, len(tok), cap)] if len(tok) > cap else [tok]
+            for sg in segs:
+                nxt = sg if not cur else f"{cur} {sg}"
+                if len(nxt) <= cap:
+                    cur = nxt
+                else:
+                    if cur: out.append(cur)
+                    cur = sg
+        if cur: out.append(cur)
+        return out or [""]
+    cues = []
+    for blk in srt_text.strip().split("\n\n"):
+        pts = [ln.strip() for ln in blk.splitlines() if ln.strip()]
+        if len(pts) < 3 or "-->" not in pts[1]: continue
+        a, b = [x.strip() for x in pts[1].split("-->")]
+        st, en = _pt(a), _pt(b)
+        txt = " ".join(" ".join(pts[2:]).split())
+        if txt: cues.append([st, max(st + 1.55, en), txt])
+    flat = []
+    for st, en, txt in cues:
+        wds = txt.split()
+        grps = [wds[k:k+mw] for k in range(0, len(wds), mw)] or [wds]
+        tot = max(1, sum(len(g) for g in grps))
+        span = max(1.55 * len(grps), en - st)
+        cs = st
+        for g in grps:
+            d = max(1.55, min(7.95, span * (len(g) / tot)))
+            flat.append([cs, cs + d, "\n".join(_wrap(g))])
+            cs = cs + d
+    for i in range(1, len(flat)):
+        if flat[i][0] < flat[i-1][1]:
+            sh = flat[i-1][1] - flat[i][0]
+            flat[i][0] += sh
+            flat[i][1] = max(flat[i][0] + 1.55, flat[i][1] + sh)
+    blocks_out = [f"{i}\n{fmt(s0)} --> {fmt(e0)}\n{bd}" for i, (s0, e0, bd) in enumerate(flat, 1)]
+    final_s = "\n\n".join(blocks_out) + ("\n" if blocks_out else "")
+    assert all(len(l) <= 60 for l in final_s.splitlines() if "-->" not in l)
+    return final_s
+
+content = _strict_45_srt(content, cap=45, mw=12)
 with open(temporary, "w", encoding="utf-8", newline="\n") as f:
     f.write(content)
 if not temporary.is_file() or temporary.stat().st_size == 0:
