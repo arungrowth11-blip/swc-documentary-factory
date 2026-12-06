@@ -345,7 +345,7 @@ jobs:
             "language": "python",
             "kernel_type": "script",
             "is_private": "true",
-            "enable_gpu": "true",
+            "enable_gpu": "false",
             "enable_internet": "true",
             "dataset_sources": ["$dataset_id"],
             "competition_sources": [],
@@ -368,7 +368,7 @@ jobs:
           output="$RUNNER_TEMP/swc-kaggle-output"
           mkdir -p "$output"
           complete=false
-          for attempt in $(seq 1 180); do
+          for attempt in $(seq 1 12); do
             status="$(kaggle kernels status "$SWC_KAGGLE_KERNEL_ID" 2>&1 || true)"
             printf '%s\n' "$status" >> factory/logs/workflow_run.log
             status_lower="$(printf '%s' "$status" | tr '[:upper:]' '[:lower:]')"
@@ -382,7 +382,7 @@ jobs:
               printf '%s\n' "$status"
               exit 1
             fi
-            echo "Kaggle worker is still running (poll $attempt/180)."
+            echo "Kaggle worker is still running (poll $attempt/12)."
             sleep 60
           done
           if [[ "$complete" != true ]]; then
