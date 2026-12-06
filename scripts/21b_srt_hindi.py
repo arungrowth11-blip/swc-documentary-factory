@@ -446,6 +446,42 @@ for en_block, hi_block in zip(blocks, hindi_blocks):
     t = seg_end
 
 content = "\n".join(srt)
+def _wrap_long_srt_lines(srt_text, limit=50):
+    blocks_raw = srt_text.strip().split("\n\n")
+    rebuilt, idx = [], 1
+    for blk in blocks_raw:
+        parts = blk.splitlines()
+        if len(parts) < 3:
+            continue
+        ts = parts[1].strip()
+        txt_lines = []
+        for ln in parts[2:]:
+            words = ln.split()
+            cur = []
+            for w in words:
+                if len(w) > limit:
+                    if cur:
+                        txt_lines.append(" ".join(cur))
+                        cur = []
+                    for k in range(0, len(w), limit):
+                        txt_lines.append(w[k:k+limit])
+                    continue
+                cand = (" ".join(cur + [w])).strip()
+                if cur and len(cand) > limit:
+                    txt_lines.append(" ".join(cur))
+                    cur = [w]
+                else:
+                    cur.append(w)
+            if cur:
+                txt_lines.append(" ".join(cur))
+        if not txt_lines:
+            txt_lines = [""]
+        for k in range(0, len(txt_lines), 2):
+            pair = "\n".join(txt_lines[k:k+2])
+            rebuilt.append(f"{idx}\n{ts}\n{pair}")
+            idx += 1
+    return "\n\n".join(rebuilt) + ("\n" if rebuilt else "")
+content = _wrap_long_srt_lines(content, limit=50)
 
 output = out_dir / "subtitles_hi.srt"
 temporary = output.with_name(output.name + ".tmp")
