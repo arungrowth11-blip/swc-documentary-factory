@@ -579,6 +579,35 @@ def _finalize_hindi_srt(srt_text, total_dur, limit=48):
     return "\n\n".join(out_blocks) + ("\n" if out_blocks else "")
 
 content = _finalize_hindi_srt(content, duration, limit=48)
+def _enforce_srt_line_limit(srt_text, max_len=48):
+    out_blocks = []
+    for blk in srt_text.strip().split("\n\n"):
+        pts = blk.splitlines()
+        if len(pts) < 3:
+            continue
+        idx_line, ts_line = pts[0].strip(), pts[1].strip()
+        raw_joined = " ".join(" ".join(pts[2:]).split())
+        if not raw_joined:
+            continue
+        wrapped, cur = [], ""
+        for tok in raw_joined.split(" "):
+            pieces = [tok[i:i+max_len] for i in range(0, len(tok), max_len)] if len(tok) > max_len else [tok]
+            for pc in pieces:
+                cand = pc if not cur else f"{cur} {pc}"
+                if len(cand) <= max_len:
+                    cur = cand
+                else:
+                    if cur:
+                        wrapped.append(cur)
+                    cur = pc
+        if cur:
+            wrapped.append(cur)
+        out_blocks.append(idx_line + "\n" + ts_line + "\n" + "\n".join(wrapped))
+    res = "\n\n".join(out_blocks) + ("\n" if out_blocks else "")
+    assert all(len(ln) <= 60 for ln in res.splitlines() if "-->" not in ln), "Line still > 60 chars"
+    return res
+
+content = _enforce_srt_line_limit(content, max_len=48)
 output = out_dir / "subtitles_hi.srt"
 temporary = output.with_name(output.name + ".tmp")
 with open(temporary, "w", encoding="utf-8", newline="\n") as f:
