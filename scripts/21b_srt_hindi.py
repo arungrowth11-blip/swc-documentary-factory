@@ -312,7 +312,7 @@ def _split_hindi_block(hi_text, max_words=12):
 
 
 def _fit_hindi_cues(hi_text, seg_start, seg_end, max_chars=52, min_dur=1.5, max_dur=8.0):
-    chunks = _split_hindi_block(hi_text, max_words=10)
+    chunks = _split_hindi_block(hi_text, max_words=9)
     refined = []
     for ch in chunks:
         cur = []
@@ -327,15 +327,29 @@ def _fit_hindi_cues(hi_text, seg_start, seg_end, max_chars=52, min_dur=1.5, max_
             refined.append(" ".join(cur))
     if not refined:
         refined = [hi_text.strip()]
-    total_w = sum(max(1, len(c.split())) for c in refined)
     span = max(0.5, seg_end - seg_start)
-    raw_durs = [max(min_dur, min(max_dur, span * (max(1, len(c.split())) / total_w))) for c in refined]
-    total_raw = sum(raw_durs)
-    if total_raw > span and total_raw > 0:
-        scale = span / total_raw
-        raw_durs = [max(0.5, d * scale) for d in raw_durs]
+    max_cues = max(1, int(span // min_dur))
+    while len(refined) > max_cues:
+        merged = False
+        for i in range(len(refined) - 1):
+            comb = f"{refined[i]} {refined[i+1]}".strip()
+            if len(comb) <= max_chars + 6:
+                refined[i:i+2] = [comb]
+                merged = True
+                break
+        if not merged:
+            idx_min = min(range(len(refined) - 1), key=lambda k: len(refined[k]) + len(refined[k+1]))
+            refined[idx_min:idx_min+2] = [f"{refined[idx_min]} {refined[idx_min+1]}".strip()]
+    total_w = sum(max(1, len(c.split())) for c in refined)
+    durs = []
+    for c in refined:
+        est = span * (max(1, len(c.split())) / total_w)
+        durs.append(max(min_dur, min(max_dur, est)))
+    tot = sum(durs)
+    if tot > span and tot > 0:
+        durs = [max(min_dur if span >= min_dur * len(durs) else 0.5, d * (span / tot)) for d in durs]
     cues, cur_t = [], seg_start
-    for idx, (txt, d) in enumerate(zip(refined, raw_durs)):
+    for idx, (txt, d) in enumerate(zip(refined, durs)):
         end_t = seg_end if idx == len(refined) - 1 else min(seg_end, cur_t + d)
         if end_t <= cur_t:
             end_t = min(seg_end, cur_t + 0.5)
