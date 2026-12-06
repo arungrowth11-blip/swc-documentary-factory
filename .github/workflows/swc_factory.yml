@@ -352,9 +352,8 @@ jobs:
             "kernel_sources": []
           }
           EOF
-          kaggle kernels push --path "$kernel_dir" \
+          kaggle kernels push --path "$kernel_dir" 2>&1 | tee -a factory/logs/workflow_run.log
           sleep 15
-            2>&1 | tee -a factory/logs/workflow_run.log
           {
             echo "SWC_KAGGLE_DATASET_ID=$dataset_id"
             echo "SWC_KAGGLE_KERNEL_ID=$kernel_id"
