@@ -629,7 +629,7 @@ class Factory:
         if not self.folder:
             return False, ["No package folder has been selected"]
         outputs = [self.folder / "subtitles_en.srt"]
-        if self.cfg.get("subtitles", {}).get("burn_hindi", True):
+        if self.cfg.get("subtitles", {}).get("burn_hindi", False):
             outputs.append(self.folder / "subtitles_hi.srt")
         errors = []
         for path in outputs:
@@ -953,7 +953,7 @@ class Factory:
         expected_captions = set()
         if self.cfg.get("features", {}).get("generate_subtitles", True):
             expected_captions.add("en")
-            if self.cfg.get("subtitles", {}).get("burn_hindi", True):
+            if self.cfg.get("subtitles", {}).get("burn_hindi", False):
                 expected_captions.add("hi")
         attached_captions = record.get("captions_set", [])
         if not isinstance(attached_captions, list) or any(
@@ -1581,7 +1581,7 @@ class Factory:
         self._run_script("20b_srt_english.py", 900)
         english = self.folder / "subtitles_en.srt"
         hindi = self.folder / "subtitles_hi.srt"
-        if self.cfg.get("subtitles", {}).get("burn_hindi", True):
+        if self.cfg.get("subtitles", {}).get("burn_hindi", False):
             self._run_script("21b_srt_hindi.py", 1800)
             return [english, hindi]
         return [english]
@@ -1820,11 +1820,11 @@ class Factory:
             2: (["01e_convert_ai_to_graphics.py", "08b_generate_graphics_universal.py"], lambda: [self.folder / "documentary_package.json"], lambda: [self.folder / "graphics_output"], self.stage_2, self.validate_graphics),
             3: (["02b_generate_english_voice.py"], lambda: [self.folder / "documentary_package.json"], lambda: [self.folder / "voice_en.mp3"], self.stage_3, self.validate_voice),
             4: (["05b_multi_source_downloader.py", "05e_fix_missing_universal.py", "06_build_mapping.py", "map_force.py"], lambda: [self.folder / "documentary_package.json"], lambda: [self.folder / "clips_mapping.json"], self.stage_4, self.validate_clips),
-            5: (["20b_srt_english.py", "21b_srt_hindi.py"], lambda: [self.folder / "voice_en.mp3", self.folder / "documentary_package.json"], lambda: [self.folder / "subtitles_en.srt", self.folder / "subtitles_hi.srt"], self.stage_5, self.validate_subtitles),
+            5: (["20b_srt_english.py"], lambda: [self.folder / "voice_en.mp3", self.folder / "documentary_package.json"], lambda: [self.folder / "subtitles_en.srt"], self.stage_5, self.validate_subtitles),
             6: (["07c_assemble_universal.py", "10b_v6_final.py"], lambda: [
                 self.folder / "documentary_package.json", self.folder / "clips_mapping.json",
                 self.folder / "graphics_output", self.folder / "voice_en.mp3",
-                self.folder / "subtitles_en.srt", self.folder / "subtitles_hi.srt",
+                self.folder / "subtitles_en.srt",
             ], lambda: [
                 self.folder / "SWC_FINAL_video.mp4", self.folder / "sound_design_cues.json",
                 self.folder / "selected_music_set.json",
@@ -1935,7 +1935,7 @@ class Factory:
                         reason,
                         "Run Stage 8 and resolve Director findings before enabling upload.",
                     )
-            if number == 5 and not self.cfg.get("subtitles", {}).get("burn_hindi", True):
+            if number == 5 and not self.cfg.get("subtitles", {}).get("burn_hindi", False):
                 outputs = lambda: [self.folder / "subtitles_en.srt"]
             else:
                 outputs = output_fn
