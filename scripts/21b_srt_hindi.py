@@ -196,7 +196,7 @@ Return ONLY a JSON array with EXACTLY {len(batch)} Hindi translations:
 
 NO explanations. NO markdown. ONLY the JSON array."""
 
-    models = ["gemini-3.8-flash", "gemini-3.5-flash", "gemini-flash-latest"]
+    models = ["gemini-flash-lite-latest", "gemini-3.5-flash", "gemini-3.8-flash", "gemini-2.5-flash-lite"]
 
     def tracked_request(model, prompt_text):
         usage = log_api_call_from_env("gemini", "models.generate_content")
@@ -252,6 +252,28 @@ NO explanations. NO markdown. ONLY the JSON array."""
                     print(f"      ⚠️  {err[:100]}")
                     time.sleep(3)
 
+    for _prov, _env_k, _base_u, _mdl in [("Groq", "GROQ_API_KEY", "https://api.groq.com/openai/v1/chat/completions", "llama-3.3-70b-versatile"), ("OpenRouter", "OPENROUTER_API_KEY", "https://openrouter.ai/api/v1/chat/completions", "google/gemini-2.0-flash-001")]:
+        _ak = os.environ.get(_env_k, "").strip()
+        if not _ak:
+            continue
+        try:
+            import urllib.request as _ur
+            print(f"   Batch {batch_num}/{total_batches}, {_prov} fallback ({_mdl})...")
+            _req = _ur.Request(_base_u, data=json.dumps({"model": _mdl, "messages": [{"role": "user", "content": prompt}], "temperature": 0.3}).encode("utf-8"), headers={"Authorization": f"Bearer {_ak}", "Content-Type": "application/json"})
+            with _ur.urlopen(_req, timeout=90) as _resp:
+                _body = json.loads(_resp.read().decode("utf-8"))
+            _txt = _body["choices"][0]["message"]["content"].strip()
+            if _txt.startswith("```"):
+                _txt = _txt.split("```", 2)[1]
+                if _txt.startswith("json"):
+                    _txt = _txt[4:]
+                _txt = _txt.rsplit("```", 1)[0].strip()
+            _parsed = json.loads(_txt)
+            if isinstance(_parsed, list) and len(_parsed) == len(batch):
+                print(f"      ✅ Got {len(_parsed)} natural translations via {_prov}")
+                return [_compact_hindi_text(x) for x in _parsed]
+        except Exception as _fe:
+            print(f"      ⚠️  {_prov} fallback error: {str(_fe)[:90]}")
     return None
 
 # 3 batches
