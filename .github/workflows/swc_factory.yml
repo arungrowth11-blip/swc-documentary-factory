@@ -333,7 +333,9 @@ jobs:
             "licenses": [{"name": "other"}]
           }
           EOF
-          kaggle datasets create --path "$dataset_dir" --dir-mode zip \
+          kaggle datasets create --path "$dataset_dir" --dir-mode zip
+          sleep 45
+          kaggle datasets status "$dataset_id" 2>&1 | tee -a factory/logs/workflow_run.log || true \
             2>&1 | tee -a factory/logs/workflow_run.log
 
           cp kaggle_notebooks/swc_render_worker.py "$kernel_dir/swc_render_worker.py"
