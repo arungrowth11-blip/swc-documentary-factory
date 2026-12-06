@@ -483,6 +483,102 @@ def _wrap_long_srt_lines(srt_text, limit=50):
     return "\n\n".join(rebuilt) + ("\n" if rebuilt else "")
 content = _wrap_long_srt_lines(content, limit=50)
 
+def _finalize_hindi_srt(srt_text, total_dur, limit=48):
+    import re as _r
+    def _pt(ts):
+        h, m, s_ms = ts.split(":")
+        s, ms = s_ms.split(",")
+        return int(h)*3600 + int(m)*60 + int(s) + int(ms)/1000.0
+    def _wrap_lines(txt):
+        words = " ".join(txt.split()).split()
+        out, cur = [], []
+        for w in words:
+            if len(w) > limit:
+                if cur:
+                    out.append(" ".join(cur)); cur = []
+                for k in range(0, len(w), limit):
+                    out.append(w[k:k+limit])
+                continue
+            cand = " ".join(cur + [w])
+            if cur and len(cand) > limit:
+                out.append(" ".join(cur)); cur = [w]
+            else:
+                cur.append(w)
+        if cur:
+            out.append(" ".join(cur))
+        return out or [""]
+    items = []
+    for blk in srt_text.strip().split("\n\n"):
+        pts = blk.splitlines()
+        if len(pts) < 3 or "-->" not in pts[1]:
+            continue
+        a, b = [x.strip() for x in pts[1].split("-->")]
+        st, en = _pt(a), _pt(b)
+        raw_txt = " ".join(pts[2:]).strip()
+        if raw_txt:
+            items.append([st, max(st + 0.1, en), raw_txt])
+    merged = []
+    for st, en, txt in items:
+        if merged and (merged[-1][1] - merged[-1][0]) < 1.55:
+            pst, pen, ptxt = merged[-1]
+            comb = f"{ptxt} {txt}".strip()
+            if (en - pst) <= 7.95 and len(_wrap_lines(comb)) <= 2:
+                merged[-1] = [pst, en, comb]
+                continue
+        if merged and (en - st) < 1.55:
+            pst, pen, ptxt = merged[-1]
+            comb = f"{ptxt} {txt}".strip()
+            if (en - pst) <= 7.95 and len(_wrap_lines(comb)) <= 2:
+                merged[-1] = [pst, en, comb]
+                continue
+        merged.append([st, en, txt])
+    split_items = []
+    for st, en, txt in merged:
+        lines = _wrap_lines(txt)
+        pairs = ["\n".join(lines[k:k+2]) for k in range(0, len(lines), 2)]
+        span = max(0.2, en - st)
+        while len(pairs) > 1 and (span / len(pairs)) < 1.55:
+            pairs[-2] = pairs[-2].replace("\n", " ") + " " + pairs[-1].replace("\n", " ")
+            pairs.pop()
+        step = span / max(1, len(pairs))
+        for j, pr in enumerate(pairs):
+            s0 = st + j * step
+            e0 = en if j == len(pairs) - 1 else st + (j + 1) * step
+            w_clean = _wrap_lines(pr)
+            split_items.append([s0, e0, "\n".join(w_clean[:2])])
+    if split_items:
+        cur_t = max(0.0, split_items[0][0])
+        for i in range(len(split_items)):
+            s0, e0, tx = split_items[i]
+            s0 = max(cur_t, s0)
+            dur = e0 - s0
+            if dur < 1.55:
+                dur = 1.55
+            elif dur > 7.95:
+                dur = 7.95
+            e0 = s0 + dur
+            if total_dur > 0 and e0 > total_dur:
+                e0 = total_dur
+                s0 = max(0.0, e0 - 1.55)
+            split_items[i] = [s0, e0, tx]
+            cur_t = e0
+        while len(split_items) > 1 and (split_items[-1][1] - split_items[-1][0]) < 1.55:
+            prev_s, _, prev_tx = split_items[-2]
+            last_s, last_e, last_tx = split_items[-1]
+            comb_lines = _wrap_lines(prev_tx + " " + last_tx)[:2]
+            if (last_e - prev_s) <= 7.95:
+                split_items[-2] = [prev_s, last_e, "\n".join(comb_lines)]
+                split_items.pop()
+            else:
+                split_items[-2][1] = max(prev_s + 1.55, last_e - 1.55)
+                split_items[-1][0] = split_items[-2][1]
+                break
+    out_blocks = []
+    for idx, (s0, e0, tx) in enumerate(split_items, 1):
+        out_blocks.append(f"{idx}\n{fmt(s0)} --> {fmt(e0)}\n{tx}")
+    return "\n\n".join(out_blocks) + ("\n" if out_blocks else "")
+
+content = _finalize_hindi_srt(content, duration, limit=48)
 output = out_dir / "subtitles_hi.srt"
 temporary = output.with_name(output.name + ".tmp")
 with open(temporary, "w", encoding="utf-8", newline="\n") as f:
