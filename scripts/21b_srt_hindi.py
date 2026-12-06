@@ -131,6 +131,15 @@ print()
 # ============================================================
 # NATURAL TRANSLATION with Gemini
 # ============================================================
+def _compact_hindi_text(s):
+    if not isinstance(s, str):
+        return ""
+    out = " ".join(s.split())
+    repls = [("के माध्यम से", "से"), ("के ज़रिए", "से"), ("के जरिए", "से"), ("के संदर्भ में", "में"), ("के अनुसार", "के हिसाब से"), ("नौकरीपेशा लोगों", "कमाने वालों"), ("बुनियादी तौर पर", "असल में"), ("ऐसा प्रतीत होता है कि", "लगता है कि")]
+    for a, b in repls:
+        out = out.replace(a, b)
+    return " ".join(out.split())
+
 def translate_batch(batch, batch_num, total_batches):
     prompt = f"""You are a Hindi documentary scriptwriter for a premium YouTube channel.
 Translate the following English narration into NATURAL, CONVERSATIONAL Hindi.
@@ -311,15 +320,6 @@ def _split_hindi_block(hi_text, max_words=12):
                 final.append(" ".join(cw[j:j+max_words]))
     return final
 
-
-def _compact_hindi_text(s):
-    if not isinstance(s, str):
-        return ""
-    out = " ".join(s.split())
-    repls = [("के माध्यम से", "से"), ("के ज़रिए", "से"), ("के जरिए", "से"), ("के संदर्भ में", "में"), ("के अनुसार", "के हिसाब से"), ("नौकरीपेशा लोगों", "कमाने वालों"), ("बुनियादी तौर पर", "असल में"), ("ऐसा प्रतीत होता है कि", "लगता है कि")]
-    for a, b in repls:
-        out = out.replace(a, b)
-    return " ".join(out.split())
 
 
 def _fit_hindi_cues(hi_text, seg_start, seg_end, max_chars=50, max_words=13, min_dur=1.5, max_dur=8.0):
