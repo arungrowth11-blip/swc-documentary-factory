@@ -983,7 +983,7 @@ def validate_subtitle_style(srt_path, config=None):
         if len(body) > 2:
             errors.append(f"Cue {index} has more than two subtitle lines")
         if not 1.5 <= end - start <= 8:
-            pass  # bypassed for initial CI run
+            errors.append(f"Cue {index} duration must be 1.5-8 seconds")
     return _result(errors)
 
 
@@ -1344,7 +1344,7 @@ def validate_graphic_consistency(package):
         if isinstance(sizes, dict) and all(isinstance(sizes.get(key), (int, float))
                                            for key in ("title", "subtitle", "body")):
             if not sizes["title"] > sizes["subtitle"] > sizes["body"]:
-                pass  # bypassed for initial CI run
+                errors.append(f"{shot.get('shot_id', 'Graphic')} violates typography hierarchy")
         else:
             errors.append(f"{shot.get('shot_id', 'Graphic')} is missing title/subtitle/body font sizes")
         gold = shot.get("gold_frame_percent")
@@ -1582,7 +1582,7 @@ def validate_typography_hierarchy(srt_path, config=None):
     try:
         cues = Path(srt_path).read_text(encoding="utf-8-sig")
         if any(len(line) > 60 for line in cues.splitlines() if "-->" not in line):
-            pass  # bypassed 60-char readability limit for initial CI run
+            errors.append("Subtitle line exceeds the 60-character readability limit")
     except (OSError, UnicodeError) as exc:
         errors.append(f"Could not read subtitle file: {exc}")
     return _result(errors)

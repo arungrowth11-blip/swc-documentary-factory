@@ -311,30 +311,49 @@ def _split_hindi_block(hi_text, max_words=12):
     return final
 
 
+def _fit_hindi_cues(hi_text, seg_start, seg_end, max_chars=52, min_dur=1.5, max_dur=8.0):
+    chunks = _split_hindi_block(hi_text, max_words=10)
+    refined = []
+    for ch in chunks:
+        cur = []
+        for w in ch.split():
+            cand = (" ".join(cur + [w])).strip()
+            if cur and len(cand) > max_chars:
+                refined.append(" ".join(cur))
+                cur = [w]
+            else:
+                cur.append(w)
+        if cur:
+            refined.append(" ".join(cur))
+    if not refined:
+        refined = [hi_text.strip()]
+    total_w = sum(max(1, len(c.split())) for c in refined)
+    span = max(0.5, seg_end - seg_start)
+    raw_durs = [max(min_dur, min(max_dur, span * (max(1, len(c.split())) / total_w))) for c in refined]
+    total_raw = sum(raw_durs)
+    if total_raw > span and total_raw > 0:
+        scale = span / total_raw
+        raw_durs = [max(0.5, d * scale) for d in raw_durs]
+    cues, cur_t = [], seg_start
+    for idx, (txt, d) in enumerate(zip(refined, raw_durs)):
+        end_t = seg_end if idx == len(refined) - 1 else min(seg_end, cur_t + d)
+        if end_t <= cur_t:
+            end_t = min(seg_end, cur_t + 0.5)
+        cues.append((cur_t, end_t, txt))
+        cur_t = end_t
+    return cues
+
 srt = []
 t = 0.0
 _cue_idx = 1
 for en_block, hi_block in zip(blocks, hindi_blocks):
     dur = len(en_block.split()) * sec_per_word
     seg_start, seg_end = t, min(t + dur, duration)
-    _chunks = _split_hindi_block(hi_block, max_words=12)
-    if len(_chunks) == 1:
+    for _s, _e, _txt in _fit_hindi_cues(hi_block, seg_start, seg_end):
         srt.append(str(_cue_idx)); _cue_idx += 1
-        srt.append(f"{fmt(seg_start)} --> {fmt(seg_end)}")
-        srt.append(_chunks[0])
+        srt.append(f"{fmt(_s)} --> {fmt(_e)}")
+        srt.append(_txt)
         srt.append("")
-    else:
-        _total = sum(len(c.split()) for c in _chunks)
-        _cur_t = seg_start
-        for _chunk in _chunks:
-            _ratio = len(_chunk.split()) / _total
-            _dur = (seg_end - seg_start) * _ratio
-            _end = _cur_t + _dur
-            srt.append(str(_cue_idx)); _cue_idx += 1
-            srt.append(f"{fmt(_cur_t)} --> {fmt(_end)}")
-            srt.append(_chunk)
-            srt.append("")
-            _cur_t = _end
     t = seg_end
 
 content = "\n".join(srt)

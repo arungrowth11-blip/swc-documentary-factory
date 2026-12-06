@@ -4780,6 +4780,10 @@ def _render_one_graphic(shot, index):
             image = generator(shot)
         return image, animation_type, animation_data
 
+    if index == 1 and not shot.get("camera_movement"):
+        shot["camera_movement"] = "zoom_in"
+    if index == 1 and not shot.get("motion"):
+        shot["motion"] = "zoom_in"
     try:
         image, animation_type, animation_data = prepare_visual()
         mp4_path, gold_frame_percent = _render_graphic_mp4(
