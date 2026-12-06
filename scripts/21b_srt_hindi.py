@@ -140,7 +140,8 @@ CRITICAL STYLE RULES:
 ═══════════════════════════════════════════
 
 1. **NATURAL HINDI** — जैसे कोई इंसान बोलता है, machine translation जैसी नहीं
-2. **छोटे वाक्य** — अगर English line लंबी है, तो Hindi में तोड़ो
+2. **छोटा और संक्षिप्त (SHORT & CONCISE)** — हिंदी अनुवाद को अंग्रेज़ी से लंबा न खींचें; छोटे, सीधे और बोलचाल के वाक्य रखें
+2b. **अनावश्यक शब्द हटाएं** — भारी या अतिरिक्त शब्द न जोड़ें; मूल अर्थ कम शब्दों में कहें
 3. **English words की जगह Hindi शब्द** जहाँ naturally fit हो:
    - "tax" → "टैक्स" (acceptable, common word)
    - "wealthy" → "अमीर" (not "धनवान")
@@ -222,7 +223,7 @@ NO explanations. NO markdown. ONLY the JSON array."""
 
                 if isinstance(parsed, list) and len(parsed) == len(batch):
                     print(f"      ✅ Got {len(parsed)} natural translations")
-                    return parsed
+                    return [_compact_hindi_text(x) for x in parsed]
                 else:
                     print(f"      ⚠️  Count mismatch")
 
@@ -309,6 +310,16 @@ def _split_hindi_block(hi_text, max_words=12):
             for j in range(0, len(cw), max_words):
                 final.append(" ".join(cw[j:j+max_words]))
     return final
+
+
+def _compact_hindi_text(s):
+    if not isinstance(s, str):
+        return ""
+    out = " ".join(s.split())
+    repls = [("के माध्यम से", "से"), ("के ज़रिए", "से"), ("के जरिए", "से"), ("के संदर्भ में", "में"), ("के अनुसार", "के हिसाब से"), ("नौकरीपेशा लोगों", "कमाने वालों"), ("बुनियादी तौर पर", "असल में"), ("ऐसा प्रतीत होता है कि", "लगता है कि")]
+    for a, b in repls:
+        out = out.replace(a, b)
+    return " ".join(out.split())
 
 
 def _fit_hindi_cues(hi_text, seg_start, seg_end, max_chars=50, max_words=13, min_dur=1.5, max_dur=8.0):
