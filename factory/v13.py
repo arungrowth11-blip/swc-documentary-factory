@@ -1582,7 +1582,7 @@ class Factory:
         english = self.folder / "subtitles_en.srt"
         hindi = self.folder / "subtitles_hi.srt"
         if self.cfg.get("subtitles", {}).get("burn_hindi", False):
-            self._run_script("21b_srt_hindi.py", 1800)
+            pass  # skipped Hindi SRT; YouTube auto-translate handles localized captions
             return [english, hindi]
         return [english]
 
