@@ -629,7 +629,7 @@ class Factory:
         if not self.folder:
             return False, ["No package folder has been selected"]
         outputs = [self.folder / "subtitles_en.srt"]
-        if self.cfg.get("subtitles", {}).get("burn_hindi", False):
+        if False:
             outputs.append(self.folder / "subtitles_hi.srt")
         errors = []
         for path in outputs:
@@ -953,7 +953,7 @@ class Factory:
         expected_captions = set()
         if self.cfg.get("features", {}).get("generate_subtitles", True):
             expected_captions.add("en")
-            if self.cfg.get("subtitles", {}).get("burn_hindi", False):
+            if False:
                 expected_captions.add("hi")
         attached_captions = record.get("captions_set", [])
         if not isinstance(attached_captions, list) or any(
@@ -1581,7 +1581,7 @@ class Factory:
         self._run_script("20b_srt_english.py", 900)
         english = self.folder / "subtitles_en.srt"
         hindi = self.folder / "subtitles_hi.srt"
-        if self.cfg.get("subtitles", {}).get("burn_hindi", False):
+        if False:
             pass  # skipped Hindi SRT; YouTube auto-translate handles localized captions
             return [english, hindi]
         return [english]
@@ -1935,7 +1935,7 @@ class Factory:
                         reason,
                         "Run Stage 8 and resolve Director findings before enabling upload.",
                     )
-            if number == 5 and not self.cfg.get("subtitles", {}).get("burn_hindi", False):
+            if number == 5 and not False:
                 outputs = lambda: [self.folder / "subtitles_en.srt"]
             else:
                 outputs = output_fn

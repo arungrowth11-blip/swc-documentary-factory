@@ -91,6 +91,29 @@ for i, block in enumerate(blocks, 1):
 
 content = "\n".join(srt)
 
+def _wrap_en_54(s, cap=54):
+    out = []
+    for blk in s.strip().split("\n\n"):
+        ls = blk.splitlines()
+        if len(ls) < 3: continue
+        txt = " ".join(" ".join(ls[2:]).split())
+        wds, lines, cur = txt.split(), [], ""
+        for w in wds:
+            cand = w if not cur else f"{cur} {w}"
+            if len(cand) <= cap:
+                cur = cand
+            else:
+                if cur: lines.append(cur)
+                cur = w
+        if cur: lines.append(cur)
+        out.append(ls[0] + "\n" + ls[1] + "\n" + "\n".join(lines))
+    return "\n\n".join(out) + ("\n" if out else "")
+
+for _v in ("content", "srt_content", "srt_text", "output_text"):
+    if _v in locals() and isinstance(locals()[_v], str) and "-->" in locals()[_v]:
+        locals()[_v] = _wrap_en_54(locals()[_v], 54)
+if "content" in locals() and isinstance(content, str) and "-->" in content:
+    content = _wrap_en_54(content, 54)
 output = out_dir / "subtitles_en.srt"
 temporary = output.with_name(output.name + ".tmp")
 with open(temporary, "w", encoding="utf-8", newline="\n") as f:
