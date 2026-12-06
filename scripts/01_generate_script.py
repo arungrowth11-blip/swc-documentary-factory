@@ -4711,9 +4711,10 @@ DO NOT use: "Imagine", "Think about", "Welcome", "In this video", "For centuries
             script_result["full_text"], minimum=3,
             max_gap_words=int(os.environ.get("SWC_OPEN_LOOP_MAX_WORDS", "250")),
         )
-        if isinstance(script_result.get("full_text"), str) and _re.search(r"\d", script_result["full_text"]):
+        import re as _re_mod
+        if isinstance(script_result.get("full_text"), str) and _re_mod.search(r"\d", script_result["full_text"]):
             _dw = {'0': 'zero', '1': 'one', '2': 'two', '3': 'three', '4': 'four', '5': 'five', '6': 'six', '7': 'seven', '8': 'eight', '9': 'nine'}
-            script_result["full_text"] = _re.sub(r"\d", lambda m: _dw.get(m.group(0), m.group(0)), script_result["full_text"])
+            script_result["full_text"] = _re_mod.sub(r"\d", lambda m: _dw.get(m.group(0), m.group(0)), script_result["full_text"])
         numbers_valid, numbers_errors = validate_spelled_numbers(script_result["full_text"])
         truth_valid, truth_errors = validate_truth_rule(script_result["full_text"])
         financial_valid, financial_errors = validate_financial_terms(script_result["full_text"])
