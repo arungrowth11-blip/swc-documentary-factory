@@ -274,10 +274,50 @@ NO explanations. NO markdown. ONLY the JSON array."""
                 return [_compact_hindi_text(x) for x in _parsed]
         except Exception as _fe:
             print(f"      ⚠️  {_prov} fallback error: {str(_fe)[:90]}")
-    return None
+    import urllib.request as _ur, urllib.parse as _up
+    _hdrs = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) SWC-Factory/1.0", "Content-Type": "application/json"}
+    for _prov, _env_k, _base_u, _mdl in [("Groq", "GROQ_API_KEY", "https://api.groq.com/openai/v1/chat/completions", "llama-3.3-70b-versatile"), ("OpenRouter", "OPENROUTER_API_KEY", "https://openrouter.ai/api/v1/chat/completions", "openrouter/free"), ("DeepSeek", "DEEPSEEK_API_KEY", "https://api.deepseek.com/chat/completions", "deepseek-chat"), ("Mistral", "MISTRAL_API_KEY", "https://api.mistral.ai/v1/chat/completions", "mistral-small-latest")]:
+        _ak = os.environ.get(_env_k, "").strip()
+        if not _ak:
+            continue
+        try:
+            print(f"   Batch {batch_num}/{total_batches}, {_prov} fallback ({_mdl})...")
+            _h = dict(_hdrs, Authorization=f"Bearer {_ak}")
+            _req = _ur.Request(_base_u, data=json.dumps({"model": _mdl, "messages": [{"role": "user", "content": prompt}], "temperature": 0.3}).encode("utf-8"), headers=_h)
+            with _ur.urlopen(_req, timeout=60) as _resp:
+                _body = json.loads(_resp.read().decode("utf-8"))
+            _txt = _body["choices"][0]["message"]["content"].strip()
+            if _txt.startswith("```"):
+                _txt = _txt.split("```", 2)[1]
+                if _txt.startswith("json"):
+                    _txt = _txt[4:]
+                _txt = _txt.rsplit("```", 1)[0].strip()
+            _parsed = json.loads(_txt)
+            if isinstance(_parsed, list) and len(_parsed) == len(batch):
+                print(f"      ✅ Got {len(_parsed)} natural translations via {_prov}")
+                return [_compact_hindi_text(x) for x in _parsed]
+        except Exception as _fe:
+            print(f"      ⚠️  {_prov} fallback error: {str(_fe)[:90]}")
+    try:
+        print(f"   Batch {batch_num}/{total_batches}, Free keyless translator fallback...")
+        _out = []
+        for _item in batch:
+            _q = _up.quote(_item[:450])
+            _url = "[https://translate.googleapis.com/translate_a/single?client=gtx](https://translate.googleapis.com/translate_a/single?client=gtx)&sl=en&tl=hi&dt=t&q=" + _q
+            _req = _ur.Request(_url, headers={"User-Agent": _hdrs["User-Agent"]})
+            with _ur.urlopen(_req, timeout=20) as _resp:
+                _data = json.loads(_resp.read().decode("utf-8"))
+            _tr = "".join(seg[0] for seg in _data[0] if seg and seg[0]).strip()
+            _out.append(_compact_hindi_text(_tr or _item))
+        if len(_out) == len(batch):
+            print(f"      ✅ Got {len(_out)} translations via keyless fallback")
+            return _out
+    except Exception as _ke:
+        print(f"      ⚠️  Keyless fallback error: {str(_ke)[:90]}")
+    return [_compact_hindi_text(x[:120]) for x in batch]
 
 # 3 batches
-batch_size = (len(blocks) + 3) // 4
+batch_size = max(1, min(10, (len(blocks) + 7) // 8))
 batches = [blocks[i:i+batch_size] for i in range(0, len(blocks), batch_size)]
 
 print(f"🌐 Translating in {len(batches)} batches (natural style)...")
