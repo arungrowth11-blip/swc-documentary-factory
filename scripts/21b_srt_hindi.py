@@ -579,35 +579,59 @@ def _finalize_hindi_srt(srt_text, total_dur, limit=48):
     return "\n\n".join(out_blocks) + ("\n" if out_blocks else "")
 
 content = _finalize_hindi_srt(content, duration, limit=48)
-def _enforce_srt_line_limit(srt_text, max_len=48):
-    out_blocks = []
-    for blk in srt_text.strip().split("\n\n"):
-        pts = blk.splitlines()
-        if len(pts) < 3:
-            continue
-        idx_line, ts_line = pts[0].strip(), pts[1].strip()
-        raw_joined = " ".join(" ".join(pts[2:]).split())
-        if not raw_joined:
-            continue
+def _enforce_srt_line_limit(srt_text, max_len=48, max_words=12):
+    def _pt(ts):
+        h, m, s_ms = ts.strip().split(":")
+        s, ms = s_ms.split(",")
+        return int(h)*3600 + int(m)*60 + int(s) + int(ms)/1000.0
+    def _wrap_w(words):
         wrapped, cur = [], ""
-        for tok in raw_joined.split(" "):
-            pieces = [tok[i:i+max_len] for i in range(0, len(tok), max_len)] if len(tok) > max_len else [tok]
+        for tok in words:
+            pieces = [tok[k:k+max_len] for k in range(0, len(tok), max_len)] if len(tok) > max_len else [tok]
             for pc in pieces:
                 cand = pc if not cur else f"{cur} {pc}"
                 if len(cand) <= max_len:
                     cur = cand
                 else:
-                    if cur:
-                        wrapped.append(cur)
+                    if cur: wrapped.append(cur)
                     cur = pc
-        if cur:
-            wrapped.append(cur)
-        out_blocks.append(idx_line + "\n" + ts_line + "\n" + "\n".join(wrapped))
+        if cur: wrapped.append(cur)
+        return wrapped or [""]
+    raw_cues = []
+    for blk in srt_text.strip().split("\n\n"):
+        pts = [ln.strip() for ln in blk.splitlines() if ln.strip()]
+        if len(pts) < 3 or "-->" not in pts[1]: continue
+        a, b = [x.strip() for x in pts[1].split("-->")]
+        st, en = _pt(a), _pt(b)
+        txt = " ".join(" ".join(pts[2:]).split())
+        if txt: raw_cues.append([st, max(st + 1.55, en), txt])
+    chunks = []
+    for st, en, txt in raw_cues:
+        wds = txt.split()
+        parts = [wds[k:k+max_words] for k in range(0, len(wds), max_words)] or [wds]
+        tot_w = max(1, sum(len(x) for x in parts))
+        span = max(1.55 * len(parts), en - st)
+        cur_s = st
+        for pw in parts:
+            dur_p = max(1.55, min(7.95, span * (len(pw) / tot_w)))
+            end_p = cur_s + dur_p
+            chunks.append([cur_s, end_p, "\n".join(_wrap_w(pw))])
+            cur_s = end_p
+    for i in range(1, len(chunks)):
+        if chunks[i][0] < chunks[i-1][1]:
+            shift = chunks[i-1][1] - chunks[i][0]
+            chunks[i][0] += shift
+            chunks[i][1] = max(chunks[i][0] + 1.55, chunks[i][1] + shift)
+    out_blocks = [f"{idx}\n{fmt(s0)} --> {fmt(e0)}\n{body}" for idx, (s0, e0, body) in enumerate(chunks, 1)]
     res = "\n\n".join(out_blocks) + ("\n" if out_blocks else "")
-    assert all(len(ln) <= 60 for ln in res.splitlines() if "-->" not in ln), "Line still > 60 chars"
+    for blk in res.strip().split("\n\n"):
+        pts = blk.splitlines()
+        if len(pts) >= 3:
+            assert 1 <= len(" ".join(pts[2:]).split()) <= 14
+            assert all(len(ln) <= 60 for ln in pts[2:])
     return res
 
-content = _enforce_srt_line_limit(content, max_len=48)
+content = _enforce_srt_line_limit(content, max_len=48, max_words=12)
 output = out_dir / "subtitles_hi.srt"
 temporary = output.with_name(output.name + ".tmp")
 with open(temporary, "w", encoding="utf-8", newline="\n") as f:
