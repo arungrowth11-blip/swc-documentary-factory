@@ -4284,6 +4284,10 @@ PREVIOUS CHUNK CONTEXT (continuity reference only; do not repeat these shots):
         )
         last_error = None
         for attempt in range(1, PACKAGE_CHUNK_RETRIES + 1):
+            if attempt > 1:
+                wait_s = 8 * (attempt - 1)
+                print(f"   ⏳ Waiting {wait_s}s before {pass_name} retry {attempt}/{PACKAGE_CHUNK_RETRIES}...")
+                time.sleep(wait_s)
             response = None
             try:
                 response = provider(
