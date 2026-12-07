@@ -344,7 +344,7 @@ if __name__ == "__main__":
 # This block overrides any earlier definitions.
 # ============================================================
 GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-flash-lite-latest"]
-GROQ_MODELS = []  # Groq 400 JSON with new prompt - disabled
+GROQ_MODELS = ["llama-3.3-70b-versatile", "openai/gpt-oss-20b"]
 NVIDIA_MODELS = []
 MISTRAL_MODELS = []
 OPENROUTER_MODELS = []
