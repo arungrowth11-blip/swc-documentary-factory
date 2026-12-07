@@ -96,14 +96,19 @@ def _director_gate(package_dir, config):
 def main():
     input_root = Path(os.environ.get("SWC_KAGGLE_INPUT_DIR", "/kaggle/input"))
     output_root = Path(os.environ.get("SWC_KAGGLE_OUTPUT_DIR", "/kaggle/working"))
-    archive_path = _find_archive(input_root)
     workspace = output_root / "swc-render-workspace"
     if workspace.exists():
         shutil.rmtree(workspace)
     workspace.mkdir(parents=True)
-    _safe_extract(archive_path, workspace)
-
-    repo_root = workspace / "swc"
+    archives = sorted(Path(input_root).rglob("swc_payload.zip"))
+    if archives:
+        _safe_extract(archives[0], workspace)
+        repo_root = workspace / "swc"
+    else:
+        manifests = sorted(Path(input_root).rglob("swc-kaggle-manifest.json"))
+        if not manifests:
+            raise FileNotFoundError(f"No swc_payload.zip or swc-kaggle-manifest.json found under {input_root}")
+        repo_root = manifests[0].parent
     manifest_path = repo_root / "swc-kaggle-manifest.json"
     if not manifest_path.is_file():
         raise FileNotFoundError(f"Render package manifest is missing: {manifest_path}")
