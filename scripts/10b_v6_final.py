@@ -2305,6 +2305,9 @@ def _ensure_final_copy():
             )
     except Exception as _e:
         print(f"   [10b-WARN] branded fallback failed: {_e}", file=sys.stderr)
+        if src.exists() and not dst.exists():
+            shutil.copy2(src, dst)
+            print(f"   [10b-FALLBACK] Copied {src.name} to {dst.name} after fallback error")
 
 
 if __name__ == "__main__":
