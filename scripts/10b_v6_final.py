@@ -2245,8 +2245,8 @@ def _ensure_final_copy():
     try:
         topic_slug = os.environ.get("SWC_TOPIC_SLUG")
         package_override = os.environ.get("SWC_PACKAGE_DIR")
-        if package_dir:
-            cwd = Path(package_dir)
+        if package_override:
+            cwd = Path(package_override).expanduser()
         elif package_override:
             cwd = Path(package_override).expanduser()
         elif topic_slug:
