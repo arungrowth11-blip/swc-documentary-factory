@@ -162,15 +162,24 @@ def test_vision_qa_returns_advisory_failures_when_provider_unavailable(tmp_path)
     assert "rate limited" in result["S001"].fix_instruction
 
 
+def empty_stock_http_client():
+    return httpx.Client(transport=httpx.MockTransport(
+        lambda request: httpx.Response(200, json={"query": {"pages": {}}})
+    ))
+
+
 def test_smart_stock_prefers_vault_and_prevents_project_clip_reuse(tmp_path):
     vault = tmp_path / "vault" / "pixabay"
     vault.mkdir(parents=True)
     clip = vault / "central_bank_building_exterior.mp4"
     clip.write_bytes(b"local-vault-video-bytes" * 200)
     router = VisionPassRouter(passed=True)
-    engine = SmartStockEngine(repo_root=tmp_path, env={}, router=router, vision_qa=StubVisionQA(passed=True))
+    client = empty_stock_http_client()
+    engine = SmartStockEngine(repo_root=tmp_path, http_client=client, env={}, router=router,
+        vision_qa=StubVisionQA(passed=True))
     results = engine.resolve_stock_shots(
         [stock_shot("S001"), stock_shot("S002")], config().visual_bible, tmp_path / "run")
+    client.close()
     by_id = {shot.shot_id: shot for shot in results}
     assert by_id["S001"].engine == EngineType.STOCK_SEMANTIC
     assert by_id["S001"].asset_path == str(clip)
@@ -183,8 +192,11 @@ def test_smart_stock_upgrades_failed_vision_candidates_to_parallax(tmp_path):
     vault = tmp_path / "vault" / "pexels"
     vault.mkdir(parents=True)
     (vault / "central_bank_archival_hall.mp4").write_bytes(b"clip" * 300)
-    engine = SmartStockEngine(repo_root=tmp_path, env={}, router=VisionPassRouter(passed=False), vision_qa=StubVisionQA(passed=False))
+    client = empty_stock_http_client()
+    engine = SmartStockEngine(repo_root=tmp_path, http_client=client, env={}, router=VisionPassRouter(passed=False),
+        vision_qa=StubVisionQA(passed=False))
     result = engine.resolve_stock_shots([stock_shot("S011")], config().visual_bible, tmp_path / "run")
+    client.close()
     assert result[0].engine == EngineType.PARALLAX_25D
     assert result[0].scene_prompt is not None
     assert "Replace the off-topic" in result[0].motion_data["stock_fallback_reason"]
