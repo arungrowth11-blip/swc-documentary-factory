@@ -90,6 +90,143 @@ def _normalize_video(source: Path, output: Path, fps: int = 24, width: int = 192
         source.unlink(missing_ok=True)
 
 
+def _run_wangp_python_api(wan_dir: Path, image: Path, prompt: str, raw_output: Path,
+                           duration: float, fps: int, timeout_sec: int) -> dict[str, Any]:
+    """Use WanGP's supported headless Python API, selecting an installed Wan 2.2 I2V Lightning LoRA."""
+    import sys
+
+    root = Path(wan_dir).resolve()
+    if not (root / "shared" / "api.py").is_file():
+        return {"status": "fallback_required", "reason": "WanGP shared.api Python API was not found."}
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+    try:
+        from shared.api import init
+    except Exception as exc:
+        return {"status": "fallback_required", "reason": f"WanGP Python API import failed: {type(exc).__name__}: {exc}"}
+
+    profile = os.environ.get("APEX_WAN2GP_PROFILE", "4")
+    attention = os.environ.get("APEX_WAN2GP_ATTENTION", "sdpa")
+    session = None
+    try:
+        session = init(
+            root=root,
+            output_dir=raw_output.parent,
+            cli_args=["--attention", attention, "--profile", profile],
+            console_output=False,
+            console_isatty=False,
+        )
+        definitions = session.list_model_defs(main_output="video", inputs="image")
+        candidates: list[tuple[int, dict[str, Any]]] = []
+        for definition in definitions:
+            model_type = str(definition.get("model_type", "") or "")
+            name = str(definition.get("name", "") or "")
+            metadata = definition.get("metadata", {}) if isinstance(definition.get("metadata"), dict) else {}
+            description = str(definition.get("description", "") or "")
+            searchable = (model_type + " " + name + " " + description + " " +
+                str(metadata.get("family", "")) + " " + str(metadata.get("architecture", ""))).casefold()
+            normalized = re.sub(r"[^a-z0-9]", "", searchable)
+            if "wan22" not in normalized:
+                continue
+            if not (metadata.get("capabilities", {}).get("image_to_video", True)):
+                continue
+            model_id = model_type
+            if os.environ.get("APEX_WAN2GP_MODEL_TYPE"):
+                if model_id != os.environ["APEX_WAN2GP_MODEL_TYPE"]:
+                    continue
+            score = 10
+            if "i2v" in normalized:
+                score += 5
+            if "14b" in normalized:
+                score += 2
+            candidates.append((score, definition))
+        if not candidates:
+            return {"status": "fallback_required",
+                "reason": "WanGP API exposes no installed Wan 2.2 image-to-video model definition. Set APEX_WAN2GP_MODEL_TYPE only to an available Wan 2.2 I2V model."}
+        candidates.sort(key=lambda item: item[0], reverse=True)
+        model_type = str(candidates[0][1]["model_type"])
+        availability = session.get_model_availability(model_type)
+        availability_state = str(availability.get("status", "")).casefold()
+        if availability_state == "missing":
+            return {"status": "fallback_required",
+                "reason": f"WanGP model {model_type} is not installed in the Kaggle checkpoint store."}
+        schema_response = session.get_model_schema(model_type) or {}
+        schema = schema_response.get("metadata", {}) if isinstance(schema_response, dict) else {}
+        image_roles = schema.get("media_inputs", {}).get("image", {}) if isinstance(schema.get("media_inputs"), dict) else {}
+        if image_roles and not image_roles.get("start", False):
+            return {"status": "fallback_required",
+                "reason": f"WanGP model {model_type} does not declare a start-image I2V input."}
+        settings = session.get_default_settings(model_type)
+        if not isinstance(settings, dict):
+            return {"status": "fallback_required", "reason": f"WanGP returned invalid default settings for {model_type}."}
+        if "prompt" not in settings or "image_start" not in settings:
+            return {"status": "fallback_required",
+                "reason": f"WanGP I2V settings for {model_type} lack prompt or image_start fields."}
+
+        lora_record = session.list_loras(model_type)
+        available_loras = lora_record.get("loras", []) if isinstance(lora_record, dict) else []
+        requested_lora = os.environ.get("APEX_WAN2GP_LIGHTNING_LORA", "").strip()
+        lightning = next((str(value) for value in available_loras
+            if requested_lora and str(value).casefold() == requested_lora.casefold()), None)
+        if lightning is None:
+            lightning = next((str(value) for value in available_loras
+                if "lightning" in str(value).casefold() or "4step" in re.sub(r"[^a-z0-9]", "", str(value).casefold())), None)
+        if not lightning:
+            return {"status": "fallback_required",
+                "reason": f"No installed 4-step/Lightning LoRA was listed for WanGP model {model_type}."}
+
+        settings["model_type"] = model_type
+        settings["prompt"] = prompt
+        settings["image_start"] = str(Path(image).resolve())
+        settings["num_inference_steps"] = int(os.environ.get("APEX_WAN2GP_STEPS", "4"))
+        settings["video_length"] = f"{duration:.3f}s"
+        settings["force_fps"] = int(fps)
+        activated = settings.get("activated_loras", [])
+        settings["activated_loras"] = [lightning] if isinstance(activated, (list, tuple)) else lightning
+        multipliers = settings.get("loras_multipliers", "")
+        if isinstance(multipliers, (list, tuple)):
+            settings["loras_multipliers"] = [1.0]
+        else:
+            settings["loras_multipliers"] = "1.0"
+        if os.environ.get("APEX_WAN2GP_RESOLUTION"):
+            settings["resolution"] = os.environ["APEX_WAN2GP_RESOLUTION"]
+
+        job = session.submit_task(settings)
+        try:
+            result = job.result(timeout=int(timeout_sec))
+        except TimeoutError:
+            try:
+                job.cancel()
+            except Exception:
+                pass
+            return {"status": "fallback_required", "reason": f"WanGP Python API exceeded the {timeout_sec}s hard timeout."}
+        errors = [
+            str(getattr(error, "message", error))
+            for error in (getattr(result, "errors", None) or [])
+        ]
+        if not getattr(result, "success", False):
+            return {"status": "fallback_required",
+                "reason": "WanGP Python API reported generation failure: " + "; ".join(errors[-4:])}
+        generated = [Path(value) for value in (getattr(result, "generated_files", None) or [])]
+        artifacts = getattr(result, "artifacts", None) or []
+        generated.extend(Path(artifact.path) for artifact in artifacts
+            if getattr(artifact, "path", None))
+        source = next((path for path in generated if path.is_file() and path.stat().st_size > 0
+            and path.suffix.casefold() in {".mp4", ".mov", ".webm", ".mkv"}), None)
+        if source is None:
+            return {"status": "fallback_required",
+                "reason": "WanGP reported success but returned no saved video artifact."}
+        raw_output.parent.mkdir(parents=True, exist_ok=True)
+        if source.resolve() != raw_output.resolve():
+            shutil.copy2(source, raw_output)
+        return {"status": "complete", "path": str(raw_output), "engine": "wangp_python_api",
+            "model_type": model_type, "lightning_lora": lightning, "steps": settings["num_inference_steps"],
+            "profile": profile, "fps": fps, "errors": errors}
+    except Exception as exc:
+        return {"status": "fallback_required",
+            "reason": f"WanGP Python API exception: {type(exc).__name__}: {exc}"}
+
+
 def run_hero_i2v(image: Path, prompt: str, output: Path, duration: float, fps: int = 24,
                  *, timeout_sec: int = DEFAULT_TIMEOUT_SEC,
                  command_template: Optional[str] = None) -> dict[str, Any]:
@@ -101,10 +238,26 @@ def run_hero_i2v(image: Path, prompt: str, output: Path, duration: float, fps: i
     wan_dir = _find_wan2gp_dir()
     template = command_template or os.environ.get("APEX_WAN2GP_HEADLESS_COMMAND", "")
     if not template:
-        reason = "Wan2GP was not configured with a headless generation bridge. Set APEX_WAN2GP_HEADLESS_COMMAND to the pinned Wan2GP/mmgp batch launcher; the interactive wgp.py UI is not treated as a headless renderer."
         if wan_dir is None:
-            reason = "Wan2GP/wgp.py was not found in APEX_WAN2GP_DIR or /kaggle/working/Wan2GP."
-        return {"status": "fallback_required", "reason": reason}
+            return {"status": "fallback_required",
+                "reason": "Wan2GP/wgp.py was not found in APEX_WAN2GP_DIR or /kaggle/working/Wan2GP."}
+        if (wan_dir / "shared" / "api.py").is_file():
+            native_result = _run_wangp_python_api(
+                wan_dir, image, prompt, raw_output, duration, fps, timeout_sec,
+            )
+            if native_result.get("status") == "complete":
+                try:
+                    _normalize_video(raw_output, output, fps=fps)
+                except Exception as exc:
+                    raw_output.unlink(missing_ok=True)
+                    output.unlink(missing_ok=True)
+                    return {"status": "fallback_required",
+                        "reason": f"WanGP Python API output conversion failed: {type(exc).__name__}: {exc}"}
+                raw_output.unlink(missing_ok=True)
+                native_result["path"] = str(output)
+            return native_result
+        return {"status": "fallback_required",
+            "reason": "WanGP Python API shared/api.py and APEX_WAN2GP_HEADLESS_COMMAND are both unavailable."}
 
     prompt_file = output.with_suffix(".prompt.txt")
     prompt_file.parent.mkdir(parents=True, exist_ok=True)

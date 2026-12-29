@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 import shutil
+import sys
+import types
 import subprocess
 import shutil
 from pathlib import Path
@@ -129,6 +131,87 @@ def test_parallax_cpu_fallback_renders_full_hd_24fps_mp4(tmp_path):
     stream = next(item for item in probe["streams"] if item["codec_type"] == "video")
     assert (stream["width"], stream["height"]) == (1920, 1080)
     assert stream["avg_frame_rate"] == "24/1"
+
+
+def test_hero_i2v_uses_native_wangp_api_with_discovered_lightning_lora(tmp_path, monkeypatch):
+    import apex.kaggle_worker.hero_i2v_wan as hero
+
+    wan_root = tmp_path / "Wan2GP"
+    (wan_root / "shared").mkdir(parents=True)
+    (wan_root / "wgp.py").write_text("# test WanGP installation marker", encoding="utf-8")
+    (wan_root / "shared" / "api.py").write_text("# test native API marker", encoding="utf-8")
+    image = _write_still(tmp_path / "seed.png")
+    output = tmp_path / "hero.mp4"
+    captured = {}
+
+    class FakeResult:
+        success = True
+        errors = []
+
+        def __init__(self, generated):
+            self.generated_files = [str(generated)]
+            self.artifacts = []
+
+    class FakeJob:
+        def __init__(self, generated):
+            self.generated = generated
+
+        def result(self, timeout=None):
+            captured["timeout"] = timeout
+            self.generated.write_bytes(b"wan-generated-video")
+            return FakeResult(self.generated)
+
+    class FakeSession:
+        def __init__(self, output_dir):
+            self.output_dir = Path(output_dir)
+
+        def list_model_defs(self, **kwargs):
+            assert kwargs == {"main_output": "video", "inputs": "image"}
+            return [{
+                "model_type": "wan2.2_14B_i2v", "name": "Wan2.2 14B I2V",
+                "metadata": {"capabilities": {"image_to_video": True}},
+            }]
+
+        def get_model_availability(self, model_type):
+            return {"model_type": model_type, "status": "available"}
+
+        def get_model_schema(self, model_type):
+            return {"metadata": {"media_inputs": {"image": {"start": True}}}}
+
+        def get_default_settings(self, model_type):
+            return {"model_type": model_type, "prompt": "", "image_start": "",
+                "num_inference_steps": 8, "video_length": 81, "force_fps": 16,
+                "activated_loras": [], "loras_multipliers": ""}
+
+        def list_loras(self, model_type):
+            return {"loras": ["wan2.2_i2v_lightning_4step.safetensors"]}
+
+        def submit_task(self, settings):
+            captured["settings"] = dict(settings)
+            return FakeJob(self.output_dir / "wan_generated.mp4")
+
+    fake_session = FakeSession(tmp_path)
+    shared_module = types.ModuleType("shared")
+    shared_module.__path__ = []
+    api_module = types.ModuleType("shared.api")
+    api_module.init = lambda **kwargs: fake_session
+    monkeypatch.setitem(sys.modules, "shared", shared_module)
+    monkeypatch.setitem(sys.modules, "shared.api", api_module)
+    monkeypatch.setenv("APEX_WAN2GP_DIR", str(wan_root))
+    monkeypatch.delenv("APEX_WAN2GP_HEADLESS_COMMAND", raising=False)
+    monkeypatch.setattr(hero, "_normalize_video",
+        lambda source, destination, fps=24: Path(destination).write_bytes(b"normalized-wan-video"))
+
+    result = run_hero_i2v(image, "A measured documentary camera move.", output, 2.0, fps=24)
+    assert result["status"] == "complete"
+    assert result["engine"] == "wangp_python_api"
+    assert result["lightning_lora"] == "wan2.2_i2v_lightning_4step.safetensors"
+    assert captured["timeout"] == 780
+    assert captured["settings"]["num_inference_steps"] == 4
+    assert captured["settings"]["force_fps"] == 24
+    assert captured["settings"]["image_start"] == str(image.resolve())
+    assert captured["settings"]["video_length"] == "2.000s"
+    assert output.read_bytes() == b"normalized-wan-video"
 
 
 def test_hero_i2v_timeout_or_missing_headless_bridge_returns_fallback_required(tmp_path, monkeypatch):
