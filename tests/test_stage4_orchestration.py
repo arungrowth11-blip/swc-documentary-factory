@@ -29,6 +29,8 @@ from apex.core.schema import (
     ShotSpec,
 )
 from apex.core.topic_manager import mark_topic_used, resolve_topic
+from apex.core.timeline_builder import build_audio_first_timeline
+from apex.providers.tts.engine import DualLanguageVoiceEngine
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -614,3 +616,61 @@ def test_telegram_html_scorecard_escapes_dynamic_values_and_plain_text_is_defaul
     assert notifier.send_message("<b>broken</b>", parse_mode="HTML") is True
     assert retry_calls[0]["data"]["parse_mode"] == "HTML"
     assert "parse_mode" not in retry_calls[1]["data"]
+
+
+
+def test_stage4_sentence_chunk_timestamps_feed_contiguous_audio_first_timeline() -> None:
+    channel_config = load_channel_config("swc_documentary", repo_root=REPO_ROOT)
+    words = (
+        DualLanguageVoiceEngine._chunk_word_timestamps(
+            "The first exact sentence.", 0.0, 2.25
+        )
+        + DualLanguageVoiceEngine._chunk_word_timestamps(
+            "The second measured sentence.", 2.25, 1.75
+        )
+        + DualLanguageVoiceEngine._chunk_word_timestamps(
+            "A final climax sentence.", 4.0, 2.0
+        )
+    )
+    track = LanguageTrack(
+        lang_code="en",
+        narration_text="The first exact sentence. The second measured sentence. A final climax sentence.",
+        voice_provider="edge_tts",
+        voice_id="en-test",
+        audio_path="voice_en.mp3",
+        subtitle_path="voice_en.srt",
+        duration_sec=6.0,
+        words=words,
+    )
+    shots = [
+        ShotSpec(
+            shot_id="S001", act="Hook", mood=MoodTag.HOOK_INTRIGUE,
+            engine=EngineType.STOCK_SEMANTIC, start_sec=0.0, end_sec=2.25,
+            narration_en="The first exact sentence.",
+            search_queries=["archival finance ledger close up"],
+        ),
+        ShotSpec(
+            shot_id="S002", act="Investigation", mood=MoodTag.INVESTIGATION,
+            engine=EngineType.MOTION_3D, start_sec=2.25, end_sec=4.0,
+            narration_en="The second measured sentence.",
+            motion_template="title_card",
+        ),
+        ShotSpec(
+            shot_id="S003", act="Climax", mood=MoodTag.CLIMAX,
+            engine=EngineType.MOTION_3D, start_sec=4.0, end_sec=6.0,
+            narration_en="A final climax sentence.",
+            motion_template="title_card",
+        ),
+    ]
+    timeline = build_audio_first_timeline(
+        "stage4_sentence_sync", "Sentence-chunk timing regression",
+        channel_config, track, {}, shots,
+    )
+    assert timeline.tracks["en"].duration_sec == pytest.approx(6.0)
+    assert timeline.shots[0].start_sec == pytest.approx(0.0)
+    assert timeline.shots[0].end_sec == pytest.approx(timeline.shots[1].start_sec)
+    assert timeline.shots[1].end_sec == pytest.approx(timeline.shots[2].start_sec)
+    assert timeline.shots[-1].end_sec == pytest.approx(6.0)
+    assert timeline.climax_silence_window == {"start_sec": 2.0, "end_sec": 4.0}
+    assert all(left.end_sec <= right.start_sec + 1e-6
+               for left, right in zip(timeline.tracks["en"].words, timeline.tracks["en"].words[1:]))

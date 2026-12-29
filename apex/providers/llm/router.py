@@ -34,16 +34,16 @@ class FreeTierLLMRouter:
         "gemini": {
             "endpoint": "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
             "key_env": "GEMINI_API_KEY",
-            "text": ["gemini-2.5-flash", "gemini-2.0-flash"],
-            "vision": ["gemini-2.5-flash", "gemini-2.0-flash"],
+            "text": ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"],
+            "vision": ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"],
             "interval": 1.5,
             "family": "gemini",
         },
         "groq": {
             "endpoint": "https://api.groq.com/openai/v1/chat/completions",
             "key_env": "GROQ_API_KEY",
-            "text": ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
-            "vision": ["meta-llama/llama-4-scout-17b-16e-instruct"],
+            "text": ["qwen/qwen3.8-27b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
+            "vision": ["meta-llama/llama-4-scout-17b-16e-instruct", "meta-llama/llama-4-maverick-17b-128e-instruct"],
             "interval": 1.5,
         },
         "sambanova": {
@@ -132,6 +132,8 @@ class FreeTierLLMRouter:
             provider: {"text": list(spec["text"]), "vision": list(spec["vision"])}
             for provider, spec in self.PROVIDERS.items()
         }
+        self.dead_models: dict[str, set[str]] = {provider: set() for provider in self.PROVIDERS}
+        self._load_promoted_model_cache()
         for provider, models in (model_overrides or {}).items():
             if provider not in self.PROVIDERS:
                 raise ValueError(f"Unsupported provider: {provider}")
@@ -149,6 +151,123 @@ class FreeTierLLMRouter:
         self._print_preflight()
         if dynamic_gemini_discovery and "gemini" in self.available:
             self._discover_provider_models("gemini", vision=False)
+
+    @staticmethod
+    def _gemini_model_allowed(model_id: str) -> bool:
+        lower = str(model_id).casefold()
+        excluded = (
+            "tts", "audio", "image", "imagen", "veo", "embedding", "aqa",
+            "bisheng", "robotics", "computer-use", "deep-research",
+        )
+        return not any(term in lower for term in excluded) and bool(re.search(r"(?:flash|pro)", lower))
+
+    @staticmethod
+    def _gemini_model_sort_key(model_id: str) -> tuple[Any, ...]:
+        lower = str(model_id).casefold()
+        family_rank = 0 if "flash-lite" in lower else 1 if "flash" in lower else 2
+        match = re.search(r"gemini[-_]?([0-9]+(?:\.[0-9]+)*)", lower)
+        version = tuple(int(part) for part in match.group(1).split(".")) if match else (0,)
+        return family_rank, tuple(-part for part in version), lower
+
+    @staticmethod
+    def _groq_vision_model_allowed(model_id: str, item: Optional[Mapping[str, Any]] = None) -> bool:
+        lower = str(model_id).casefold()
+        if any(term in lower for term in ("whisper", "guard", "tts", "audio", "distil", "embed")):
+            return False
+        markers = (
+            "llama-4-scout", "llama-4-maverick", "vision", "multimodal",
+            "pixtral", "llava", "qwen2.5-vl", "qwen-vl",
+        )
+        if any(marker in lower for marker in markers):
+            return True
+        if not isinstance(item, Mapping):
+            return False
+        architecture = item.get("architecture")
+        modality = architecture.get("modality", "") if isinstance(architecture, Mapping) else ""
+        capabilities = item.get("capabilities", item.get("supported_modalities", []))
+        if isinstance(capabilities, Mapping):
+            capabilities = " ".join(str(key) for key, value in capabilities.items() if value)
+        modality_text = " ".join([
+            str(modality), str(item.get("modalities", "")), str(item.get("input_modalities", "")),
+            str(capabilities), str(item.get("description", "")),
+        ]).casefold()
+        return any(marker in modality_text for marker in ("image", "vision", "multimodal"))
+
+    def _models_cache_path(self) -> Path:
+        return self.cache_dir / "models_cache.json"
+
+    def _load_promoted_model_cache(self) -> None:
+        path = self._models_cache_path()
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            saved_at = float(payload.get("updated_at", payload.get("saved_at", 0)))
+            if saved_at and saved_at < time.time() - 86400:
+                return
+            providers = payload.get("providers", {})
+            if not isinstance(providers, Mapping):
+                return
+            for provider, by_kind in providers.items():
+                if provider not in self._models or not isinstance(by_kind, Mapping):
+                    continue
+                for kind in ("text", "vision"):
+                    values = by_kind.get(kind, [])
+                    if not isinstance(values, list):
+                        continue
+                    valid: list[str] = []
+                    for value in values:
+                        model_id = str(value).strip()
+                        if not model_id or model_id in valid:
+                            continue
+                        if provider == "openrouter" and not model_id.endswith(":free"):
+                            continue
+                        if provider == "gemini" and not self._gemini_model_allowed(model_id):
+                            continue
+                        if provider == "groq" and kind == "vision" and not self._groq_vision_model_allowed(model_id):
+                            continue
+                        valid.append(model_id)
+                    if valid:
+                        defaults = self._models[provider][kind]
+                        self._models[provider][kind] = valid + [
+                            model for model in defaults if model not in valid
+                        ]
+        except (OSError, ValueError, TypeError, AttributeError):
+            return
+
+    def _write_models_cache(self, provider: str) -> None:
+        self.cache_dir.mkdir(parents=True, exist_ok=True)
+        path = self._models_cache_path()
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError, TypeError):
+            payload = {}
+        providers = payload.get("providers", {})
+        if not isinstance(providers, dict):
+            providers = {}
+        providers[provider] = {
+            "text": list(self._models[provider]["text"]),
+            "vision": list(self._models[provider]["vision"]),
+        }
+        temporary = path.with_name(path.name + ".tmp")
+        temporary.write_text(
+            json.dumps({"updated_at": time.time(), "providers": providers}, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        temporary.replace(path)
+
+    def _promote_model(self, provider: str, model: str, *, vision: bool) -> None:
+        kind = "vision" if vision else "text"
+        existing = self._models[provider][kind]
+        self._models[provider][kind] = [model] + [
+            candidate for candidate in existing
+            if candidate != model and candidate not in self.dead_models[provider]
+        ]
+        self.last_successful_models[provider] = model
+        self._write_discovery_cache(
+            provider,
+            text_models=list(self._models[provider]["text"]),
+            vision_models=list(self._models[provider]["vision"]),
+        )
+        self._write_models_cache(provider)
 
     def _print_preflight(self) -> None:
         statuses = [
@@ -297,14 +416,25 @@ class FreeTierLLMRouter:
                 methods = item.get("supportedGenerationMethods", item.get("supported_generation_methods", []))
                 if not isinstance(methods, list) or "generateContent" not in methods:
                     continue
-                if not re.search(r"(?:flash|pro)", model_id, flags=re.I):
+                identifiers = " ".join(str(item.get(field, "")) for field in ("id", "name")).casefold()
+                excluded = (
+                    "tts", "audio", "image", "imagen", "veo", "embedding", "aqa",
+                    "bisheng", "robotics", "computer-use", "deep-research",
+                )
+                if any(term in identifiers for term in excluded):
+                    continue
+                if not self._gemini_model_allowed(model_id):
                     continue
             elif provider == "groq":
                 lower = model_id.casefold()
-                if any(term in lower for term in ("whisper", "guard", "tts", "distil", "audio")):
-                    continue
-                if not re.search(r"(?:llama-3\.3|llama-3\.1|qwen|gpt-oss)", lower):
-                    continue
+                if vision:
+                    if not self._groq_vision_model_allowed(model_id, item):
+                        continue
+                else:
+                    if any(term in lower for term in ("whisper", "guard", "tts", "distil", "audio", "embed")):
+                        continue
+                    if not re.search(r"(?:llama-4|llama-3\.3|llama-3\.1|qwen|gpt-oss)", lower):
+                        continue
             elif provider == "openrouter":
                 # The suffix is a hard eligibility rule, not a preference.
                 if not model_id.endswith(":free"):
@@ -328,14 +458,14 @@ class FreeTierLLMRouter:
                 )
                 if not explicit_chat_capability and not mistral_chat_family:
                     continue
-            if vision:
+            if vision and provider not in {"gemini", "groq"}:
                 modalities = item.get("architecture", {}).get("modality") if isinstance(item.get("architecture"), Mapping) else ""
-                if provider != "gemini" and not any(
-                    marker in str(modalities).casefold() for marker in ("image", "vision")
-                ):
+                if not any(marker in str(modalities).casefold() for marker in ("image", "vision")):
                     continue
             if model_id not in selected:
                 selected.append(model_id)
+        if provider == "gemini":
+            selected.sort(key=self._gemini_model_sort_key)
         return selected[:20]
 
     def _cache_path(self, provider: str) -> Path:
@@ -357,6 +487,11 @@ class FreeTierLLMRouter:
             values = [str(model) for model in values if isinstance(model, str) and model.strip()]
             if provider == "openrouter":
                 values = [model for model in values if model.endswith(":free")]
+            elif provider == "gemini":
+                values = [model for model in values if self._gemini_model_allowed(model)]
+                values.sort(key=self._gemini_model_sort_key)
+            elif provider == "groq" and vision:
+                values = [model for model in values if self._groq_vision_model_allowed(model)]
             return values[:20]
         except (OSError, ValueError, TypeError, AttributeError):
             return []
@@ -373,9 +508,11 @@ class FreeTierLLMRouter:
         temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         temporary.replace(path)
 
-    def _discover_provider_models(self, provider: str, *, vision: bool = False) -> list[str]:
+    def _discover_provider_models(
+        self, provider: str, *, vision: bool = False, force_refresh: bool = False
+    ) -> list[str]:
         """Discover current chat-capable models, cached per provider for 24 hours."""
-        cached = self._read_discovery_cache(provider, vision=vision)
+        cached = [] if force_refresh else self._read_discovery_cache(provider, vision=vision)
         if cached:
             return cached
         try:
@@ -418,11 +555,17 @@ class FreeTierLLMRouter:
                 text_models=current_text,
                 vision_models=current_vision,
             )
-            self._models[provider]["vision" if vision else "text"] = discovered
+            kind = "vision" if vision else "text"
+            existing = self._models[provider][kind]
+            self._models[provider][kind] = discovered + [
+                model for model in existing
+                if model not in discovered and model not in self.dead_models[provider]
+            ]
             if provider == "gemini":
                 self._models[provider]["text"] = list(current_text or discovered)
                 self._models[provider]["vision"] = list(current_vision or discovered)
-            return discovered
+            self._write_models_cache(provider)
+            return [model for model in discovered if model not in self.dead_models[provider]]
         except (httpx.HTTPError, OSError, ValueError, TypeError, RuntimeError) as exc:
             self._record_failure(provider, "<model-discovery>", exc)
             return []
@@ -524,7 +667,8 @@ class FreeTierLLMRouter:
                 if attempt < 2:
                     self.sleep(min(2 ** attempt, 4))
                     continue
-                self.exhausted.add(provider)
+                if not (provider == "openrouter" and response.status_code == 429):
+                    self.exhausted.add(provider)
                 raise ProviderHttpError(provider, model, response.status_code, response.text)
             if response.status_code >= 400:
                 raise ProviderHttpError(provider, model, response.status_code, response.text)
@@ -559,16 +703,21 @@ class FreeTierLLMRouter:
         if provider in self.exhausted:
             raise RuntimeError(f"Provider {provider} is exhausted for this session.")
         kind = "vision" if vision else "text"
-        initial_models = list(self._models[provider][kind])
+        initial_models = [
+            model for model in self._models[provider][kind]
+            if model not in self.dead_models[provider]
+        ]
+        if provider == "openrouter":
+            initial_models = [model for model in initial_models if model.endswith(":free")]
         if not initial_models:
-            raise RuntimeError(f"Provider {provider} has no configured {kind} model.")
+            raise RuntimeError(f"Provider {provider} has no configured usable {kind} model.")
         queue = list(initial_models)
         attempted: set[str] = set()
         discovery_attempted = False
         last_error: Optional[Exception] = None
         while queue:
             model = queue.pop(0)
-            if model in attempted:
+            if model in attempted or model in self.dead_models[provider]:
                 continue
             attempted.add(model)
             if provider == "openrouter" and not model.endswith(":free"):
@@ -589,7 +738,7 @@ class FreeTierLLMRouter:
                 if expect_json:
                     text = json.dumps(self.extract_json_payload(text), ensure_ascii=False)
                 if text.strip():
-                    self.last_successful_models[provider] = model
+                    self._promote_model(provider, model, vision=vision)
                 return text
             except Exception as exc:
                 last_error = exc
@@ -598,14 +747,31 @@ class FreeTierLLMRouter:
                 if status_code is None:
                     match = re.search(r"\bHTTP\s+(\d{3})\b", str(exc), flags=re.I)
                     status_code = int(match.group(1)) if match else None
+                if status_code in (404, 410):
+                    self.dead_models[provider].add(model)
                 if provider in self.exhausted:
                     break
-                if status_code in (400, 404) and not discovery_attempted:
+                should_discover = status_code in (400, 404, 410) or (
+                    provider == "openrouter" and status_code == 429
+                )
+                if should_discover and not discovery_attempted:
                     discovery_attempted = True
-                    discovered = self._discover_provider_models(provider, vision=vision)
-                    for new_model in reversed(discovered):
-                        if new_model not in attempted and new_model not in queue:
-                            queue.insert(0, new_model)
+                    discovered = self._discover_provider_models(
+                        provider,
+                        vision=vision,
+                        force_refresh=True,
+                    )
+                    candidates = [
+                        candidate for candidate in discovered
+                        if candidate not in attempted
+                        and candidate not in queue
+                        and candidate not in self.dead_models[provider]
+                        and (provider != "openrouter" or candidate.endswith(":free"))
+                    ]
+                    if provider == "openrouter":
+                        candidates = candidates[:4]
+                    for candidate in reversed(candidates):
+                        queue.insert(0, candidate)
         raise RuntimeError(str(last_error or f"No usable model for provider {provider}."))
 
     def generate_text(
