@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -554,3 +555,419 @@ def test_router_probe_cli_is_informational_and_reports_configured_provider_statu
     output = capsys.readouterr().out
     assert "gemini" in output and "OK" in output and "gemini-flash-live" in output
     assert "groq" in output and "SKIP" in output and "GROQ_API_KEY=MISSING" in output
+
+
+
+class FakeSentenceBoundaryCommunicate:
+    seen_boundaries: list[Any] = []
+
+    def __init__(self, text, voice, rate=None, pitch=None, boundary=None):
+        self.text, self.voice = text, voice
+        self.boundary = boundary
+        self.seen_boundaries.append(boundary)
+
+    async def stream(self):
+        yield {"type": "audio", "data": b"sentence-boundary-mp3"}
+        yield {"type": "SentenceBoundary", "offset": 0, "duration": 20_000_000,
+               "text": "First sentence explains the measured window."}
+        yield {"type": "SentenceBoundary", "offset": 20_000_000, "duration": 30_000_000,
+               "text": "Second sentence explains another measured window."}
+
+
+class FakeSentenceBoundaryEdgeModule:
+    Communicate = FakeSentenceBoundaryCommunicate
+
+
+def test_edge_tts_sentence_boundary_only_builds_monotonic_word_timestamps_and_subtitles(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    FakeSentenceBoundaryCommunicate.seen_boundaries = []
+    monkeypatch.setattr(
+        DualLanguageVoiceEngine, "_probe_audio_duration",
+        staticmethod(lambda _path: 5.0),
+    )
+    text = "First sentence explains the measured window. Second sentence explains another measured window."
+    track = DualLanguageVoiceEngine(
+        edge_tts_module=FakeSentenceBoundaryEdgeModule()
+    ).synthesize_track(text, "en", config(), tmp_path)
+
+    assert FakeSentenceBoundaryCommunicate.seen_boundaries == ["WordBoundary"]
+    assert track.duration_sec == pytest.approx(5.0)
+    assert track.words[0].start_sec == pytest.approx(0.0)
+    assert track.words[-1].end_sec == pytest.approx(5.0)
+    assert all(left.end_sec <= right.start_sec + 1e-6
+               for left, right in zip(track.words, track.words[1:]))
+    assert all(0.0 <= word.start_sec <= word.end_sec <= 5.0 for word in track.words)
+    assert Path(track.subtitle_path).is_file()
+    assert (tmp_path / "voice_en.ass").is_file()
+
+
+class FakeZeroBoundaryCommunicate:
+    calls: list[str] = []
+
+    def __init__(self, text, voice, **kwargs):
+        self.text, self.voice = text, voice
+        self.calls.append(text)
+
+    async def stream(self):
+        yield {"type": "audio", "data": b"chunk-audio:" + self.text.encode("utf-8")}
+
+
+class FakeZeroBoundaryEdgeModule:
+    Communicate = FakeZeroBoundaryCommunicate
+
+
+def test_edge_tts_zero_boundaries_uses_ffprobe_measured_sentence_concat_and_writes_subtitles(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    FakeZeroBoundaryCommunicate.calls = []
+    durations = {"chunk_000.mp3": 1.25, "chunk_001.mp3": 1.75, "voice_en.mp3": 3.0}
+    monkeypatch.setattr(
+        DualLanguageVoiceEngine, "_probe_audio_duration",
+        staticmethod(lambda path: durations.get(Path(path).name)),
+    )
+    monkeypatch.setattr(
+        "apex.providers.tts.engine.shutil.which",
+        lambda name: "/usr/bin/ffmpeg" if name == "ffmpeg" else None,
+    )
+    ffmpeg_calls: list[list[str]] = []
+
+    def fake_ffmpeg(command, **kwargs):
+        ffmpeg_calls.append(list(command))
+        manifest = Path(command[command.index("-i") + 1])
+        entries = manifest.read_text(encoding="utf-8").splitlines()
+        assert len(entries) == 2
+        assert entries[0].startswith("file '") and entries[1].startswith("file '")
+        Path(command[-1]).write_bytes(b"concatenated-real-mp3")
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr("apex.providers.tts.engine.subprocess.run", fake_ffmpeg)
+    text = "First sentence explains the first point. Second sentence explains another point."
+    track = DualLanguageVoiceEngine(
+        edge_tts_module=FakeZeroBoundaryEdgeModule()
+    ).synthesize_track(text, "en", config(), tmp_path)
+
+    assert len(FakeZeroBoundaryCommunicate.calls) == 3
+    assert FakeZeroBoundaryCommunicate.calls[0] == track.narration_text
+    assert len(ffmpeg_calls) == 1
+    assert "-f" in ffmpeg_calls[0] and ffmpeg_calls[0][ffmpeg_calls[0].index("-f") + 1] == "concat"
+    assert Path(track.audio_path).read_bytes() == b"concatenated-real-mp3"
+    assert track.duration_sec == pytest.approx(3.0)
+    assert track.words[0].start_sec == pytest.approx(0.0)
+    assert track.words[-1].end_sec == pytest.approx(3.0)
+    assert all(left.end_sec <= right.start_sec + 1e-6
+               for left, right in zip(track.words, track.words[1:]))
+    assert Path(track.subtitle_path).is_file()
+    assert (tmp_path / "voice_en.ass").is_file()
+    assert " --> " in Path(track.subtitle_path).read_text(encoding="utf-8")
+
+
+def test_gemini_discovery_filters_non_text_models_and_ranks_text_and_vision_candidates(
+    tmp_path: Path
+) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.method == "GET"
+        return httpx.Response(200, json={"models": [
+            {"name": "models/gemini-2.5-flash-preview-tts", "supportedGenerationMethods": ["generateContent"]},
+            {"id": "gemini-3.5-flash-stable", "name": "Gemini Flash Preview TTS", "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-2.5-pro-preview-tts", "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-embedding-001", "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-3.5-flash", "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-2.5-flash", "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-3.5-flash-lite", "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/imagen-4.0-generate", "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-3.5-pro", "supportedGenerationMethods": ["embedContent"]},
+        ]})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    router = FreeTierLLMRouter(
+        client, env={"GEMINI_API_KEY": "test-gemini"}, min_interval_sec=0,
+        cache_dir=tmp_path,
+    )
+    try:
+        text_models = router._discover_provider_models("gemini", vision=False, force_refresh=True)
+        vision_models = router._discover_provider_models("gemini", vision=True)
+    finally:
+        client.close()
+
+    expected = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"]
+    assert text_models == expected
+    assert vision_models == expected
+    assert router._models["gemini"]["text"] == expected
+    assert router._models["gemini"]["vision"] == expected
+    for excluded in ("gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts", "gemini-embedding-001"):
+        assert excluded not in text_models and excluded not in vision_models
+
+
+def test_nvidia_http_410_discovers_model_promotes_success_and_quarantines_dead_model(
+    tmp_path: Path
+) -> None:
+    old_model = FreeTierLLMRouter.PROVIDERS["nvidia_nim"]["text"][0]
+    posts: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            assert request.url.path.endswith("/models")
+            return httpx.Response(200, json={"data": [
+                {"id": "fresh-nvidia-instruct", "status": "active",
+                 "description": "chat instruct text-generation"}
+            ]})
+        model = json.loads(request.content)["model"]
+        posts.append(model)
+        if model == old_model:
+            return httpx.Response(410, json={"detail": "model reached end of life"})
+        return httpx.Response(200, json={"choices": [{"message": {"content": "NVIDIA recovered"}}]})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    router = FreeTierLLMRouter(
+        client, env={"NVIDIA_API_KEY": "test-nvidia"}, min_interval_sec=0,
+        cache_dir=tmp_path,
+    )
+    try:
+        first, provider = router.generate_text(
+            "system", "first request", preferred_providers=["nvidia_nim"], max_tokens=16
+        )
+        second, second_provider = router.generate_text(
+            "system", "next request", preferred_providers=["nvidia_nim"], max_tokens=16
+        )
+    finally:
+        client.close()
+
+    assert provider == second_provider == "nvidia_nim"
+    assert first == second == "NVIDIA recovered"
+    assert posts == [old_model, "fresh-nvidia-instruct", "fresh-nvidia-instruct"]
+    assert old_model in router.dead_models["nvidia_nim"]
+    assert router._models["nvidia_nim"]["text"][0] == "fresh-nvidia-instruct"
+    cache = json.loads((tmp_path / "models_cache.json").read_text(encoding="utf-8"))
+    assert cache["providers"]["nvidia_nim"]["text"][0] == "fresh-nvidia-instruct"
+
+
+def test_groq_success_promotes_qwen_and_does_not_retry_404_model_in_session(
+    tmp_path: Path
+) -> None:
+    retired = "llama-3.3-70b-versatile"
+    posts: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            return httpx.Response(200, json={"data": [
+                {"id": "qwen/qwen3.8-27b", "status": "active", "description": "chat instruct"},
+                {"id": retired, "status": "active", "description": "chat instruct"},
+            ]})
+        model = json.loads(request.content)["model"]
+        posts.append(model)
+        if model == retired:
+            return httpx.Response(404, json={"error": "retired model"})
+        return httpx.Response(200, json={"choices": [{"message": {"content": "Groq recovered"}}]})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    router = FreeTierLLMRouter(
+        client, env={"GROQ_API_KEY": "test-groq"}, min_interval_sec=0,
+        model_overrides={"groq": [retired, "qwen/qwen3.8-27b"]},
+        cache_dir=tmp_path,
+    )
+    try:
+        first, _ = router.generate_text(
+            "system", "first request", preferred_providers=["groq"], max_tokens=16
+        )
+        second, _ = router.generate_text(
+            "system", "next request", preferred_providers=["groq"], max_tokens=16
+        )
+    finally:
+        client.close()
+
+    assert first == second == "Groq recovered"
+    assert posts == [retired, "qwen/qwen3.8-27b", "qwen/qwen3.8-27b"]
+    assert retired in router.dead_models["groq"]
+    assert router._models["groq"]["text"][0] == "qwen/qwen3.8-27b"
+    cache = json.loads((tmp_path / "models_cache.json").read_text(encoding="utf-8"))
+    assert cache["providers"]["groq"]["text"][0] == "qwen/qwen3.8-27b"
+
+
+def test_openrouter_rotates_across_four_discovered_free_models_after_429_and_never_uses_paid(
+    tmp_path: Path
+) -> None:
+    attempts: list[str] = []
+    retryable = {"first/free:free", "second/free:free", "third/free:free"}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            return httpx.Response(200, json={"data": [
+                {"id": "provider/paid-model"},
+                {"id": "first/free:free"},
+                {"id": "second/free:free"},
+                {"id": "third/free:free"},
+                {"id": "fourth/free:free"},
+            ]})
+        model = json.loads(request.content)["model"]
+        attempts.append(model)
+        if model == "expired/default:free" or model in retryable:
+            return httpx.Response(429, json={"error": "free model temporarily rate limited"})
+        return httpx.Response(200, json={"choices": [{"message": {"content": "free fallback succeeded"}}]})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    router = FreeTierLLMRouter(
+        client, env={"OPENROUTER_API_KEY": "test-openrouter"}, min_interval_sec=0,
+        sleep=lambda _seconds: None,
+        model_overrides={"openrouter": ["expired/default:free"]},
+        cache_dir=tmp_path,
+    )
+    try:
+        text, provider = router.generate_text(
+            "system", "free fallback", preferred_providers=["openrouter"], max_tokens=24
+        )
+    finally:
+        client.close()
+
+    assert text == "free fallback succeeded" and provider == "openrouter"
+    assert attempts == [
+        "expired/default:free",
+        "first/free:free",
+        "second/free:free",
+        "third/free:free",
+        "fourth/free:free",
+    ]
+    assert all(model.endswith(":free") for model in attempts)
+    assert "provider/paid-model" not in attempts
+    assert router._models["openrouter"]["text"][0] == "fourth/free:free"
+
+
+@pytest.mark.parametrize("status", [400, 404, 410])
+def test_groq_vision_discovery_recovers_only_with_multimodal_model(
+    tmp_path: Path, status: int
+) -> None:
+    expected = [vision_result() for _ in range(4)]
+    posts: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            return httpx.Response(200, json={"data": [
+                {"id": "qwen/qwen3.8-27b", "description": "text chat model",
+                 "architecture": {"modality": "text"}},
+                {"id": "meta-llama/llama-4-scout-17b-16e-instruct",
+                 "architecture": {"modality": "text+image"}},
+                {"id": "meta-llama/llama-4-maverick-17b-128e-instruct",
+                 "architecture": {"modality": "text+image"}},
+            ]})
+        model = json.loads(request.content)["model"]
+        posts.append(model)
+        if model == "retired/vision-model":
+            return httpx.Response(status, json={"error": "vision model no longer usable"})
+        return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(expected)}}]})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    router = FreeTierLLMRouter(
+        client, env={"GROQ_API_KEY": "test-groq"}, min_interval_sec=0,
+        cache_dir=tmp_path,
+    )
+    router._models["groq"]["vision"] = ["retired/vision-model"]
+    try:
+        results = router.audit_image_grid(
+            b"contact-sheet", "image/jpeg",
+            ["panel one", "panel two", "panel three", "panel four"],
+            config().visual_bible,
+        )
+    finally:
+        client.close()
+
+    assert len(results) == 4
+    assert posts == [
+        "retired/vision-model",
+        "meta-llama/llama-4-scout-17b-16e-instruct",
+    ]
+
+
+@pytest.mark.parametrize("status", [400, 404, 410])
+def test_gemini_vision_audit_discovers_valid_flash_model_after_stale_slug(
+    tmp_path: Path, status: int
+) -> None:
+    expected = [vision_result() for _ in range(4)]
+    posts: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            assert request.url.path.endswith("/v1beta/models")
+            return httpx.Response(200, json={"models": [
+                {"name": "models/gemini-3.5-flash-lite",
+                 "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-3.5-flash",
+                 "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-2.5-flash-preview-tts",
+                 "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-embedding-001",
+                 "supportedGenerationMethods": ["generateContent"]},
+            ]})
+        model = request.url.path.split("/models/", 1)[1].split(":generateContent", 1)[0]
+        posts.append(model)
+        if model == "gemini-3.5-flash-lite":
+            return httpx.Response(status, json={"error": "stale vision model"})
+        return httpx.Response(200, json={
+            "candidates": [{"content": {"parts": [{"text": json.dumps(expected)}]}}]
+        })
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    router = FreeTierLLMRouter(
+        client, env={"GEMINI_API_KEY": "test-gemini"}, min_interval_sec=0,
+        cache_dir=tmp_path,
+    )
+    try:
+        results = router.audit_image_grid(
+            b"2x2-contact-sheet", "image/jpeg",
+            ["panel one", "panel two", "panel three", "panel four"],
+            config().visual_bible,
+        )
+    finally:
+        client.close()
+
+    assert len(results) == 4
+    assert posts == ["gemini-3.5-flash-lite", "gemini-3.5-flash"]
+    assert "gemini-2.5-flash-preview-tts" not in posts
+    assert "gemini-embedding-001" not in posts
+    if status in (404, 410):
+        assert "gemini-3.5-flash-lite" in router.dead_models["gemini"]
+
+
+
+def test_edge_tts_empty_full_stream_still_tries_sentence_chunks_before_failing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class EmptyWholeNarrationCommunicate:
+        def __init__(self, text, voice, **kwargs):
+            self.text = text
+
+        async def stream(self):
+            if "First sentence" in self.text and "Second sentence" in self.text:
+                yield {"type": "audio", "data": b""}
+            else:
+                yield {"type": "audio", "data": b"sentence-mp3:" + self.text.encode("utf-8")}
+
+    class FakeEdgeModule:
+        Communicate = EmptyWholeNarrationCommunicate
+
+    durations = {"chunk_000.mp3": 1.5, "chunk_001.mp3": 1.5}
+    monkeypatch.setattr(
+        DualLanguageVoiceEngine, "_probe_audio_duration",
+        staticmethod(lambda path: durations.get(Path(path).name)),
+    )
+    monkeypatch.setattr(
+        "apex.providers.tts.engine.shutil.which",
+        lambda name: "/usr/bin/ffmpeg" if name == "ffmpeg" else None,
+    )
+
+    def fake_ffmpeg(command, **kwargs):
+        Path(command[-1]).write_bytes(b"combined-from-sentence-chunks")
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr("apex.providers.tts.engine.subprocess.run", fake_ffmpeg)
+    text = "First sentence explains the first point. Second sentence explains the second point."
+    audio, words = DualLanguageVoiceEngine(
+        edge_tts_module=FakeEdgeModule()
+    )._synthesize_edge(text, "en-US-Test", "+0%", "+0Hz")
+
+    assert audio == b"combined-from-sentence-chunks"
+    assert words and words[0].start_sec == pytest.approx(0.0)
+    assert words[-1].end_sec == pytest.approx(3.0)
+    assert all(
+        left.end_sec <= right.start_sec + 1e-6
+        for left, right in zip(words, words[1:])
+    )

@@ -29,6 +29,8 @@ from apex.core.schema import (
     ShotSpec,
 )
 from apex.core.topic_manager import mark_topic_used, resolve_topic
+from apex.core.timeline_builder import build_audio_first_timeline
+from apex.providers.tts.engine import DualLanguageVoiceEngine
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -614,3 +616,86 @@ def test_telegram_html_scorecard_escapes_dynamic_values_and_plain_text_is_defaul
     assert notifier.send_message("<b>broken</b>", parse_mode="HTML") is True
     assert retry_calls[0]["data"]["parse_mode"] == "HTML"
     assert "parse_mode" not in retry_calls[1]["data"]
+
+
+
+def test_edge_tts_sentence_chunk_fallback_drives_audio_first_timeline(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class FakeZeroBoundaryCommunicate:
+        def __init__(self, text, voice, **kwargs):
+            self.text = text
+
+        async def stream(self):
+            yield {"type": "audio", "data": b"mp3:" + self.text.encode("utf-8")}
+
+    class FakeEdgeModule:
+        Communicate = FakeZeroBoundaryCommunicate
+
+    durations = {
+        "chunk_000.mp3": 2.0,
+        "chunk_001.mp3": 2.0,
+        "chunk_002.mp3": 2.0,
+        "voice_en.mp3": 6.0,
+    }
+    monkeypatch.setattr(
+        DualLanguageVoiceEngine, "_probe_audio_duration",
+        staticmethod(lambda path: durations.get(Path(path).name)),
+    )
+    monkeypatch.setattr(
+        "apex.providers.tts.engine.shutil.which",
+        lambda name: "/usr/bin/ffmpeg" if name == "ffmpeg" else None,
+    )
+    ffmpeg_calls: list[list[str]] = []
+
+    def fake_ffmpeg(command, **kwargs):
+        ffmpeg_calls.append(list(command))
+        manifest = Path(command[command.index("-i") + 1])
+        assert len(manifest.read_text(encoding="utf-8").splitlines()) == 3
+        Path(command[-1]).write_bytes(b"concatenated-edge-tts-mp3")
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr("apex.providers.tts.engine.subprocess.run", fake_ffmpeg)
+
+    channel_config = load_channel_config("swc_documentary", repo_root=REPO_ROOT)
+    narration = (
+        "The first sentence establishes the reserve. "
+        "The second sentence follows the custody records. "
+        "The final sentence confirms the exposure."
+    )
+    track = DualLanguageVoiceEngine(
+        edge_tts_module=FakeEdgeModule()
+    ).synthesize_track(narration, "en", channel_config, tmp_path)
+
+    sentence_texts = DualLanguageVoiceEngine._sentence_chunks(track.narration_text)
+    assert len(sentence_texts) == 3
+    assert len(ffmpeg_calls) == 1
+    assert track.duration_sec == pytest.approx(6.0)
+    assert track.words[0].start_sec == pytest.approx(0.0)
+    assert track.words[-1].end_sec == pytest.approx(6.0)
+    assert all(
+        left.end_sec <= right.start_sec + 1e-6
+        for left, right in zip(track.words, track.words[1:])
+    )
+
+    smoke = _smoke_timeline(channel_config)
+    shots = [
+        smoke.shots[0].model_copy(update={"narration_en": sentence_texts[0]}),
+        smoke.shots[1].model_copy(update={"narration_en": sentence_texts[1]}),
+        smoke.shots[3].model_copy(update={
+            "act": "Climax", "mood": MoodTag.CLIMAX,
+            "narration_en": sentence_texts[2],
+        }),
+    ]
+    timeline = build_audio_first_timeline(
+        "stage4_edge_sentence_fallback",
+        "Edge TTS sentence-chunk timing regression",
+        channel_config,
+        track,
+        {},
+        shots,
+    )
+
+    assert [shot.start_sec for shot in timeline.shots] == pytest.approx([0.0, 2.0, 4.0])
+    assert [shot.end_sec for shot in timeline.shots] == pytest.approx([2.0, 4.0, 6.0])
+    assert timeline.climax_silence_window == {"start_sec": 2.0, "end_sec": 4.0}
