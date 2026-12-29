@@ -345,7 +345,7 @@ def test_four_track_audio_mix_uses_voice_music_ambience_and_real_sfx_fixture(tmp
     sfx = assets / "sfx"
     _write_audio(music / "music_act1.mp3", duration=2.0, frequency=180)
     _write_audio(music / "music_act2.mp3", duration=2.0, frequency=220)
-    (ambience / "subtle_room_tone.wav").unlink(missing_ok=True)
+    sfx.mkdir(parents=True, exist_ok=True)
     shutil.copy2(REPO_ROOT / "tools" / "sfx-kit" / "sounds" / "whooshes" / "whoosh-fast-medium.wav",
         sfx / "whoosh.wav")
     output = CinemaFinishingEngine().build_4track_audio_mix(
