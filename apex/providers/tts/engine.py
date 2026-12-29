@@ -70,16 +70,19 @@ class DualLanguageVoiceEngine:
                 factory = module.Kokoro
             else:
                 factory = self._kokoro_factory
-            if self._faster_whisper_model is None:
-                whisper_module = importlib.import_module("faster_whisper")
-                model = whisper_module.WhisperModel(
-                    os.environ.get("APEX_FASTER_WHISPER_MODEL", "small"),
-                    device=os.environ.get("APEX_WHISPER_DEVICE", "cpu"),
-                    compute_type=os.environ.get("APEX_WHISPER_COMPUTE_TYPE", "int8"),
-                )
-            else:
-                model = self._faster_whisper_model
-            return factory(str(model_file), str(voices_file)), model
+            kokoro = factory(str(model_file), str(voices_file))
+            model = self._faster_whisper_model
+            if model is None:
+                try:
+                    whisper_module = importlib.import_module("faster_whisper")
+                    model = whisper_module.WhisperModel(
+                        os.environ.get("APEX_FASTER_WHISPER_MODEL", "small"),
+                        device=os.environ.get("APEX_WHISPER_DEVICE", "cpu"),
+                        compute_type=os.environ.get("APEX_WHISPER_COMPUTE_TYPE", "int8"),
+                    )
+                except (ImportError, OSError, RuntimeError, AttributeError, TypeError):
+                    model = None
+            return kokoro, model
         except (ImportError, OSError, RuntimeError, AttributeError, TypeError):
             return None
 
@@ -162,6 +165,82 @@ class DualLanguageVoiceEngine:
             if not words:
                 raise RuntimeError("faster-whisper did not return word-level alignment for Kokoro audio.")
             return words, duration
+
+    @staticmethod
+    def _sentence_chunks(text: str) -> list[str]:
+        chunks = [part.strip() for part in re.split(r"(?<=[.!?।])\s+", text) if part.strip()]
+        return chunks or ([text.strip()] if text.strip() else [])
+
+    @staticmethod
+    def _chunk_word_timestamps(sentence: str, start_sec: float, duration_sec: float) -> list[WordTimestamp]:
+        tokens = re.findall(r"[^\s]+", sentence, flags=re.UNICODE)
+        if not tokens:
+            return []
+        weights = [max(1, len(re.sub(r"[^\w]", "", token, flags=re.UNICODE))) for token in tokens]
+        total = float(sum(weights))
+        cursor = float(start_sec)
+        result: list[WordTimestamp] = []
+        for token, weight in zip(tokens, weights):
+            word_duration = duration_sec * weight / total
+            end = cursor + word_duration
+            result.append(WordTimestamp(word=token, start_sec=round(cursor, 6), end_sec=round(end, 6)))
+            cursor = end
+        if result:
+            result[-1] = result[-1].model_copy(update={"end_sec": round(start_sec + duration_sec, 6)})
+        return result
+
+    @classmethod
+    def _kokoro_synthesize_sentence_chunks(
+        cls, kokoro: Any, text: str, voice: str, lang: str, output_mp3: Path
+    ) -> tuple[list[WordTimestamp], float]:
+        import numpy as np
+
+        chunks = cls._sentence_chunks(text)
+        audio_chunks: list[Any] = []
+        timestamps: list[WordTimestamp] = []
+        offset = 0.0
+        sample_rate: Optional[int] = None
+        for sentence in chunks:
+            samples, rate = kokoro.create(sentence, voice=voice, speed=1.0, lang=lang)
+            rate = int(rate)
+            array = np.asarray(samples, dtype=np.float32).reshape(-1)
+            if array.size == 0 or rate <= 0:
+                raise RuntimeError("Kokoro returned an empty sentence audio chunk.")
+            if sample_rate is None:
+                sample_rate = rate
+            elif sample_rate != rate:
+                raise RuntimeError("Kokoro changed sample rate between sentence chunks.")
+            chunk_duration = len(array) / float(rate)
+            if chunk_duration <= 0:
+                raise RuntimeError("Kokoro sentence chunk has invalid measured duration.")
+            timestamps.extend(cls._chunk_word_timestamps(sentence, offset, chunk_duration))
+            audio_chunks.append(array)
+            offset += chunk_duration
+        if sample_rate is None or not audio_chunks:
+            raise RuntimeError("Kokoro sentence chunker produced no audio.")
+        combined = np.concatenate(audio_chunks)
+        pcm = (np.clip(combined, -1.0, 1.0) * 32767.0).astype(np.int16)
+        with tempfile.TemporaryDirectory(prefix="apex_kokoro_chunks_") as temp_dir:
+            wav_path = Path(temp_dir) / "voice.wav"
+            with wave.open(str(wav_path), "wb") as wav_file:
+                wav_file.setnchannels(1)
+                wav_file.setsampwidth(2)
+                wav_file.setframerate(sample_rate)
+                wav_file.writeframes(pcm.tobytes())
+                measured_duration = wav_file.getnframes() / float(wav_file.getframerate())
+            ffmpeg = shutil.which("ffmpeg")
+            if not ffmpeg:
+                raise RuntimeError("Kokoro sentence-chunk synthesis requires ffmpeg to encode MP3.")
+            completed = subprocess.run(
+                [ffmpeg, "-nostdin", "-y", "-loglevel", "error", "-i", str(wav_path),
+                 "-codec:a", "libmp3lame", "-q:a", "2", "-f", "mp3", str(output_mp3)],
+                capture_output=True, text=True, check=False,
+            )
+            if completed.returncode != 0:
+                raise RuntimeError(f"ffmpeg MP3 encoding failed: {completed.stderr[-500:]}")
+        if not timestamps:
+            raise RuntimeError("Kokoro sentence-chunk timing produced no word timestamps.")
+        return timestamps, measured_duration
 
     @staticmethod
     def _format_srt_time(seconds: float) -> str:
@@ -281,7 +360,10 @@ class DualLanguageVoiceEngine:
         kokoro = self._kokoro_components() if voice_config.primary_provider == "kokoro_onnx" else None
         if kokoro is not None:
             try:
-                words, duration_sec = self._kokoro_synthesize(kokoro[0], kokoro[1], narration, voice, lang, audio_tmp)
+                if kokoro[1] is None:
+                    words, duration_sec = self._kokoro_synthesize_sentence_chunks(kokoro[0], narration, voice, lang, audio_tmp)
+                else:
+                    words, duration_sec = self._kokoro_synthesize(kokoro[0], kokoro[1], narration, voice, lang, audio_tmp)
                 audio_tmp.replace(audio_path)
                 provider_used = "kokoro_onnx"
             except (RuntimeError, OSError, ValueError, ImportError, TypeError):

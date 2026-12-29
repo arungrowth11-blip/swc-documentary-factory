@@ -88,7 +88,9 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: requirements.txt
+          cache-dependency-path: |
+            requirements.txt
+            requirements.apex.txt
 
       - name: Install FFmpeg and Python dependencies
         run: |
@@ -96,6 +98,9 @@ jobs:
           sudo apt-get install --yes ffmpeg
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
+          python -m pip install -r requirements.apex.txt
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
 
       - name: Restore working checkpoint
         uses: actions/cache@v4
