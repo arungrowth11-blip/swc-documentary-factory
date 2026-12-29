@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -325,17 +326,17 @@ def test_tournament_continues_after_first_providers_fail_and_uses_later_provider
     finally:
         client.close()
 
-    assert [item["provider"] for item in drafts] == ["mistral", "nvidia_nim", "deepseek"]
+    assert [item["provider"] for item in drafts] == ["deepseek", "mistral", "nvidia_nim"]
     called_hosts = [item[0] for item in calls]
+    assert "api.deepseek.com" in called_hosts
     assert "api.mistral.ai" in called_hosts
     assert "integrate.api.nvidia.com" in called_hosts
-    assert "api.deepseek.com" in called_hosts
+    assert "api.groq.com" not in called_hosts
+    assert "api.sambanova.ai" not in called_hosts
     assert "cloud.olakrutrim.com" not in called_hosts
     assert any(item["provider"] == "gemini" and item["status"] == "HTTP 404"
                for item in router.failure_diagnostics)
-    assert any(item["provider"] == "groq" and item["status"] == "HTTP 429"
-               for item in router.failure_diagnostics)
-    assert any(item["provider"] == "sambanova" and item["status"] == "HTTP 402"
+    assert any(item["provider"] == "openrouter" and item["status"] == "HTTP 404"
                for item in router.failure_diagnostics)
 
 
@@ -971,3 +972,182 @@ def test_edge_tts_empty_full_stream_still_tries_sentence_chunks_before_failing(
         left.end_sec <= right.start_sec + 1e-6
         for left, right in zip(words, words[1:])
     )
+
+
+
+def test_stage44_director_coerces_exact_live_malformed_shot_into_strict_shotspec() -> None:
+    live_shape = {
+        "beat": "Hook",
+        "narration": "Every year trillions vanish legally.",
+        "duration": 5.0,
+        "shot_id": "S001",
+        "scene_prompt": (
+            "Subject/Action: A towering glass bank vault at dusk acting as a global asset transfer node."
+        ),
+    }
+
+    class LiveFailureReplayRouter(FakeTournamentRouter):
+        def __init__(self):
+            super().__init__()
+            self.prompts = []
+
+        def generate_text(self, system_prompt, user_prompt, **kwargs):
+            self.prompts.append(user_prompt)
+            return json.dumps([live_shape]), "gemini"
+
+    router = LiveFailureReplayRouter()
+    shots = ScriptTournamentEngine(router).direct_cinema_scenes(
+        "Every year trillions vanish legally.", None, config(),
+        ResearchDossier(topic="financial flows"), force_custom_cta=True,
+    )
+
+    assert len(shots) == 1 and isinstance(shots[0], ShotSpec)
+    shot = shots[0]
+    assert shot.shot_id == "S001"
+    assert shot.act == "Hook" and shot.mood == MoodTag.HOOK_INTRIGUE
+    assert shot.start_sec == pytest.approx(0.0) and shot.end_sec == pytest.approx(5.0)
+    assert shot.narration_en == "Every year trillions vanish legally."
+    assert shot.scene_prompt is not None
+    assert len(shot.scene_prompt.subject_and_action) >= 15
+    assert len(shot.scene_prompt.environment_and_props) >= 15
+    assert len(shot.scene_prompt.camera_lens_and_angle) >= 12
+    assert len(shot.scene_prompt.lighting_and_atmosphere) >= 15
+    assert len(shot.scene_prompt.depth_layers.foreground) >= 8
+    assert len(shot.scene_prompt.depth_layers.midground) >= 8
+    assert len(shot.scene_prompt.depth_layers.background) >= 8
+    assert len(shot.scene_prompt.color_grade_notes) >= 10
+    assert shot.scene_prompt.camera_move.value == "slow_dolly_in"
+    for key in (
+        '"shot_id"', '"act"', '"mood"', '"engine"', '"fallback_engine"',
+        '"start_sec"', '"end_sec"', '"narration_en"', '"narration_hi"',
+        '"search_queries"', '"motion_template"', '"motion_data"', '"scene_prompt"',
+        '"ambience_bed"', '"sfx_cues"', '"j_cut_lead_sec"', '"depth_layers"',
+    ):
+        assert key in router.prompts[0]
+
+
+def test_stage44_director_retries_json_parse_error_with_verbatim_schema_repair() -> None:
+    valid = [{
+        "act": "Hook", "mood": "hook_intrigue", "engine": "parallax_25d",
+        "start_sec": 0, "end_sec": 5,
+        "narration_en": "A ledger reveals the mechanism.",
+        "scene_prompt": _scene_prompt_dict(),
+    }]
+
+    class RepairRouter(FakeTournamentRouter):
+        def __init__(self):
+            super().__init__()
+            self.prompts = []
+
+        def generate_text(self, system_prompt, user_prompt, **kwargs):
+            self.prompts.append(user_prompt)
+            if len(self.prompts) == 1:
+                return "{this is not valid JSON", "gemini"
+            return json.dumps(valid), "gemini"
+
+    router = RepairRouter()
+    shots = ScriptTournamentEngine(router).direct_cinema_scenes(
+        "A ledger reveals the mechanism.", None, config(),
+        ResearchDossier(topic="ledger"), force_custom_cta=True,
+    )
+    assert len(router.prompts) == 2
+    assert "Previous validation error (verbatim)" in router.prompts[1]
+    assert "JSON" in router.prompts[1]
+    assert isinstance(shots[0], ShotSpec)
+
+
+def test_stage44_long_form_direction_chunks_1500_words_and_caps_hero_shots() -> None:
+    sentences = []
+    for index in range(75):
+        sentences.append(" ".join(f"word{index}_{token}" for token in range(20)) + ".")
+    script = " ".join(sentences)
+    assert len(script.split()) == 1500
+    cfg = config().model_copy(update={
+        "target_duration_minutes": 10.5,
+        "shots_per_minute_min": 6,
+        "shots_per_minute_max": 8,
+        "max_hero_i2v_shots": 2,
+    })
+
+    class ChunkedDirectorRouter(FakeTournamentRouter):
+        def __init__(self):
+            super().__init__()
+            self.prompts = []
+            self.kwargs_seen = []
+
+        def generate_text(self, system_prompt, user_prompt, **kwargs):
+            self.prompts.append(user_prompt)
+            self.kwargs_seen.append(kwargs)
+            match = re.search(r"Desired shots in this chunk: (\d+)", user_prompt)
+            assert match is not None
+            desired = int(match.group(1))
+            generated = []
+            for index in range(desired):
+                generated.append({
+                    "shot_id": "S999",
+                    "act": "Hook" if index == 0 else "Investigation",
+                    "mood": "hook_intrigue" if index == 0 else "investigation",
+                    "engine": "hero_i2v",
+                    "start_sec": 0.0,
+                    "end_sec": 5.0,
+                    "narration_en": f"The documentary examines evidence beat {len(self.prompts)} {index}.",
+                    "scene_prompt": _scene_prompt_dict(),
+                })
+            return json.dumps(generated), "gemini"
+
+    router = ChunkedDirectorRouter()
+    shots = ScriptTournamentEngine(router).direct_cinema_scenes(
+        script, None, cfg, ResearchDossier(topic="long documentary"),
+    )
+
+    assert len(router.prompts) >= 5
+    assert all("Exact JSON schema example" in prompt for prompt in router.prompts)
+    assert all(kwargs.get("max_tokens", 0) > 1000 for kwargs in router.kwargs_seen)
+    assert [shot.shot_id for shot in shots] == [f"S{index:03d}" for index in range(1, len(shots) + 1)]
+    assert all(left.end_sec <= right.start_sec for left, right in zip(shots, shots[1:]))
+    assert sum(shot.engine == EngineType.HERO_I2V for shot in shots) <= cfg.max_hero_i2v_shots
+    assert shots[-1].engine == EngineType.REUSABLE_ASSET
+    assert shots[-1].reusable_asset_key == "cta_outro"
+
+
+def test_stage44_router_skips_groq_otpm_retry_and_fails_over_immediately() -> None:
+    calls = []
+    sleeps = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.host)
+        if request.url.host == "api.groq.com":
+            return httpx.Response(
+                429,
+                json={"error": {
+                    "message": "Request too large for model qwen/qwen3.8-27b on output tokens per minute (OTPM): Limit 1000, Requested 7000"
+                }},
+            )
+        return httpx.Response(
+            200,
+            json={"candidates": [{"content": {"parts": [{"text": "Recovered with Gemini"}]}}]},
+        )
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    router = FreeTierLLMRouter(
+        client,
+        env={"GROQ_API_KEY": "test-groq", "GEMINI_API_KEY": "test-gemini"},
+        min_interval_sec=0,
+        sleep=lambda seconds: sleeps.append(seconds),
+    )
+    try:
+        text, provider = router.generate_text(
+            "system", "high-output scene direction",
+            preferred_providers=["groq", "gemini"],
+            max_tokens=7000,
+        )
+    finally:
+        client.close()
+
+    assert text == "Recovered with Gemini" and provider == "gemini"
+    assert calls == ["api.groq.com", "generativelanguage.googleapis.com"]
+    assert sleeps == []
+    high_output_order = router._provider_order(None, max_tokens=7000)
+    assert high_output_order[:6] == [
+        "gemini", "openrouter", "deepseek", "mistral", "nvidia_nim", "groq"
+    ]

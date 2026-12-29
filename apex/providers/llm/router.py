@@ -308,12 +308,23 @@ class FreeTierLLMRouter:
         self._token_balance[provider] = max(0.0, tokens - 1.0)
         self._token_updated[provider] = now
 
-    def _provider_order(self, preferred: Optional[Sequence[str]]) -> list[str]:
+    def _provider_order(
+        self, preferred: Optional[Sequence[str]], *, max_tokens: int = 0
+    ) -> list[str]:
         if preferred is None:
+            if max_tokens > 1000:
+                high_output_order = (
+                    "gemini", "openrouter", "deepseek", "mistral", "nvidia_nim", "groq"
+                )
+                return list(high_output_order) + [
+                    provider for provider in self.PROVIDER_ORDER
+                    if provider not in high_output_order
+                ]
             return list(self.PROVIDER_ORDER)
         invalid = [provider for provider in preferred if provider not in self.PROVIDERS]
         if invalid:
             raise ValueError(f"Unknown LLM provider(s): {', '.join(invalid)}")
+        # An explicit caller order is an intentional override of automatic high-output routing.
         return list(dict.fromkeys(list(preferred) + [p for p in self.PROVIDER_ORDER if p not in preferred]))
 
     @staticmethod
@@ -594,6 +605,15 @@ class FreeTierLLMRouter:
             {"role": "user", "content": content},
         ]
 
+    @staticmethod
+    def _is_output_token_budget_limit(status_code: int, response_body: str) -> bool:
+        if status_code not in (429, 413):
+            return False
+        body = str(response_body or "").casefold()
+        return any(marker in body for marker in (
+            "output tokens per minute", "otpm", "request too large", "tokens per minute",
+        ))
+
     def _request_provider(
         self,
         provider: str,
@@ -665,6 +685,10 @@ class FreeTierLLMRouter:
             last_response = response
             if response.status_code in (401, 402, 403):
                 self.exhausted.add(provider)
+                raise ProviderHttpError(provider, model, response.status_code, response.text)
+            if self._is_output_token_budget_limit(response.status_code, response.text):
+                # OTPM / oversized-output responses are deterministic for this payload.
+                # Do not sleep or retry the same max_tokens request; let generate_text fail over.
                 raise ProviderHttpError(provider, model, response.status_code, response.text)
             if response.status_code == 429 and provider == "openrouter":
                 raise ProviderHttpError(provider, model, response.status_code, response.text)
@@ -754,6 +778,11 @@ class FreeTierLLMRouter:
                     status_code = int(match.group(1)) if match else None
                 if status_code in (404, 410):
                     self.dead_models[provider].add(model)
+                response_body = getattr(exc, "response_body", str(exc))
+                if self._is_output_token_budget_limit(int(status_code or 0), response_body):
+                    # Skip this provider for the oversized output call; never rotate its models
+                    # under the identical token budget.
+                    break
                 if provider in self.exhausted:
                     break
                 should_discover = status_code in (400, 404, 410) or (
@@ -790,7 +819,7 @@ class FreeTierLLMRouter:
         max_tokens: int = 4096,
     ) -> tuple[str, str]:
         errors: list[str] = []
-        for provider in self._provider_order(preferred_providers):
+        for provider in self._provider_order(preferred_providers, max_tokens=max_tokens):
             if provider not in self.available or provider in self.exhausted:
                 continue
             try:
@@ -819,7 +848,7 @@ class FreeTierLLMRouter:
             raise ValueError("max_competitors must be at least 1")
         self.failure_diagnostics.clear()
         drafts: list[dict[str, str]] = []
-        for provider in self.TOURNAMENT_ORDER:
+        for provider in self._provider_order(None, max_tokens=7000):
             if len(drafts) >= max_competitors:
                 break
             key_env = self.PROVIDERS[provider]["key_env"]
