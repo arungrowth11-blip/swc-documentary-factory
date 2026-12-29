@@ -147,7 +147,7 @@ class ScriptTournamentEngine:
                 "Rewrite the complete script, correcting every listed editorial failure and preserving supported facts. "
                 "Return narration text only. Do not add unsupported claims.\n"
                 f"Exact linter failures: {json.dumps(winner['errors'], ensure_ascii=False)}\n"
-                f"Truth ledger: {self._research_context(dossier)}\nCurrent script:\n{winner['text']}"
+                f"Truth ledger: {self._research_context(dossier)}\nCurrent script follows\n{winner['text']}"
             )
             try:
                 rewritten, used = self.router.generate_text(system_prompt, rewrite_prompt,
@@ -204,7 +204,7 @@ class ScriptTournamentEngine:
             "STOCK_SEMANTIC requires exactly three concrete visual search_queries (not abstract topics). "
             "Plan 0.4–0.8 second J-cut leads at act transitions, a named ambience_bed, and real SFX cues selected from "
             "whoosh, riser, impact, bass_drop, heartbeat. Include a Climax beat and final CTA.\n"
-            f"Narration EN:\n{script_en}\nHindi blocks: {json.dumps(script_hi_blocks or [], ensure_ascii=False)}\n"
+            f"English narration follows\n{script_en}\nHindi blocks: {json.dumps(script_hi_blocks or [], ensure_ascii=False)}\n"
             f"Truth ledger: {self._research_context(dossier)}\n"
         )
         raw, _provider = self.router.generate_text(
