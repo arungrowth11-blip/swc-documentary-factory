@@ -203,7 +203,7 @@ def test_hero_i2v_uses_native_wangp_api_with_discovered_lightning_lora(tmp_path,
         lambda source, destination, fps=24: Path(destination).write_bytes(b"normalized-wan-video"))
 
     result = run_hero_i2v(image, "A measured documentary camera move.", output, 2.0, fps=24)
-    assert result["status"] == "complete"
+    assert result["status"] == "complete", result
     assert result["engine"] == "wangp_python_api"
     assert result["lightning_lora"] == "wan2.2_i2v_lightning_4step.safetensors"
     assert captured["timeout"] == 780
