@@ -139,7 +139,14 @@ class KaggleCinemaWorker:
         command = [sys.executable, "-m", "apex.kaggle_worker.hero_i2v_wan",
             "--image", str(seed), "--prompt", prompt, "--out", str(destination),
             "--duration", str(shot.duration_sec), "--fps", "24", "--timeout-sec", "780"]
-        code, stdout, stderr = _run_child(command, cwd=self.repo_root, timeout=820)
+        try:
+            code, stdout, stderr = _run_child(command, cwd=self.repo_root, timeout=780)
+        except subprocess.TimeoutExpired:
+            return {"status": "fallback_required",
+                "reason": "Wan2GP child process exceeded the strict 780-second per-clip timeout."}
+        except OSError as exc:
+            return {"status": "fallback_required",
+                "reason": f"Wan2GP child process could not start: {type(exc).__name__}: {exc}"}
         report = _read_child_json(stdout)
         if code == 0 and report.get("status") == "complete" and destination.is_file():
             return report
