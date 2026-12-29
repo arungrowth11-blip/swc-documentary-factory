@@ -15,6 +15,9 @@ class ProviderSpec:
 PROVIDER_SPECS: tuple[ProviderSpec, ...] = (
     # LLM Tournament & Director Providers
     ProviderSpec("gemini", ("GEMINI_API_KEY",), "llm"),
+    ProviderSpec("github_models", ("GITHUB_TOKEN",), "llm"),
+    ProviderSpec("cloudflare_llm", ("CF_ACCOUNT_ID", "CF_API_TOKEN"), "llm"),
+    ProviderSpec("hf_router", ("HF_TOKEN",), "llm"),
     ProviderSpec("groq", ("GROQ_API_KEY",), "llm"),
     ProviderSpec("sambanova", ("SAMBANOVA_API_KEY",), "llm"),
     ProviderSpec("deepseek", ("DEEPSEEK_API_KEY",), "llm"),
@@ -44,6 +47,8 @@ PROVIDER_SPECS: tuple[ProviderSpec, ...] = (
 
 def is_provider_configured(spec: ProviderSpec, env: Optional[Dict[str, str]] = None) -> bool:
     source = env if env is not None else os.environ
+    if spec.name == "github_models":
+        return any(bool(source.get(name, "").strip()) for name in ("GITHUB_MODELS_TOKEN", "GITHUB_TOKEN"))
     return all(bool(source.get(var, "").strip()) for var in spec.env_vars)
 
 
@@ -65,7 +70,7 @@ def assert_minimum_production_secrets(env: Optional[Dict[str, str]] = None) -> N
     report = preflight_secrets_report(env=env)
     errors: List[str] = []
     if len(report["llm"]) < 1:
-        errors.append("At least 1 LLM provider secret is required (e.g., GEMINI_API_KEY or GROQ_API_KEY).")
+        errors.append("At least 1 LLM provider secret is required (e.g., GEMINI_API_KEY, GITHUB_TOKEN, or GROQ_API_KEY).")
     if len(report["vision"]) < 1:
         errors.append("At least 1 Vision QA provider is required (GEMINI_API_KEY / GROQ_API_KEY / SAMBANOVA_API_KEY).")
     if len(report["stock"]) < 1:

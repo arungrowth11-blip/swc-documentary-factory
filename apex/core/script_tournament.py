@@ -14,6 +14,49 @@ from apex.core.schema import (
 )
 
 
+def _extract_shot_list(parsed: Any) -> list[dict]:
+    """Unwrap director wrappers and return concrete shot objects."""
+    if isinstance(parsed, list):
+        return [item for item in parsed if isinstance(item, dict)]
+    if not isinstance(parsed, dict):
+        return []
+
+    wrapper_keys = (
+        "shots", "shotlist", "shot_list", "scenes", "storyboard",
+        "timeline", "items", "data",
+    )
+    for key in wrapper_keys:
+        if key in parsed:
+            found = _extract_shot_list(parsed[key])
+            if found:
+                return found
+    if any(key in parsed for key in ("shot_id", "narration", "narration_en")):
+        return [parsed]
+    for value in parsed.values():
+        if isinstance(value, (dict, list)):
+            found = _extract_shot_list(value)
+            if found:
+                return found
+    return []
+
+
+def _sanitize_director_preview(raw: Any) -> str:
+    """Return a short parse diagnostic with likely credentials redacted."""
+    preview = re.sub(r"[\x00-\x1f\x7f]+", " ", str(raw or ""))
+    preview = re.sub(r"(?i)\bBearer\s+[^\s,;]+", "Bearer [REDACTED]", preview)
+    preview = re.sub(
+        r"(?i)\b(?:gh[pousr]_|github_pat_|hf_|sk-|xox[baprs]-)[A-Za-z0-9._-]{12,}\b",
+        "[REDACTED]",
+        preview,
+    )
+    preview = re.sub(
+        r"(?i)\b(api[_-]?key|access[_-]?token|refresh[_-]?token|token|secret|password)\s*[:=]\s*[\"']?[^,\s\"'}]+",
+        r"\1=[REDACTED]",
+        preview,
+    )
+    return re.sub(r"\s+", " ", preview).strip()[:300]
+
+
 class ResearchDossier(BaseModel):
     topic: str = Field(..., min_length=2)
     verified_facts: List[Dict[str, str]] = Field(default_factory=list)
@@ -246,7 +289,8 @@ class ScriptTournamentEngine:
         return translated
 
     HIGH_OUTPUT_PROVIDER_ORDER = (
-        "gemini", "openrouter", "deepseek", "mistral", "nvidia_nim", "groq"
+        "gemini", "github_models", "groq", "openrouter", "deepseek",
+        "cloudflare_llm", "mistral", "hf_router", "nvidia_nim", "sambanova", "krutrim",
     )
 
     @staticmethod
@@ -638,7 +682,7 @@ class ScriptTournamentEngine:
             quotient + (1 if index < remainder else 0) for index in range(chunk_count)
         ]
 
-        schema_example = [{
+        schema_example = {"shots": [{
             "shot_id": "S001",
             "act": "Hook",
             "mood": "hook_intrigue",
@@ -672,7 +716,7 @@ class ScriptTournamentEngine:
             "ambience_bed": "subtle_archive_room_tone",
             "sfx_cues": ["whoosh"],
             "j_cut_lead_sec": 0.6,
-        }]
+        }]}
         exact_schema_json = json.dumps(schema_example, ensure_ascii=False, separators=(",", ":"))
         all_shots: list[ShotSpec] = []
         cursor_sec = 0.0
@@ -684,7 +728,8 @@ class ScriptTournamentEngine:
             chunk_hindi = hindi_chunks[chunk_index] if chunk_index < len(hindi_chunks) else []
             prompt = (
                 "Act as an expert documentary AI Scene Director. Convert ONLY the supplied narration chunk "
-                "into beat-aligned structured shots. Return ONLY a JSON array. Every array item must contain "
+                'into beat-aligned structured shots. Return ONLY a JSON object with one key "shots" whose value '
+                "is a JSON array. Every array item must contain "
                 "EVERY key in the exact ShotSpec example below; do not rename keys or omit nullable fields. "
                 "scene_prompt MUST be a nested JSON object, never a string.\n"
                 f"Exact JSON schema example (all keys are mandatory in every shot): {exact_schema_json}\n"
@@ -716,28 +761,59 @@ class ScriptTournamentEngine:
             )
             repair_error = ""
             chunk_shots: list[ShotSpec] = []
+            failed_providers: set[str] = set()
             for repair_attempt in range(3):
                 request_prompt = prompt
                 if repair_error:
                     request_prompt += (
-                        "\nSCHEMA REPAIR RETRY. Correct every listed issue and return the complete corrected "
-                        "JSON shot array. Previous validation error (verbatim):\n"
+                        "\nSCHEMA REPAIR RETRY. Correct every listed issue and return the complete "
+                        "JSON object with a non-empty \"shots\" array. Previous validation error (verbatim):\n"
                         + repair_error + "\nDo not explain; return JSON only."
                     )
-                raw, _provider = self.router.generate_text(
-                    system_prompt,
-                    request_prompt,
-                    preferred_providers=list(self.HIGH_OUTPUT_PROVIDER_ORDER),
-                    expect_json=False,
-                    temperature=0.15 if repair_attempt else 0.2,
-                    max_tokens=max(2500, min(5500, desired_shots * 350)),
-                )
+                used_provider = "<unknown>"
+                diagnostics = getattr(self.router, "failure_diagnostics", [])
+                diagnostics_before = len(diagnostics) if isinstance(diagnostics, list) else 0
                 try:
-                    data = self.router.extract_json_payload(raw)
-                    if isinstance(data, dict):
-                        data = data.get("shots")
-                    if not isinstance(data, list) or not data:
-                        raise ValueError("Cinema Scene Director must return a non-empty JSON shot array.")
+                    preferred = [
+                        provider for provider in self.HIGH_OUTPUT_PROVIDER_ORDER
+                        if provider not in failed_providers
+                    ]
+                    raw, used_provider = self.router.generate_text(
+                        system_prompt,
+                        request_prompt,
+                        preferred_providers=preferred,
+                        exclude_providers=tuple(sorted(failed_providers)),
+                        preserve_raw_json_on_parse_error=True,
+                        expect_json=True,
+                        temperature=0.15 if repair_attempt else 0.2,
+                        max_tokens=6000 if chunk_count > 1 else 4096,
+                    )
+                    try:
+                        parsed = self.router.extract_json_payload(raw)
+                    except (ValueError, TypeError, json.JSONDecodeError) as parse_exc:
+                        preview = _sanitize_director_preview(raw)
+                        print(
+                            f"[APEX Director parse-fail] provider={used_provider} "
+                            f"model={getattr(self.router, 'last_successful_models', {}).get(used_provider, '<unknown>')} "
+                            f"raw_preview={preview}"
+                        )
+                        failed_providers.add(used_provider)
+                        raise ValueError(
+                            "Cinema Scene Director must return a non-empty JSON shot array."
+                        ) from parse_exc
+
+                    data = _extract_shot_list(parsed)
+                    if not data:
+                        preview = _sanitize_director_preview(raw)
+                        print(
+                            f"[APEX Director parse-fail] provider={used_provider} "
+                            f"model={getattr(self.router, 'last_successful_models', {}).get(used_provider, '<unknown>')} "
+                            f"raw_preview={preview}"
+                        )
+                        failed_providers.add(used_provider)
+                        raise ValueError(
+                            "Cinema Scene Director must return a non-empty JSON shot array."
+                        )
 
                     candidate_shots: list[ShotSpec] = []
                     candidate_cursor = cursor_sec
@@ -777,7 +853,15 @@ class ScriptTournamentEngine:
                     chunk_shots = candidate_shots
                     cursor_sec = candidate_cursor
                     break
-                except (ValidationError, ValueError, TypeError, json.JSONDecodeError) as exc:
+                except (ValidationError, ValueError, TypeError, RuntimeError, json.JSONDecodeError) as exc:
+                    if used_provider != "<unknown>":
+                        failed_providers.add(used_provider)
+                    diagnostic_items = getattr(self.router, "failure_diagnostics", [])
+                    if isinstance(diagnostic_items, list):
+                        for item in diagnostic_items[diagnostics_before:]:
+                            provider_name = item.get("provider") if isinstance(item, dict) else None
+                            if provider_name:
+                                failed_providers.add(str(provider_name))
                     repair_error = str(exc)
                     if repair_attempt >= 2:
                         raise ValueError(

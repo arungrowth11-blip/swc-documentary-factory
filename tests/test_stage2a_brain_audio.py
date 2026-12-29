@@ -10,6 +10,7 @@ import httpx
 import pytest
 
 from apex.core.config_loader import load_channel_config
+from apex.core import secrets_registry
 from apex.core.editorial_linter import lint_script, normalize_for_tts
 from apex.core.phase_a_runner import PhaseARunner
 from apex.core.schema import DirectorCheckResult, EngineType, LanguageTrack, MoodTag, ShotSpec, WordTimestamp
@@ -282,19 +283,27 @@ def test_audio_first_timeline_has_exact_word_cuts_no_gaps_and_json_roundtrip(tmp
 
 
 def _all_llm_env() -> dict[str, str]:
-    return {
-        FreeTierLLMRouter.PROVIDERS[provider]["key_env"]: f"test-{provider}"
-        for provider in FreeTierLLMRouter.PROVIDER_ORDER
-    }
+    env: dict[str, str] = {}
+    for provider in FreeTierLLMRouter.PROVIDER_ORDER:
+        definition = FreeTierLLMRouter.PROVIDERS[provider]
+        env[definition["key_env"]] = f"test-{provider}"
+        for alias in definition.get("key_envs", ()):
+            env[alias] = f"test-{provider}-alias"
+        account_env = definition.get("account_env")
+        if account_env:
+            env[account_env] = f"test-{provider}-account"
+    return env
 
 
 def test_tournament_continues_after_first_providers_fail_and_uses_later_providers(tmp_path: Path) -> None:
     calls: list[tuple[str, str, str]] = []
     statuses = {
         "generativelanguage.googleapis.com": 404,
+        "models.github.ai": 403,
         "api.groq.com": 429,
-        "api.sambanova.ai": 402,
         "openrouter.ai": 404,
+        "api.deepseek.com": 404,
+        "api.cloudflare.com": 404,
     }
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -326,15 +335,20 @@ def test_tournament_continues_after_first_providers_fail_and_uses_later_provider
     finally:
         client.close()
 
-    assert [item["provider"] for item in drafts] == ["deepseek", "mistral", "nvidia_nim"]
+    assert [item["provider"] for item in drafts] == ["mistral", "hf_router", "nvidia_nim"]
     called_hosts = [item[0] for item in calls]
+    assert "models.github.ai" in called_hosts
+    assert "api.cloudflare.com" in called_hosts
     assert "api.deepseek.com" in called_hosts
     assert "api.mistral.ai" in called_hosts
+    assert "router.huggingface.co" in called_hosts
     assert "integrate.api.nvidia.com" in called_hosts
-    assert "api.groq.com" not in called_hosts
+    assert "api.groq.com" in called_hosts
     assert "api.sambanova.ai" not in called_hosts
     assert "cloud.olakrutrim.com" not in called_hosts
     assert any(item["provider"] == "gemini" and item["status"] == "HTTP 404"
+               for item in router.failure_diagnostics)
+    assert any(item["provider"] == "github_models" and item["status"] == "HTTP 403"
                for item in router.failure_diagnostics)
     assert any(item["provider"] == "openrouter" and item["status"] == "HTTP 404"
                for item in router.failure_diagnostics)
@@ -343,12 +357,15 @@ def test_tournament_continues_after_first_providers_fail_and_uses_later_provider
 def test_tournament_zero_success_error_contains_all_provider_diagnostics(tmp_path: Path) -> None:
     statuses = {
         "generativelanguage.googleapis.com": 404,
+        "models.github.ai": 401,
         "api.groq.com": 429,
-        "api.sambanova.ai": 402,
         "openrouter.ai": 404,
-        "api.mistral.ai": 404,
-        "integrate.api.nvidia.com": 404,
         "api.deepseek.com": 404,
+        "api.cloudflare.com": 429,
+        "api.mistral.ai": 404,
+        "router.huggingface.co": 404,
+        "integrate.api.nvidia.com": 404,
+        "api.sambanova.ai": 402,
         "cloud.olakrutrim.com": 404,
     }
 
@@ -518,12 +535,15 @@ def test_apex_studio_step_wires_every_provider_secret_and_runs_nonfatal_probe() 
     assert "python -m apex.providers.llm.router --probe" in probe
     required = (
         "GEMINI_API_KEY", "GROQ_API_KEY", "SAMBANOVA_API_KEY", "OPENROUTER_API_KEY",
-        "MISTRAL_API_KEY", "DEEPSEEK_API_KEY", "NVIDIA_API_KEY", "KRUTRIM_API_KEY",
+        "MISTRAL_API_KEY", "DEEPSEEK_API_KEY", "NVIDIA_API_KEY", "KRUTRIM_API_KEY", "GITHUB_TOKEN",
         "CF_ACCOUNT_ID", "CF_API_TOKEN", "HF_TOKEN", "PIXABAY_API_KEY",
         "COVERR_API_KEY", "APIFY_TOKEN", "PEXELS_API_KEY",
     )
     for name in required:
         assert f"{name}: ${{{{ secrets.{name} }}}}" in phase_step
+    assert "GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}" in probe
+    assert "GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}" in phase_step
+    assert "models: read" in workflow
 
 
 def test_router_probe_cli_is_informational_and_reports_configured_provider_status(
@@ -1043,7 +1063,7 @@ def test_stage44_director_retries_json_parse_error_with_verbatim_schema_repair()
             self.prompts.append(user_prompt)
             if len(self.prompts) == 1:
                 return "{this is not valid JSON", "gemini"
-            return json.dumps(valid), "gemini"
+            return json.dumps(valid), "github_models"
 
     router = RepairRouter()
     shots = ScriptTournamentEngine(router).direct_cinema_scenes(
@@ -1148,6 +1168,225 @@ def test_stage44_router_skips_groq_otpm_retry_and_fails_over_immediately() -> No
     assert calls == ["api.groq.com", "generativelanguage.googleapis.com"]
     assert sleeps == []
     high_output_order = router._provider_order(None, max_tokens=7000)
-    assert high_output_order[:6] == [
-        "gemini", "openrouter", "deepseek", "mistral", "nvidia_nim", "groq"
+    assert high_output_order == [
+        "gemini", "github_models", "groq", "openrouter", "deepseek",
+        "cloudflare_llm", "mistral", "hf_router", "nvidia_nim", "sambanova", "krutrim",
     ]
+
+
+
+def test_stage45_json_extraction_unwraps_think_wrappers_and_salvages_truncated_shot_arrays() -> None:
+    from apex.core.script_tournament import _extract_shot_list
+
+    first = {"shot_id": "S001", "narration_en": "The first record enters the archive."}
+    second = {"shot_id": "S002", "narration": "The second record changes the timeline."}
+    wrapped = (
+        "<think>Reasoning that must be removed before parsing.</think>" + chr(10)
+        + "The response is below." + chr(10)
+        + chr(96) * 3 + "json" + chr(10)
+        + json.dumps({"shots": [first, second]})
+        + chr(10) + chr(96) * 3 + chr(10) + "End of response."
+    )
+    assert _extract_shot_list(FreeTierLLMRouter.extract_json_payload(wrapped)) == [first, second]
+    assert _extract_shot_list({"shotlist": [first, second]}) == [first, second]
+    assert _extract_shot_list({"package": {"shots": [first, second]}}) == [first, second]
+
+    truncated = (
+        "Director output: ["
+        + json.dumps(first)
+        + ", "
+        + json.dumps(second)
+        + ', {"shot_id":"S003","narration_en":"unfinished final shot'
+    )
+    recovered = FreeTierLLMRouter.extract_json_payload(truncated)
+    assert isinstance(recovered, list)
+    assert _extract_shot_list(recovered) == [first, second]
+
+
+def test_stage45_director_rotates_provider_after_parse_failure_and_redacts_preview(capsys) -> None:
+    valid_shot = {
+        "shot_id": "S001", "act": "Hook", "mood": "hook_intrigue",
+        "engine": "parallax_25d", "start_sec": 0, "end_sec": 5,
+        "narration_en": "The archive reveals the original record.",
+        "scene_prompt": _scene_prompt_dict(),
+    }
+
+    class RotatingRouter(FakeTournamentRouter):
+        def __init__(self):
+            super().__init__()
+            self.director_calls = []
+            self.last_successful_models = {}
+
+        def generate_text(self, system_prompt, user_prompt, **kwargs):
+            self.director_calls.append(kwargs)
+            if len(self.director_calls) == 1:
+                test_credential = "ghp_" + "secretValueMustNeverAppear123"
+                return "Not JSON. Authorization: Bearer " + test_credential, "gemini"
+            return json.dumps({"package": {"shots": [valid_shot]}}), "github_models"
+
+    router = RotatingRouter()
+    shots = ScriptTournamentEngine(router).direct_cinema_scenes(
+        "The archive reveals the original record.", None, config(),
+        ResearchDossier(topic="archive"), force_custom_cta=True,
+    )
+    assert len(shots) == 1 and isinstance(shots[0], ShotSpec)
+    assert len(router.director_calls) == 2
+    assert router.director_calls[0]["expect_json"] is True
+    assert router.director_calls[0]["max_tokens"] == 4096
+    assert router.director_calls[1]["preferred_providers"][0] == "github_models"
+    assert "gemini" in router.director_calls[1]["exclude_providers"]
+    assert router.director_calls[1]["max_tokens"] == 4096
+    output = capsys.readouterr().out
+    assert "[APEX Director parse-fail] provider=gemini" in output
+    assert "Bearer [REDACTED]" in output
+    assert "ghp_secretValueMustNeverAppear123" not in output
+
+
+def test_stage45_free_provider_secrets_are_registered_and_github_token_counts_as_llm() -> None:
+    specs = {item.name: item for item in secrets_registry.PROVIDER_SPECS}
+    assert specs["github_models"].env_vars == ("GITHUB_TOKEN",)
+    assert specs["cloudflare_llm"].env_vars == ("CF_ACCOUNT_ID", "CF_API_TOKEN")
+    assert specs["hf_router"].env_vars == ("HF_TOKEN",)
+    env = {
+        "GITHUB_TOKEN": "test-github-token",
+        "CF_ACCOUNT_ID": "test-account",
+        "CF_API_TOKEN": "test-cloudflare-token",
+        "HF_TOKEN": "test-hf-token",
+    }
+    available = secrets_registry.get_available_providers("llm", env=env)
+    assert all(provider in available for provider in ("github_models", "cloudflare_llm", "hf_router"))
+    assert "github_models" in secrets_registry.preflight_secrets_report(env)["llm"]
+    alias_only = {"GITHUB_MODELS_TOKEN": "test-alias-token"}
+    assert "github_models" in secrets_registry.get_available_providers("llm", env=alias_only)
+
+
+@pytest.mark.parametrize(
+    ("provider", "host", "path", "env", "expected_model", "token"),
+    [
+        (
+            "github_models", "models.github.ai", "/inference/chat/completions",
+            {"GITHUB_TOKEN": "github-test-token"},
+            "openai/gpt-4o-mini", "github-test-token",
+        ),
+        (
+            "cloudflare_llm", "api.cloudflare.com",
+            "/client/v4/accounts/test-cf-account/ai/v1/chat/completions",
+            {"CF_ACCOUNT_ID": "test-cf-account", "CF_API_TOKEN": "cloudflare-test-token"},
+            "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "cloudflare-test-token",
+        ),
+        (
+            "hf_router", "router.huggingface.co", "/v1/chat/completions",
+            {"HF_TOKEN": "hf-test-token"},
+            "Qwen/Qwen2.5-72B-Instruct", "hf-test-token",
+        ),
+    ],
+)
+def test_stage45_free_provider_requests_use_exact_openai_compatible_endpoints(
+    provider, host, path, env, expected_model, token, tmp_path: Path
+) -> None:
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        assert request.url.host == host and request.url.path == path
+        assert request.headers["authorization"] == f"Bearer {token}"
+        body = json.loads(request.content)
+        assert body["model"] == expected_model
+        assert isinstance(body["messages"], list) and body["messages"]
+        return httpx.Response(200, json={"choices": [{"message": {"content": "provider response"}}]})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    router = FreeTierLLMRouter(
+        client, env=env, min_interval_sec=0,
+        sleep=lambda _seconds: None, cache_dir=tmp_path / provider,
+    )
+    try:
+        output, selected = router.generate_text(
+            "system", "reply", preferred_providers=[provider], max_tokens=64,
+        )
+    finally:
+        client.close()
+    assert selected == provider and output == "provider response"
+    assert len(seen) == 1
+
+
+@pytest.mark.parametrize(
+    ("provider", "status", "host"),
+    [
+        ("github_models", 401, "models.github.ai"),
+        ("github_models", 403, "models.github.ai"),
+        ("github_models", 429, "models.github.ai"),
+        ("cloudflare_llm", 401, "api.cloudflare.com"),
+        ("cloudflare_llm", 403, "api.cloudflare.com"),
+        ("cloudflare_llm", 429, "api.cloudflare.com"),
+        ("hf_router", 401, "router.huggingface.co"),
+        ("hf_router", 403, "router.huggingface.co"),
+        ("hf_router", 429, "router.huggingface.co"),
+    ],
+)
+def test_stage45_free_provider_auth_and_rate_limit_failures_trip_circuit_and_fail_over(
+    provider, status, host, tmp_path: Path
+) -> None:
+    env = {"GROQ_API_KEY": "groq-fallback-token"}
+    if provider == "github_models":
+        env["GITHUB_TOKEN"] = "github-test-token"
+    elif provider == "cloudflare_llm":
+        env.update({"CF_ACCOUNT_ID": "test-account", "CF_API_TOKEN": "cloudflare-test-token"})
+    else:
+        env["HF_TOKEN"] = "hf-test-token"
+
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.host)
+        if request.url.host == host:
+            return httpx.Response(status, json={"error": "access unavailable"})
+        return httpx.Response(200, json={"choices": [{"message": {"content": "groq fallback"}}]})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    router = FreeTierLLMRouter(
+        client, env=env, min_interval_sec=0,
+        sleep=lambda _seconds: None, cache_dir=tmp_path / f"{provider}-{status}",
+    )
+    try:
+        output, selected = router.generate_text(
+            "system", "reply", preferred_providers=[provider, "groq"], max_tokens=32,
+        )
+    finally:
+        client.close()
+
+    assert selected == "groq" and output == "groq fallback"
+    assert provider in router.exhausted
+    assert host in calls and "api.groq.com" in calls
+
+
+def test_stage45_gemini_json_mode_falls_back_only_when_model_rejects_mime_field(tmp_path: Path) -> None:
+    request_configs = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "POST":
+            config_value = json.loads(request.content)["generationConfig"]
+            request_configs.append(dict(config_value))
+            if "responseMimeType" in config_value:
+                return httpx.Response(400, json={"error": "Unknown field responseMimeType"})
+            return httpx.Response(
+                200,
+                json={"candidates": [{"content": {"parts": [{"text": json.dumps({"shots": []})}]}}]},
+            )
+        return httpx.Response(200, json={"models": []})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    router = FreeTierLLMRouter(
+        client, env={"GEMINI_API_KEY": "test-gemini"},
+        min_interval_sec=0, cache_dir=tmp_path,
+    )
+    try:
+        output, provider = router.generate_text(
+            "system", "return JSON", preferred_providers=["gemini"],
+            expect_json=True, max_tokens=64,
+        )
+    finally:
+        client.close()
+    assert provider == "gemini" and json.loads(output) == {"shots": []}
+    assert request_configs[0]["responseMimeType"] == "application/json"
+    assert "responseMimeType" not in request_configs[1]

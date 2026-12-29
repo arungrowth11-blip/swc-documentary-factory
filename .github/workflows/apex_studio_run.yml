@@ -35,6 +35,7 @@ on:
 
 permissions:
   contents: write
+  models: read
 
 concurrency:
   group: apex-studio-${{ inputs.channel_id }}
@@ -112,6 +113,7 @@ jobs:
       - name: Probe configured LLM providers (10-second request timeout)
         continue-on-error: true
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           SAMBANOVA_API_KEY: ${{ secrets.SAMBANOVA_API_KEY }}
@@ -123,6 +125,7 @@ jobs:
         run: python -m apex.providers.llm.router --probe
       - name: Build and validate Phase A secret-free bundle
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           SAMBANOVA_API_KEY: ${{ secrets.SAMBANOVA_API_KEY }}
