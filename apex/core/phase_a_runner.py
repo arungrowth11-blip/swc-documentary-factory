@@ -41,8 +41,8 @@ SECRET_VALUE_PATTERNS = (
     re.compile(r"(?i)\bgh[pousr]_[A-Za-z0-9]{20,}\b"),
     re.compile(r"(?i)\bxox[baprs]-[A-Za-z0-9-]{20,}\b"),
     re.compile(r"\b[0-9]{8,}:[A-Za-z0-9_-]{25,}\b"),
-    re.compile(r'''(?im)\b(?:[A-Z0-9_]*(?:API_KEY|TOKEN|SECRET|PASSWORD|PRIVATE_KEY))\s*[:=]\s*["']([A-Za-z0-9_./+=:-]{12,})["']'''),
-    re.compile(r'''(?im)\b(?:[A-Z0-9_]*(?:API_KEY|TOKEN|SECRET|PASSWORD|PRIVATE_KEY))\s*[:=]\s*([A-Za-z0-9_./+=:-]{24,})\s*(?:\#.*)?
+    re.compile(r"(?im)\b(?:[A-Z0-9_]*(?:API_KEY|TOKEN|SECRET|PASSWORD|PRIVATE_KEY))\s*[:=]\s*['\"]([A-Za-z0-9_./+=:-]{12,})['\"]"),
+    re.compile(r"(?im)\b(?:[A-Z0-9_]*(?:API_KEY|TOKEN|SECRET|PASSWORD|PRIVATE_KEY))\s*[:=]\s*([A-Za-z0-9_./+=:-]{24,})\s*(?:#.*)?$"),
 )
 
 
