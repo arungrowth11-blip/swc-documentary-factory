@@ -89,7 +89,7 @@ def _generate_realvis(prompt: str, negative_prompt: str, width: int, height: int
     pipe.enable_model_cpu_offload()
     try:
         gen_width, gen_height = _generation_dimensions(width, height)
-    result = pipe(
+        result = pipe(
             prompt=prompt, negative_prompt=negative_prompt,
             width=gen_width, height=gen_height,
             num_inference_steps=28, guidance_scale=5.0,

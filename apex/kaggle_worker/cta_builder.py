@@ -144,7 +144,7 @@ def _hybrid_overlay(master_clip: Path, shot: ShotSpec, output: Path, duration: f
             draw.text((left + 30, top + 82), subtitle[:90], font=body_font, fill=(212, 175, 55, alpha))
             canvas.save(root / f"overlay_{frame:06d}.png", format="PNG")
         completed = subprocess.run(
-            [ffmpeg, "-nostdin", "-y", "-loglevel", "error", "-i", str(master_clip),
+            [ffmpeg, "-nostdin", "-y", "-loglevel", "error", "-stream_loop", "-1", "-i", str(master_clip),
              "-framerate", str(fps), "-i", str(root / "overlay_%06d.png"),
              "-filter_complex", "[0:v][1:v]overlay=0:0:shortest=1:format=auto,format=yuv420p[v]",
              "-map", "[v]", "-an", "-t", f"{duration:.3f}", "-c:v", "libx264", "-preset", "fast",
