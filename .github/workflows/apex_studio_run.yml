@@ -1,0 +1,169 @@
+name: APEX Studio — Phase A and Kaggle GPU Dispatch
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel_id:
+        description: "Channel ID matching channels/<channel_id>/channel.yaml (e.g. swc_documentary)"
+        type: string
+        default: "swc_documentary"
+        required: true
+      topic:
+        description: Documentary topic or AUTO to pick from queue
+        type: string
+        default: AUTO
+        required: true
+      mode:
+        description: Production mode
+        type: choice
+        options:
+          - smoke_test_60s
+          - full_production
+          - fix_shot_only
+        default: smoke_test_60s
+        required: true
+      fix_shot_id:
+        description: Optional shot ID e.g. S014 when mode=fix_shot_only
+        type: string
+        default: ""
+        required: false
+      force_custom_cta:
+        description: Force a custom CTA for this production
+        type: boolean
+        default: false
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apex-studio-${{ inputs.channel_id }}
+  cancel-in-progress: false
+
+jobs:
+  phase-a-dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      CHANNEL_ID: ${{ inputs.channel_id }}
+      TOPIC: ${{ inputs.topic }}
+      MODE: ${{ inputs.mode }}
+      FIX_SHOT_ID: ${{ inputs.fix_shot_id }}
+      FORCE_CUSTOM_CTA: ${{ inputs.force_custom_cta }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      SAMBANOVA_API_KEY: ${{ secrets.SAMBANOVA_API_KEY }}
+      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+      KRUTRIM_API_KEY: ${{ secrets.KRUTRIM_API_KEY }}
+      NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+      CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+      COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
+      APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+      PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate requested channel before installing dependencies
+        env:
+          CHANNEL_ID: ${{ inputs.channel_id }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$CHANNEL_ID" =~ ^[a-z0-9][a-z0-9_-]{1,48}$ ]]; then
+            echo "Invalid channel ID: $CHANNEL_ID" >&2
+            exit 1
+          fi
+          if [[ ! -f "channels/$CHANNEL_ID/channel.yaml" ]]; then
+            echo "Channel config not found: channels/$CHANNEL_ID/channel.yaml" >&2
+            echo "Available channels:" >&2
+            find channels -mindepth 1 -maxdepth 1 -type d -printf ' - %f\n' | sort >&2
+            exit 1
+          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install production dependencies
+        run: |
+          set -euo pipefail
+          if command -v ffmpeg >/dev/null 2>&1; then
+            ffmpeg -version | head -n 1
+          else
+            sudo apt-get update -o Acquire::Retries=2 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          python -m pip install --upgrade pip
+          pip install -r requirements.apex.txt playwright kaggle
+          playwright install chromium --with-deps
+      - name: Pull reusable CTA release asset when available
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p channels/"$CHANNEL_ID"/assets/reusable
+          gh release download apex-reusable-assets --pattern 'swc_cta_master_1080p24.mp4' \
+            --dir channels/"$CHANNEL_ID"/assets/reusable || echo "No reusable CTA release asset exists yet."
+      - name: Build and validate Phase A secret-free bundle
+        run: |
+          set -euo pipefail
+          args=(--channel "$CHANNEL_ID" --topic "$TOPIC" --mode "$MODE" --work-dir "working/apex/$CHANNEL_ID")
+          if [[ -n "$FIX_SHOT_ID" ]]; then args+=(--fix-shot-id "$FIX_SHOT_ID"); fi
+          if [[ "$FORCE_CUSTOM_CTA" == "true" ]]; then args+=(--force-custom-cta); fi
+          python -m apex.core.phase_a_runner "${args[@]}"
+          test -f "working/apex/$CHANNEL_ID/kaggle_bundle/bundle_manifest.json"
+          test -f "working/apex/$CHANNEL_ID/kaggle_bundle/apex_src/apex/__init__.py"
+      - name: Persist used topic to repository
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "channels/$CHANNEL_ID/used_topics.json"
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(apex): record used topic for $CHANNEL_ID"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+      - name: Dispatch private Kaggle dataset and GPU kernel without polling
+        run: |
+          set -euo pipefail
+          project_id="$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["project_id"])' "working/apex/$CHANNEL_ID/kaggle_bundle/bundle_manifest.json")"
+          python -m apex.core.kaggle_dispatcher \
+            --bundle-dir "working/apex/$CHANNEL_ID/kaggle_bundle" \
+            --kernel-dir "working/apex/$CHANNEL_ID/kaggle_kernel" \
+            --channel-id "$CHANNEL_ID" --project-id "$project_id" \
+            > working/apex/"$CHANNEL_ID"/dispatch_cli.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("working/apex") / __import__("os").environ["CHANNEL_ID"]
+          bundle = json.loads((root / "kaggle_bundle" / "bundle_manifest.json").read_text())
+          launched = json.loads((root / "dispatch_cli.json").read_text())
+          required = ("project_id", "channel_id", "dataset_slug", "kernel_slug", "dispatched_at")
+          if any(not launched.get(key) for key in required):
+              raise SystemExit("Kaggle dispatcher did not return the full unique project dispatch record.")
+          if launched["project_id"] != bundle["project_id"] or launched["channel_id"] != bundle["channel"]:
+              raise SystemExit("Kaggle dispatcher identity does not match the bundle manifest.")
+          (root / "phase_a_dispatch.json").write_text(json.dumps(launched, indent=2) + "\n")
+          print(json.dumps(state))
+          PY
+      - name: Create draft release for Phase C state
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          root="working/apex/$CHANNEL_ID"
+          project_id="$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["project_id"])' "$root/phase_a_dispatch.json")"
+          release_tag="apex-$project_id-$GITHUB_RUN_ID"
+          gh release create "$release_tag" --draft --title "APEX Production $project_id" \
+            --notes "Phase A complete. Kaggle GPU kernel dispatched; Phase C collector will deliver validated masters."
+          gh release upload "$release_tag" "$root/phase_a_dispatch.json"
+      - name: Send Phase A dispatch alert
+        continue-on-error: true
+        run: |
+          python -m apex.core.delivery telegram-message \
+            --text "APEX Phase A complete — Kaggle GPU worker launched for $CHANNEL_ID. Mode: $MODE. Topic: $TOPIC"

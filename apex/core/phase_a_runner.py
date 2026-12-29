@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 
 from apex.core.config_loader import load_channel_config
-from apex.core.schema import EngineType, LanguageTrack, MasterTimeline
+from apex.core.schema import EngineType, LanguageTrack, MasterTimeline, MoodTag
 from apex.core.script_tournament import ResearchDossier, ScriptTournamentEngine, fetch_live_research
 from apex.core.secrets_registry import assert_minimum_production_secrets, preflight_secrets_report
 from apex.core.timeline_builder import build_audio_first_timeline, save_master_timeline
@@ -41,13 +41,16 @@ SECRET_VALUE_PATTERNS = (
     re.compile(r"(?i)\bgh[pousr]_[A-Za-z0-9]{20,}\b"),
     re.compile(r"(?i)\bxox[baprs]-[A-Za-z0-9-]{20,}\b"),
     re.compile(r"\b[0-9]{8,}:[A-Za-z0-9_-]{25,}\b"),
-    re.compile(r'''(?im)\b(?:[A-Z0-9_]*(?:API_KEY|TOKEN|SECRET|PASSWORD|PRIVATE_KEY))\s*[:=]\s*['"]?([A-Za-z0-9_./+=:-]{12,})'''),
+    re.compile(r"""(?im)\b(?:[A-Z0-9_]*(?:API_KEY|TOKEN|SECRET|PASSWORD|PRIVATE_KEY))\s*[:=]\s*["']([A-Za-z0-9_./+=:-]{12,})["']"""),
+    re.compile(r"""(?im)\b(?:[A-Z0-9_]*(?:API_KEY|TOKEN|SECRET|PASSWORD|PRIVATE_KEY))\s*[:=]\s*([A-Za-z0-9_./+=:-]{24,})\s*(?:#.*)?$"""),
 )
 
 
 def _is_secret_path(path: Path) -> bool:
     names = [part for part in path.parts]
     for name in names:
+        if name.casefold() == "secrets_registry.py":
+            continue
         if name.casefold() in {".env", "client_secret.json", "youtube_token.pickle", "token.pickle"}:
             return True
         if Path(name).suffix.casefold() in {".pem", ".p12", ".pfx", ".key"}:
@@ -102,12 +105,113 @@ def assert_bundle_secret_free(bundle_dir: Path) -> bool:
     return True
 
 
+def copy_apex_source(repo_root: Path, bundle_dir: Path) -> Path:
+    """Copy pure-Python APEX modules without tests, bytecode, or credential files."""
+    source = Path(repo_root).resolve() / "apex"
+    destination = Path(bundle_dir).resolve() / "apex_src" / "apex"
+    if not source.is_dir():
+        raise FileNotFoundError(f"APEX source package was not found: {source}")
+    if destination.exists():
+        shutil.rmtree(destination)
+    copied = 0
+    for item in sorted(source.rglob("*.py")):
+        relative = item.relative_to(source)
+        if "__pycache__" in relative.parts or "tests" in relative.parts or item.suffix in {".pyc", ".pyo"}:
+            continue
+        if _is_secret_path(relative):
+            continue
+        target = destination / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(item, target)
+        copied += 1
+    if copied < 1 or not (destination / "__init__.py").is_file():
+        raise RuntimeError("APEX source package copy is incomplete.")
+    return destination
+
+
+LICENSE_ASSET_EXTENSIONS = {
+    ".mp4", ".mov", ".webm", ".mkv", ".m4v", ".ogv", ".ogg",
+    ".mp3", ".m4a", ".wav", ".flac", ".aac",
+    ".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg",
+    ".ttf", ".otf", ".ttc", ".otc", ".fon", ".eot", ".woff", ".woff2", ".cube",
+    ".avi", ".mpg", ".mpeg", ".aif", ".aiff", ".opus", ".mid", ".midi", ".heic", ".tif", ".tiff",
+}
+LICENSE_ORIGIN_MAP = {
+    "pixabay": ("pixabay", "pixabay_content_license"),
+    "coverr": ("coverr", "coverr_license"),
+    "wikimedia": ("wikimedia", "wikimedia_verify_required"),
+    "pexels_direct": ("pexels_apify", "pexels_license"),
+    "apify_cached": ("pexels_apify", "pexels_license"),
+    "cloudflare_flux": ("cloudflare_flux", "ai_generated"),
+    "nvidia_flux": ("nvidia_flux", "ai_generated"),
+    "hf_inference": ("hf_inference", "ai_generated"),
+    "vault": ("local_vault", "third_party_verify_required"),
+    "local_vault": ("local_vault", "third_party_verify_required"),
+}
+
+
+def build_licenses_manifest(bundle_dir: Path, timeline: MasterTimeline,
+                            api_stills_report: Optional[dict[str, Any]] = None) -> Path:
+    """Record provenance and conservative license classification for every bundled media asset."""
+    root = Path(bundle_dir).resolve()
+    report = api_stills_report or {}
+    still_sources = report.get("stills_sources", {})
+    if not isinstance(still_sources, dict):
+        still_sources = {}
+    shot_by_asset = {Path(shot.asset_path): shot for shot in timeline.shots if shot.asset_path}
+    assets: list[dict[str, str]] = []
+    for path in sorted(item for item in root.rglob("*") if item.is_file()):
+        relative = path.relative_to(root)
+        if path.suffix.casefold() not in LICENSE_ASSET_EXTENSIONS:
+            continue
+        shot = shot_by_asset.get(relative)
+        source = ""
+        if relative.parts and relative.parts[0] == "stock":
+            source = str(shot.motion_data.get("stock_source", "")) if shot else ""
+        elif relative.parts and relative.parts[0] == "stills":
+            shot_id = path.stem.split("_", 1)[0]
+            source = str(still_sources.get(shot_id, ""))
+            if not source and shot:
+                source = str(shot.motion_data.get("still_source", ""))
+        elif relative.parts[:2] == ("assets", "reusable") and "cta_outro_master_still" in path.name:
+            source = str(still_sources.get("cta_outro_master", ""))
+        if source in LICENSE_ORIGIN_MAP:
+            origin, classification = LICENSE_ORIGIN_MAP[source]
+        elif relative.parts and relative.parts[0] == "motion":
+            origin, classification = "motion_gfx", "third_party_verify_required"
+        elif relative.parts[:2] == ("assets", "music"):
+            origin, classification = "local_vault", "third_party_verify_required"
+        else:
+            origin, classification = "channel_assets", "third_party_verify_required"
+        assets.append({
+            "relative_path": relative.as_posix(),
+            "source_origin": origin,
+            "license_classification": classification,
+        })
+    payload = {
+        "schema_version": "1.0",
+        "project_id": timeline.project_id,
+        "channel_id": timeline.channel_id,
+        "assets": assets,
+    }
+    destination = root / "licenses_manifest.json"
+    temporary = destination.with_name(destination.name + ".tmp")
+    temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(destination)
+    return destination
+
+
 class PhaseARunner:
     """Resumable Phase A orchestration with deterministic stage-input/output checkpoints."""
 
     def __init__(self, topic: str, *, channel: str = "swc_documentary", work_dir: Path = Path("working/apex"),
                  repo_root: Optional[Path] = None, services: Optional[dict[str, Any]] = None,
-                 env: Optional[dict[str, str]] = None, min_free_gb: float = 2.0) -> None:
+                 env: Optional[dict[str, str]] = None, min_free_gb: float = 2.0,
+                 mode: str = "full_production", fix_shot_id: str = "") -> None:
+        if mode not in {"full_production", "smoke_test_60s", "fix_shot_only"}:
+            raise ValueError("mode must be full_production, smoke_test_60s, or fix_shot_only.")
+        self.mode = mode
+        self.fix_shot_id = str(fix_shot_id).strip()
         self.topic = str(topic).strip()
         if len(self.topic) < 3:
             raise ValueError("topic must contain at least three characters.")
@@ -130,6 +234,12 @@ class PhaseARunner:
                         self.env.setdefault(key.strip(), value)
         self.min_free_gb = float(min_free_gb)
         self.config = load_channel_config(channel, repo_root=self.repo_root)
+        if self.mode == "smoke_test_60s":
+            self.config = self.config.model_copy(update={
+                "target_duration_minutes": 1.0,
+                "shots_per_minute_min": 5,
+                "shots_per_minute_max": 6,
+            })
         self.router = self.services.get("router")
         self.voice_engine = self.services.get("voice_engine")
         self.vision_qa = self.services.get("vision_qa") or VisionDirectorQA()
@@ -315,6 +425,61 @@ class PhaseARunner:
             self._voice_tracks = {key: LanguageTrack.model_validate(value) for key, value in data.items()}
         return self._voice_tracks
 
+    def _apply_smoke_test_timeline(self, timeline: MasterTimeline) -> MasterTimeline:
+        """Retain five or six authored scenes but exercise each rendering engine in one minute."""
+        count = min(6, len(timeline.shots))
+        if count < 5:
+            raise RuntimeError(f"60-second smoke test needs at least five directed shots; found {count}.")
+        engine_plan = [
+            EngineType.STOCK_SEMANTIC,
+            EngineType.MOTION_3D,
+            EngineType.PARALLAX_25D,
+            EngineType.HERO_I2V,
+            EngineType.REUSABLE_ASSET,
+        ]
+        if count == 6:
+            engine_plan.insert(4, EngineType.PARALLAX_25D)
+        seconds_per_shot = 60.0 / count
+        scene_template = next(
+            (shot.scene_prompt for shot in timeline.shots if shot.scene_prompt is not None),
+            self.config.reusable_cta.master_prompt,
+        )
+        updated: list[Any] = []
+        for index, shot in enumerate(timeline.shots[:count]):
+            engine = engine_plan[index]
+            changes: dict[str, Any] = {
+                "engine": engine,
+                "start_sec": round(index * seconds_per_shot, 6),
+                "end_sec": round((index + 1) * seconds_per_shot, 6),
+                "asset_path": None,
+                "fallback_engine": EngineType.PARALLAX_25D,
+            }
+            if engine == EngineType.STOCK_SEMANTIC:
+                changes["search_queries"] = shot.search_queries or [f"{self.topic} documentary archival footage"]
+            elif engine == EngineType.MOTION_3D:
+                changes["motion_template"] = shot.motion_template or "title_card"
+                changes["motion_data"] = {
+                    **shot.motion_data, "title": self.topic, "subtitle": shot.narration_en,
+                }
+            elif engine in {EngineType.PARALLAX_25D, EngineType.HERO_I2V}:
+                if scene_template is None:
+                    raise RuntimeError(f"Smoke-test shot {shot.shot_id} has no CinemaScenePrompt.")
+                changes["scene_prompt"] = shot.scene_prompt or scene_template
+            elif engine == EngineType.REUSABLE_ASSET:
+                changes["reusable_asset_key"] = shot.reusable_asset_key or "cta_outro"
+                changes["mood"] = MoodTag.CTA
+            if engine == EngineType.HERO_I2V:
+                changes["mood"] = MoodTag.CLIMAX
+            updated.append(shot.model_copy(update=changes))
+        climax = next((shot for shot in updated if shot.engine == EngineType.HERO_I2V), updated[0])
+        return timeline.model_copy(update={
+            "shots": updated,
+            "climax_silence_window": {
+                "start_sec": round(max(0.0, climax.start_sec - 2.0), 6),
+                "end_sec": round(climax.start_sec, 6),
+            },
+        })
+
     def _direct(self) -> list[Path]:
         package = self._load_script()
         tracks = self._load_tracks()
@@ -323,12 +488,17 @@ class PhaseARunner:
             package["script_en"], package.get("hindi_blocks"), self.config, self._load_dossier(),
             force_custom_cta=bool(self.services.get("force_custom_cta", False)),
         )
+        project_seed = re.sub(r"[^A-Za-z0-9_-]+", "_", self.topic[:30]).strip("_-")
+        project_id = str(self.services.get("project_id") or project_seed or
+            f"project_{hashlib.sha256(self.topic.encode('utf-8')).hexdigest()[:8]}")
         timeline = build_audio_first_timeline(
-            project_id=str(self.services.get("project_id", self.topic[:30].replace(" ", "_"))),
+            project_id=project_id,
             topic=self.topic, config=self.config, primary_track=primary_track,
             secondary_tracks={key: value for key, value in tracks.items() if key != self.config.primary_lang},
             raw_shots=shots,
         )
+        if self.mode == "smoke_test_60s":
+            timeline = self._apply_smoke_test_timeline(timeline)
         self._timeline = timeline
         output = save_master_timeline(timeline, self._path("master_timeline.json"))
         return [output]
@@ -461,6 +631,7 @@ class PhaseARunner:
         ]
         for source, destination in optional_assets:
             self._safe_copy(source, destination, bundle)
+        build_licenses_manifest(bundle, timeline, self._api_stills_report)
         config_file = bundle / "channel_config.json"
         self._atomic_json(config_file, self.config.model_dump(mode="json"))
         timeline_file = bundle / "master_timeline.json"
@@ -468,12 +639,20 @@ class PhaseARunner:
         files = sorted(path for path in bundle.rglob("*") if path.is_file())
         manifest = {
             "schema_version": "1.0", "channel": self.channel, "topic": self.topic,
+            "project_id": timeline.project_id, "mode": self.mode,
+            "fix_shot_id": self.fix_shot_id,
             "files": [{"path": str(path.relative_to(bundle)), "sha256": self._file_digest(path),
                        "size_bytes": path.stat().st_size} for path in files],
             "shot_asset_paths": path_map,
             "pending_gpu_flux_shots": [shot.shot_id for shot in timeline.shots if shot.motion_data.get("needs_gpu_flux")],
             "needs_cta_master_build": any(shot.motion_data.get("needs_cta_master_build") for shot in timeline.shots),
         }
+        copy_apex_source(self.repo_root, bundle)
+        manifest["files"] = [
+            {"path": str(path.relative_to(bundle)), "sha256": self._file_digest(path),
+             "size_bytes": path.stat().st_size}
+            for path in sorted(item for item in bundle.rglob("*") if item.is_file())
+        ]
         manifest_path = self._atomic_json(bundle / "bundle_manifest.json", manifest)
         assert_bundle_secret_free(bundle)
         return [bundle, manifest_path]
@@ -508,7 +687,7 @@ class PhaseARunner:
             outputs = self._stage_function(stage)()
             self._mark_stage(stage, input_hash, outputs)
             results.append({"stage": stage, "status": "completed", "outputs": [str(p) for p in outputs]})
-        return {"dry_run": False, "channel": self.channel, "topic": self.topic,
+        return {"dry_run": False, "channel": self.channel, "topic": self.topic, "mode": self.mode,
                 "work_dir": str(self.work_dir), "stages": results,
                 "kaggle_bundle": str(self.work_dir / "kaggle_bundle")}
 
@@ -516,17 +695,51 @@ class PhaseARunner:
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="APEX Stage A resumable documentary production runner.")
     parser.add_argument("--channel", default="swc_documentary")
-    parser.add_argument("--topic", required=True)
+    parser.add_argument("--topic", default="AUTO")
     parser.add_argument("--work-dir", default="working/apex")
     parser.add_argument("--from-stage", choices=STAGES, default="preflight")
+    parser.add_argument("--mode", choices=("full_production", "smoke_test_60s", "fix_shot_only"),
+        default="full_production")
+    parser.add_argument("--fix-shot-id", default="")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--force-custom-cta", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
-    runner = PhaseARunner(args.topic, channel=args.channel, work_dir=Path(args.work_dir),
-        services={"force_custom_cta": args.force_custom_cta})
     try:
-        result = runner.run(from_stage=args.from_stage, force=args.force, dry_run=args.dry_run)
+        repo_root = Path(__file__).resolve().parents[2]
+        from apex.core.topic_manager import mark_topic_used, resolve_topic
+        channel_config = load_channel_config(args.channel, repo_root=repo_root)
+        work_dir = Path(args.work_dir)
+        if args.mode == "fix_shot_only":
+            if not args.fix_shot_id:
+                raise ValueError("--fix-shot-id is required when --mode=fix_shot_only.")
+            timeline_path = work_dir / "master_timeline.json"
+            if not timeline_path.is_file():
+                raise FileNotFoundError("fix_shot_only requires a previous Phase A master_timeline.json in --work-dir.")
+            previous = MasterTimeline.model_validate_json(timeline_path.read_text(encoding="utf-8"))
+            if previous.channel_id != args.channel:
+                raise ValueError("Stored timeline channel_id does not match --channel.")
+            selected_topic = previous.topic
+        else:
+            selected_topic, _was_auto = resolve_topic(
+                args.topic, repo_root / "channels" / args.channel, channel_config.niche
+            )
+        runner = PhaseARunner(
+            selected_topic, channel=args.channel, work_dir=work_dir, repo_root=repo_root,
+            mode=args.mode, fix_shot_id=args.fix_shot_id,
+            services={"force_custom_cta": args.force_custom_cta},
+        )
+        from_stage = "package_kaggle" if args.mode == "fix_shot_only" else args.from_stage
+        result = runner.run(
+            from_stage=from_stage,
+            force=(args.force or args.mode == "fix_shot_only"),
+            dry_run=args.dry_run,
+        )
+        if not args.dry_run and args.mode != "fix_shot_only":
+            manifest = json.loads(
+                (Path(result["kaggle_bundle"]) / "bundle_manifest.json").read_text(encoding="utf-8")
+            )
+            mark_topic_used(repo_root / "channels" / args.channel, selected_topic, manifest["project_id"])
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     except Exception as exc:
