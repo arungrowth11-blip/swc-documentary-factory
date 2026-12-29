@@ -39,6 +39,14 @@ class FreeTierLLMRouter:
             "interval": 1.5,
             "family": "gemini",
         },
+        "github_models": {
+            "endpoint": "https://models.github.ai/inference/chat/completions",
+            "key_env": "GITHUB_TOKEN",
+            "key_envs": ("GITHUB_MODELS_TOKEN", "GITHUB_TOKEN"),
+            "text": ["openai/gpt-4o-mini", "meta/llama-3.3-70b-instruct", "mistral-ai/mistral-small-2503"],
+            "vision": [],
+            "interval": 1.5,
+        },
         "groq": {
             "endpoint": "https://api.groq.com/openai/v1/chat/completions",
             "key_env": "GROQ_API_KEY",
@@ -62,6 +70,21 @@ class FreeTierLLMRouter:
                 "qwen/qwen3-235b-a22b:free",
             ],
             "vision": ["qwen/qwen2.5-vl-72b-instruct:free"],
+            "interval": 1.5,
+        },
+        "cloudflare_llm": {
+            "endpoint": "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1/chat/completions",
+            "key_env": "CF_API_TOKEN",
+            "account_env": "CF_ACCOUNT_ID",
+            "text": ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-3.1-8b-instruct"],
+            "vision": [],
+            "interval": 1.5,
+        },
+        "hf_router": {
+            "endpoint": "https://router.huggingface.co/v1/chat/completions",
+            "key_env": "HF_TOKEN",
+            "text": ["Qwen/Qwen2.5-72B-Instruct", "meta-llama/Llama-3.3-70B-Instruct"],
+            "vision": [],
             "interval": 1.5,
         },
         "mistral": {
@@ -94,8 +117,8 @@ class FreeTierLLMRouter:
         },
     }
     PROVIDER_ORDER = (
-        "gemini", "groq", "sambanova", "openrouter",
-        "mistral", "nvidia_nim", "deepseek", "krutrim",
+        "gemini", "github_models", "groq", "openrouter", "deepseek",
+        "cloudflare_llm", "mistral", "hf_router", "nvidia_nim", "sambanova", "krutrim",
     )
     TOURNAMENT_ORDER = PROVIDER_ORDER
     VISION_ORDER = ("gemini", "groq", "sambanova")
@@ -282,12 +305,15 @@ class FreeTierLLMRouter:
             self.http.close()
 
     def _api_key(self, provider: str) -> str:
-        value = self.env.get(self.PROVIDERS[provider]["key_env"], "").strip()
-        if not value:
-            raise RuntimeError(
-                f"Provider {provider} is not configured: {self.PROVIDERS[provider]['key_env']} is missing."
-            )
-        return value
+        definition = self.PROVIDERS[provider]
+        env_names = definition.get("key_envs", (definition["key_env"],))
+        for env_name in env_names:
+            value = self.env.get(env_name, "").strip()
+            if value:
+                return value
+        raise RuntimeError(
+            f"Provider {provider} is not configured: {' or '.join(env_names)} is missing."
+        )
 
     def _paced(self, provider: str) -> None:
         interval = self.min_interval_sec
@@ -314,7 +340,8 @@ class FreeTierLLMRouter:
         if preferred is None:
             if max_tokens > 1000:
                 high_output_order = (
-                    "gemini", "openrouter", "deepseek", "mistral", "nvidia_nim", "groq"
+                    "gemini", "github_models", "groq", "openrouter", "deepseek",
+                    "cloudflare_llm", "mistral", "hf_router", "nvidia_nim", "sambanova", "krutrim"
                 )
                 return list(high_output_order) + [
                     provider for provider in self.PROVIDER_ORDER
@@ -329,22 +356,84 @@ class FreeTierLLMRouter:
 
     @staticmethod
     def extract_json_payload(raw_text: str) -> dict[str, Any] | list[Any]:
-        """Extract the first valid JSON object or array from a model response."""
+        """Extract the largest JSON object/array, salvaging complete objects from truncated arrays."""
         if not isinstance(raw_text, str) or not raw_text.strip():
             raise ValueError("Model response does not contain JSON text.")
-        cleaned = raw_text.strip().lstrip("\ufeff")
-        cleaned = re.sub(r"^\x60{3}(?:json)?\s*", "", cleaned, flags=re.I)
-        cleaned = re.sub(r"\s*\x60{3}$", "", cleaned)
+
+        cleaned = raw_text.lstrip("\ufeff")
+        cleaned = re.sub(r"<think\b[^>]*>.*?</think\s*>", "", cleaned, flags=re.I | re.S)
+        cleaned = re.sub(r"(?im)^\s*`{3}[^\r\n]*\r?\n?", "", cleaned)
+        cleaned = re.sub(r"(?m)^\s*`{3}\s*$", "", cleaned)
+        cleaned = re.sub(r"(?im)^\s*~~~[^\r\n]*\r?\n?", "", cleaned)
+        cleaned = re.sub(r"(?m)^\s*~~~\s*$", "", cleaned).strip()
+
         decoder = json.JSONDecoder()
+        candidates: list[tuple[int, dict[str, Any] | list[Any]]] = []
+        valid_array_starts: set[int] = set()
         for index, char in enumerate(cleaned):
             if char not in "[{":
                 continue
             try:
-                payload, _ = decoder.raw_decode(cleaned[index:])
+                payload, consumed = decoder.raw_decode(cleaned[index:])
             except json.JSONDecodeError:
                 continue
             if isinstance(payload, (dict, list)):
-                return payload
+                candidates.append((consumed, payload))
+                if char == "[" and isinstance(payload, list):
+                    valid_array_starts.add(index)
+
+        # Recover complete object members if an array is cut off mid-generation.
+        for index, char in enumerate(cleaned):
+            if char != "[" or index in valid_array_starts:
+                continue
+            recovered_items: list[dict[str, Any]] = []
+            object_start: Optional[int] = None
+            object_depth = 0
+            array_depth = 1
+            in_string = False
+            escaped = False
+            last_complete_end = index + 1
+            cursor = index + 1
+            while cursor < len(cleaned):
+                current = cleaned[cursor]
+                if in_string:
+                    if escaped:
+                        escaped = False
+                    elif current == "\\":
+                        escaped = True
+                    elif current == '"':
+                        in_string = False
+                    cursor += 1
+                    continue
+                if current == '"':
+                    in_string = True
+                elif current == "[" and object_depth == 0:
+                    array_depth += 1
+                elif current == "]" and object_depth == 0:
+                    array_depth -= 1
+                    if array_depth == 0:
+                        break
+                elif current == "{":
+                    if object_depth == 0 and array_depth == 1:
+                        object_start = cursor
+                    object_depth += 1
+                elif current == "}" and object_depth:
+                    object_depth -= 1
+                    if object_depth == 0 and object_start is not None:
+                        try:
+                            item = json.loads(cleaned[object_start:cursor + 1])
+                        except (TypeError, ValueError):
+                            item = None
+                        if isinstance(item, dict):
+                            recovered_items.append(item)
+                            last_complete_end = cursor + 1
+                        object_start = None
+                cursor += 1
+            if recovered_items:
+                candidates.append((last_complete_end - index, recovered_items))
+
+        if candidates:
+            return max(candidates, key=lambda item: item[0])[1]
         raise ValueError("No valid JSON object or array was found in model response.")
 
     @staticmethod
@@ -625,6 +714,7 @@ class FreeTierLLMRouter:
         max_tokens: int,
         image_bytes: Optional[bytes] = None,
         mime_type: str = "image/jpeg",
+        expect_json: bool = False,
     ) -> str:
         if provider == "openrouter" and not model.endswith(":free"):
             raise ValueError("Every OpenRouter model ID must end with ':free'.")
@@ -641,10 +731,13 @@ class FreeTierLLMRouter:
                         "data": base64.b64encode(image_bytes).decode("ascii"),
                     }
                 })
+            generation_config = {"temperature": temperature, "maxOutputTokens": max_tokens}
+            if expect_json:
+                generation_config["responseMimeType"] = "application/json"
             payload = {
                 "systemInstruction": {"parts": [{"text": system_prompt}]},
                 "contents": [{"role": "user", "parts": parts}],
-                "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens},
+                "generationConfig": generation_config,
             }
             headers = {
                 "x-goog-api-key": api_key,
@@ -652,7 +745,10 @@ class FreeTierLLMRouter:
                 "User-Agent": "APEX-Studio-Engine/2.1",
             }
         else:
-            url = definition["endpoint"]
+            url = definition["endpoint"].format(
+                account_id=self.env.get(definition.get("account_env", ""), ""),
+                model=model,
+            )
             image_url = (
                 f"data:{mime_type};base64,{base64.b64encode(image_bytes).decode('ascii')}"
                 if image_bytes is not None else None
@@ -672,6 +768,7 @@ class FreeTierLLMRouter:
                 headers["HTTP-Referer"] = "https://github.com/arungrowth11-blip/swc-documentary-factory"
                 headers["X-Title"] = "APEX Studio Engine"
         last_response: Optional[httpx.Response] = None
+        gemini_json_mode_retried = False
         for attempt in range(3):
             try:
                 response = self.http.post(
@@ -683,6 +780,16 @@ class FreeTierLLMRouter:
             except httpx.RequestError as exc:
                 raise RuntimeError(f"{type(exc).__name__}: {exc}") from exc
             last_response = response
+            if (
+                provider == "gemini" and expect_json and response.status_code == 400
+                and not gemini_json_mode_retried
+                and "responseMimeType" in payload.get("generationConfig", {})
+            ):
+                error_text = response.text.casefold()
+                if "responsemimetype" in error_text or "response mime type" in error_text:
+                    payload["generationConfig"].pop("responseMimeType", None)
+                    gemini_json_mode_retried = True
+                    continue
             if response.status_code in (401, 402, 403):
                 self.exhausted.add(provider)
                 raise ProviderHttpError(provider, model, response.status_code, response.text)
@@ -726,6 +833,7 @@ class FreeTierLLMRouter:
         vision: bool = False,
         image_bytes: Optional[bytes] = None,
         mime_type: str = "image/jpeg",
+        preserve_raw_json_on_parse_error: bool = False,
     ) -> str:
         if provider not in self.available:
             raise RuntimeError(f"Provider {provider} is not configured.")
@@ -763,9 +871,14 @@ class FreeTierLLMRouter:
                     max_tokens=max_tokens,
                     image_bytes=image_bytes,
                     mime_type=mime_type,
+                    expect_json=expect_json,
                 )
                 if expect_json:
-                    text = json.dumps(self.extract_json_payload(text), ensure_ascii=False)
+                    try:
+                        text = json.dumps(self.extract_json_payload(text), ensure_ascii=False)
+                    except ValueError:
+                        if not preserve_raw_json_on_parse_error:
+                            raise
                 if text.strip():
                     self._promote_model(provider, model, vision=vision)
                 return text
@@ -817,10 +930,13 @@ class FreeTierLLMRouter:
         expect_json: bool = False,
         temperature: float = 0.6,
         max_tokens: int = 4096,
+        exclude_providers: Optional[Sequence[str]] = None,
+        preserve_raw_json_on_parse_error: bool = False,
     ) -> tuple[str, str]:
         errors: list[str] = []
+        excluded = set(exclude_providers or ())
         for provider in self._provider_order(preferred_providers, max_tokens=max_tokens):
-            if provider not in self.available or provider in self.exhausted:
+            if provider in excluded or provider not in self.available or provider in self.exhausted:
                 continue
             try:
                 text = self._generate_from_provider(
@@ -830,6 +946,7 @@ class FreeTierLLMRouter:
                     expect_json=expect_json,
                     temperature=temperature,
                     max_tokens=max_tokens,
+                    preserve_raw_json_on_parse_error=preserve_raw_json_on_parse_error,
                 )
                 return text, provider
             except (RuntimeError, httpx.HTTPError) as exc:
