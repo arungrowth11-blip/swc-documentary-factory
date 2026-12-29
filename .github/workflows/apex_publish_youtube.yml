@@ -1,0 +1,81 @@
+name: APEX Phase D — Guarded YouTube Private Draft
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Completed APEX release tag
+        type: string
+        required: true
+      language:
+        description: Master language
+        type: choice
+        options:
+          - en
+          - hi
+        default: en
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  upload-private-draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      LANGUAGE: ${{ inputs.language }}
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install upload dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.apex.txt google-api-python-client google-auth
+      - name: Download QC-gated release assets
+        run: |
+          set -euo pipefail
+          mkdir -p working/youtube_release
+          gh release download "$RELEASE_TAG" --dir working/youtube_release
+          test -s working/youtube_release/master_qc_report.json
+          test -s "working/youtube_release/APEX_MASTER_${LANGUAGE^^}.mp4"
+      - name: Build metadata from the rendered project and upload as private
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          summary_path = Path("working/youtube_release/kaggle_run_summary.json")
+          summary = json.loads(summary_path.read_text()) if summary_path.exists() else {}
+          topic = summary.get("topic") or summary.get("project_id") or "Documentary investigation"
+          language = os.environ["LANGUAGE"]
+          title = f"{topic} | Investigative Documentary ({language.upper()})"
+          metadata = {"title": title[:100],
+              "description": f"{topic}\n\nAn APEX documentary production. This upload is saved as a private draft for human review.",
+              "tags": ["documentary", "investigation", "finance", "sovereign wealth"],
+              "categoryId": "27",
+              "privacyStatus": "private"}
+          Path("working/youtube_metadata.json").write_text(json.dumps(metadata, indent=2))
+          PY
+          subtitle_args=()
+          while IFS= read -r subtitle; do
+            [[ -z "$subtitle" ]] && continue
+            lang="${subtitle%%.*}"
+            subtitle_args+=(--subtitle "$lang=working/youtube_release/$subtitle")
+          done < <(find working/youtube_release -maxdepth 1 -type f \( -name 'en.*' -o -name 'hi.*' \) -printf '%f\n')
+          thumb="$(find working/youtube_release -maxdepth 1 -type f -name 'thumb_v1.jpg' -print -quit)"
+          thumb_args=()
+          [[ -n "$thumb" ]] && thumb_args=(--thumb "$thumb")
+          python -m apex.core.delivery youtube-private-draft \
+            --video "working/youtube_release/APEX_MASTER_${LANGUAGE^^}.mp4" \
+            --qc working/youtube_release/master_qc_report.json \
+            --metadata working/youtube_metadata.json "${thumb_args[@]}" "${subtitle_args[@]}"
