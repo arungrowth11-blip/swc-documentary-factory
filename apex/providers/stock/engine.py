@@ -306,7 +306,7 @@ class SmartStockEngine:
             if len(local) < 3:
                 remote = self._remote_candidates(shot, visual_bible, allow_apify=not bool(local))
             unique: list[dict[str, Any]] = []
-            seen = {str(item.get("hash", "")) for item in local}
+            seen: set[str] = set()
             for candidate in local + remote:
                 marker = str(candidate.get("hash") or candidate.get("url") or candidate.get("id"))
                 if marker and marker not in seen:
