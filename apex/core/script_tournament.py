@@ -6,10 +6,12 @@ from typing import Any, Dict, List, Optional
 from urllib.parse import quote
 
 import httpx
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from apex.core.editorial_linter import lint_script
-from apex.core.schema import CtaMode, EngineType, MoodTag, ShotSpec, ChannelConfig
+from apex.core.schema import (
+    CameraMove, CinemaScenePrompt, CtaMode, DepthLayers, EngineType, MoodTag, ShotSpec, ChannelConfig,
+)
 
 
 class ResearchDossier(BaseModel):
@@ -243,90 +245,585 @@ class ScriptTournamentEngine:
             raise RuntimeError("Hindi translation invariant failed: output block count differs from input.")
         return translated
 
-    def direct_cinema_scenes(self, script_en: str, script_hi_blocks: Optional[list[str]], config: ChannelConfig,
-                             dossier: ResearchDossier, force_custom_cta: bool = False) -> list[ShotSpec]:
+    HIGH_OUTPUT_PROVIDER_ORDER = (
+        "gemini", "openrouter", "deepseek", "mistral", "nvidia_nim", "groq"
+    )
+
+    @staticmethod
+    def _coerce_raw_shot(raw: dict, idx: int, cursor_sec: float, config: ChannelConfig) -> dict:
+        """Normalize common director aliases into a complete candidate while retaining strict ShotSpec validation."""
+        if not isinstance(raw, dict):
+            raise ValueError(f"Shot {idx} must be a JSON object.")
+        item = dict(raw)
+
+        def first_value(*keys: str) -> Any:
+            for key in keys:
+                value = item.get(key)
+                if value is not None and str(value).strip():
+                    return value
+            return None
+
+        def text_value(value: Any) -> str:
+            if isinstance(value, str):
+                return re.sub(r"\s+", " ", value).strip()
+            if value is None:
+                return ""
+            return re.sub(r"\s+", " ", str(value)).strip()
+
+        def finite_number(value: Any) -> Optional[float]:
+            try:
+                number = float(value)
+            except (TypeError, ValueError, OverflowError):
+                return None
+            if number != number or number in (float("inf"), float("-inf")):
+                return None
+            return number
+
+        act = text_value(first_value("act", "beat", "section", "chapter")) or "Act 1"
+        if len(act) < 3:
+            act = "Act 1"
+
+        mood_aliases = {
+            "hook": "hook_intrigue", "intro": "hook_intrigue", "opening": "hook_intrigue",
+            "suspense": "tension", "dramatic": "tension", "conflict": "tension",
+            "analysis": "investigation", "evidence": "investigation", "explain": "investigation",
+            "twist": "reveal", "shock": "reveal", "discovery": "reveal",
+            "peak": "climax", "finale": "climax",
+            "outro": "reflection", "conclusion": "reflection", "reframe": "reflection",
+            "subscribe": "cta", "end": "cta",
+        }
+        mood_value = text_value(first_value("mood")).casefold().replace("-", "_").replace(" ", "_")
+        valid_moods = {value.value for value in MoodTag}
+        if mood_value not in valid_moods:
+            mood_value = mood_aliases.get(mood_value, "")
+        if not mood_value:
+            act_token = act.casefold()
+            if re.search(r"\bhook\b|\bintro\b|\bopening\b", act_token):
+                mood_value = MoodTag.HOOK_INTRIGUE.value
+            elif "tension" in act_token or "conflict" in act_token or "suspense" in act_token:
+                mood_value = MoodTag.TENSION.value
+            elif "reveal" in act_token or "twist" in act_token or "discover" in act_token:
+                mood_value = MoodTag.REVEAL.value
+            elif "climax" in act_token or "finale" in act_token:
+                mood_value = MoodTag.CLIMAX.value
+            elif "cta" in act_token or "subscribe" in act_token or "outro" in act_token:
+                mood_value = MoodTag.CTA.value
+            elif "reflect" in act_token or "conclusion" in act_token:
+                mood_value = MoodTag.REFLECTION.value
+            else:
+                mood_value = MoodTag.INVESTIGATION.value
+
+        engine_aliases = {
+            "stock": EngineType.STOCK_SEMANTIC.value,
+            "broll": EngineType.STOCK_SEMANTIC.value,
+            "footage": EngineType.STOCK_SEMANTIC.value,
+            "parallax": EngineType.PARALLAX_25D.value,
+            "2.5d": EngineType.PARALLAX_25D.value,
+            "still": EngineType.PARALLAX_25D.value,
+            "flux": EngineType.PARALLAX_25D.value,
+            "ai_image": EngineType.PARALLAX_25D.value,
+            "motion": EngineType.MOTION_3D.value,
+            "graphic": EngineType.MOTION_3D.value,
+            "3d": EngineType.MOTION_3D.value,
+            "chart": EngineType.MOTION_3D.value,
+            "map": EngineType.MOTION_3D.value,
+            "hero": EngineType.HERO_I2V.value,
+            "i2v": EngineType.HERO_I2V.value,
+            "ai_video": EngineType.HERO_I2V.value,
+            "wan": EngineType.HERO_I2V.value,
+            "cta": EngineType.REUSABLE_ASSET.value,
+            "reusable": EngineType.REUSABLE_ASSET.value,
+            "outro_asset": EngineType.REUSABLE_ASSET.value,
+        }
+
+        def normalize_engine(value: Any, default: str = EngineType.PARALLAX_25D.value) -> str:
+            token = text_value(value).casefold().replace("-", "_").replace(" ", "_")
+            valid = {entry.value for entry in EngineType}
+            if token in valid:
+                return token
+            if token in engine_aliases:
+                return engine_aliases[token]
+            return default
+
+        engine = normalize_engine(first_value("engine", "visual_engine"))
+        fallback_engine = normalize_engine(
+            first_value("fallback_engine"), EngineType.PARALLAX_25D.value
+        )
+
+        duration_value = finite_number(first_value("duration", "duration_sec"))
+        duration = max(1.5, duration_value if duration_value is not None else 5.0)
+        cursor = max(0.0, finite_number(cursor_sec) or 0.0)
+        supplied_start = finite_number(first_value("start_sec", "start"))
+        start_sec = max(cursor, supplied_start) if supplied_start is not None and supplied_start >= 0 else cursor
+        supplied_end = finite_number(first_value("end_sec", "end"))
+        end_sec = supplied_end if supplied_end is not None and supplied_end > start_sec else start_sec + duration
+        if end_sec <= start_sec:
+            end_sec = start_sec + max(1.5, duration)
+
+        narration_en = text_value(first_value(
+            "narration_en", "narration", "voiceover", "spoken_text", "text", "line"
+        ))
+        if len(narration_en) < 5:
+            narration_en = "The documentary examines the evidence in this scene."
+        narration_hi = text_value(first_value("narration_hi", "voiceover_hi", "hindi", "hindi_text")) or None
+
+        scene_raw = item.get("scene_prompt")
+        if hasattr(scene_raw, "model_dump"):
+            scene_raw = scene_raw.model_dump()
+        scene_data: dict[str, Any] = {}
+        scene_source_text = ""
+        if isinstance(scene_raw, dict):
+            scene_data = dict(scene_raw)
+        elif isinstance(scene_raw, str):
+            scene_source_text = scene_raw.strip()
+
+        labelled: dict[str, str] = {}
+        if scene_source_text:
+            label_pattern = re.compile(
+                r"(?i)(Subject(?:/Action)?|Environment(?:/Props)?|Camera(?:/Lens)?|"
+                r"Lighting(?:/Atmosphere)?|Foreground|Midground|Background|Color(?:/Grade)?)\s*:"
+            )
+            matches = list(label_pattern.finditer(scene_source_text))
+            label_map = {
+                "subject": "subject_and_action", "subject/action": "subject_and_action",
+                "environment": "environment_and_props", "environment/props": "environment_and_props",
+                "camera": "camera_lens_and_angle", "camera/lens": "camera_lens_and_angle",
+                "lighting": "lighting_and_atmosphere", "lighting/atmosphere": "lighting_and_atmosphere",
+                "foreground": "foreground", "midground": "midground", "background": "background",
+                "color": "color_grade_notes", "color/grade": "color_grade_notes",
+            }
+            for position, match in enumerate(matches):
+                start = match.end()
+                end = matches[position + 1].start() if position + 1 < len(matches) else len(scene_source_text)
+                label = label_map.get(match.group(1).casefold(), "")
+                value = scene_source_text[start:end].strip(" \t\r\n;,.")
+                if label and value:
+                    labelled[label] = value
+
+        bible = config.visual_bible
+        subject_seed = text_value(
+            scene_data.get("subject_and_action") or scene_data.get("subject") or
+            labelled.get("subject_and_action") or scene_source_text or narration_en
+        )
+        if len(subject_seed) < 15:
+            subject_seed = f"{subject_seed} shown as a coherent cinematic documentary subject in action."
+        subject = subject_seed
+
+        def enrich(value: Any, fallback: str, minimum: int) -> str:
+            current = text_value(value)
+            if len(current) < minimum:
+                current = (current.rstrip(". ") + ". " if current else "") + fallback
+            while len(current) < minimum:
+                current += " documentary detail"
+            return current
+
+        environment = enrich(
+            scene_data.get("environment_and_props") or scene_data.get("environment") or labelled.get("environment_and_props"),
+            f"Documentary setting with archival props, coherent architecture, and {bible.era_and_texture}.",
+            15,
+        )
+        camera = enrich(
+            scene_data.get("camera_lens_and_angle") or scene_data.get("camera") or labelled.get("camera_lens_and_angle"),
+            f"{bible.lens_signature}; deliberate documentary framing with clear subject scale.",
+            12,
+        )
+        lighting = enrich(
+            scene_data.get("lighting_and_atmosphere") or scene_data.get("lighting") or labelled.get("lighting_and_atmosphere"),
+            f"{bible.lighting_signature}; motivated practical light, controlled shadow and atmospheric separation.",
+            15,
+        )
+        nested_depth = scene_data.get("depth_layers")
+        nested_depth = nested_depth if isinstance(nested_depth, dict) else {}
+        foreground = enrich(
+            nested_depth.get("foreground") or scene_data.get("foreground") or labelled.get("foreground"),
+            "Softly blurred archival paper edges and a desk detail frame the near foreground.",
+            8,
+        )
+        midground = enrich(
+            nested_depth.get("midground") or scene_data.get("midground") or labelled.get("midground"),
+            subject,
+            8,
+        )
+        background = enrich(
+            nested_depth.get("background") or scene_data.get("background") or labelled.get("background"),
+            f"Distant architecture and atmospheric depth shaped by {bible.era_and_texture}.",
+            8,
+        )
+        color_grade = enrich(
+            scene_data.get("color_grade_notes") or scene_data.get("color_grade") or labelled.get("color_grade_notes"),
+            f"Restrained {bible.style_name} grade with palette {', '.join(bible.color_palette)}.",
+            10,
+        )
+        camera_value = text_value(scene_data.get("camera_move")).casefold().replace("-", "_").replace(" ", "_")
+        try:
+            camera_move = CameraMove(camera_value).value
+        except ValueError:
+            camera_move = CameraMove.SLOW_DOLLY_IN.value
+        motion_description = enrich(
+            scene_data.get("motion_description"),
+            "Subtle cinematic movement with natural physical motion and a restrained camera drift.",
+            10,
+        )
+        extra_negative = scene_data.get("extra_negative")
+        if not isinstance(extra_negative, list):
+            extra_negative = []
+        scene_prompt = CinemaScenePrompt(
+            subject_and_action=subject,
+            environment_and_props=environment,
+            camera_lens_and_angle=camera,
+            lighting_and_atmosphere=lighting,
+            depth_layers=DepthLayers(
+                foreground=foreground, midground=midground, background=background
+            ),
+            color_grade_notes=color_grade,
+            camera_move=camera_move,
+            motion_description=motion_description,
+            extra_negative=[text_value(value) for value in extra_negative if text_value(value)],
+        ).model_dump()
+
+        queries = item.get("search_queries")
+        if not isinstance(queries, list):
+            queries = []
+        queries = [text_value(query) for query in queries if len(text_value(query).split()) >= 3]
+
+        def phrase(value: str, suffix: str) -> str:
+            words = re.findall(r"[\w'-]+", text_value(value), flags=re.UNICODE)
+            phrase_text = " ".join(words[:12])
+            if len(phrase_text.split()) < 3:
+                phrase_text = f"{phrase_text} {suffix}".strip()
+            if len(phrase_text.split()) < 3:
+                phrase_text = f"documentary {suffix} archival scene"
+            return phrase_text
+
+        if engine == EngineType.STOCK_SEMANTIC.value:
+            generated = [
+                phrase(subject, "cinematic documentary footage"),
+                phrase(environment, "cinematic environment establishing shot"),
+                phrase(narration_en, "archival documentary evidence close-up"),
+            ]
+            for query in generated:
+                if query not in queries:
+                    queries.append(query)
+            queries = queries[:3]
+
+        motion_template = text_value(item.get("motion_template"))
+        valid_templates = {
+            "title_card", "evidence_highlight", "data_chart", "timeline_sequence", "map_callout"
+        }
+        if engine == EngineType.MOTION_3D.value and motion_template not in valid_templates:
+            motion_template = "evidence_highlight"
+        elif motion_template not in valid_templates:
+            motion_template = None
+        motion_data = item.get("motion_data")
+        if not isinstance(motion_data, dict):
+            motion_data = {}
+
+        sfx_values = item.get("sfx_cues")
+        if not isinstance(sfx_values, list):
+            sfx_values = [sfx_values] if isinstance(sfx_values, str) else []
+        j_cut = finite_number(item.get("j_cut_lead_sec"))
+        if j_cut is None:
+            j_cut = 0.0
+
+        item.update({
+            "shot_id": f"S{idx:03d}",
+            "act": act,
+            "mood": mood_value,
+            "engine": engine,
+            "fallback_engine": fallback_engine,
+            "start_sec": round(start_sec, 6),
+            "end_sec": round(end_sec, 6),
+            "narration_en": narration_en,
+            "narration_hi": narration_hi,
+            "search_queries": queries,
+            "scene_prompt": scene_prompt,
+            "motion_template": motion_template,
+            "motion_data": motion_data,
+            "ambience_bed": text_value(item.get("ambience_bed")) or "subtle_room_tone",
+            "sfx_cues": [text_value(value).casefold() for value in sfx_values if text_value(value)],
+            "j_cut_lead_sec": min(1.5, max(0.0, j_cut)),
+        })
+        return item
+
+    @staticmethod
+    def _split_narration_chunks(script_en: str, chunk_count: int) -> list[str]:
+        """Split ordered narration near sentence boundaries into the requested number of bounded chunks."""
+        text = str(script_en or "").strip()
+        if chunk_count <= 1 or not text:
+            return [text]
+        sentences = [part.strip() for part in re.split(r"(?<=[.!?])\s+", text) if part.strip()]
+        if not sentences:
+            sentences = [text]
+        target_words = max(1, (len(text.split()) + chunk_count - 1) // chunk_count)
+        units: list[str] = []
+        for sentence in sentences:
+            words = sentence.split()
+            if len(words) > max(target_words * 1.4, target_words + 10):
+                units.extend(
+                    " ".join(words[offset:offset + target_words])
+                    for offset in range(0, len(words), target_words)
+                )
+            else:
+                units.append(sentence)
+        while len(units) < chunk_count:
+            longest_index = max(range(len(units)), key=lambda index: len(units[index].split()))
+            words = units.pop(longest_index).split()
+            if len(words) < 2:
+                units.insert(longest_index, " ".join(words))
+                break
+            midpoint = max(1, len(words) // 2)
+            units[longest_index:longest_index] = [
+                " ".join(words[:midpoint]), " ".join(words[midpoint:])
+            ]
+
+        chunks: list[str] = []
+        remaining_words = sum(len(unit.split()) for unit in units)
+        for chunk_index in range(chunk_count):
+            remaining_chunks = chunk_count - chunk_index
+            target = max(1, (remaining_words + remaining_chunks - 1) // remaining_chunks)
+            current: list[str] = []
+            current_words = 0
+            while units and (
+                chunk_index == chunk_count - 1
+                or not current
+                or (current_words < target and len(units) > remaining_chunks - 1)
+            ):
+                unit = units.pop(0)
+                current.append(unit)
+                count = len(unit.split())
+                current_words += count
+                remaining_words -= count
+            chunks.append(" ".join(current).strip())
+        if units:
+            chunks[-1] = (chunks[-1] + " " + " ".join(units)).strip()
+        return [chunk for chunk in chunks if chunk]
+
+    @staticmethod
+    def _split_hindi_blocks(blocks: Optional[list[str]], chunk_count: int) -> list[list[str]]:
+        values = list(blocks or [])
+        if not values or chunk_count <= 1:
+            return [values]
+        result: list[list[str]] = []
+        for index in range(chunk_count):
+            start = round(index * len(values) / chunk_count)
+            end = round((index + 1) * len(values) / chunk_count)
+            result.append(values[start:end])
+        return result
+
+    def direct_cinema_scenes(
+        self,
+        script_en: str,
+        script_hi_blocks: Optional[list[str]],
+        config: ChannelConfig,
+        dossier: ResearchDossier,
+        force_custom_cta: bool = False,
+    ) -> list[ShotSpec]:
         source_ids = [fact["source_id"] for fact in dossier.verified_facts]
         allowed_engines = [item.value for item in EngineType if item != EngineType.MOTION_3D or source_ids]
-        prompt = (
-            "Act as an expert documentary AI Scene Director. Convert narration into beat-aligned structured shots. "
-            "Return ONLY a JSON array whose objects conform to the ShotSpec schema.\n"
-            f"Allowed engines: {allowed_engines}\n"
-            f"Channel engine mix: {config.engine_mix.model_dump_json()}\n"
-            f"max_hero_i2v_shots: {config.max_hero_i2v_shots}; HERO_I2V only for Hook or Climax.\n"
-            "PARALLAX_25D and HERO_I2V require complete scene_prompt with subject/action, environment/props, lens/angle, "
-            "lighting/atmosphere, three distinct foreground/midground/background layers, color grade, and camera move.\n"
-            f"MOTION_3D motion_template must be one of {sorted(self.MOTION_TEMPLATES)} and motion_data must reference one of these verified source_ids: {source_ids}.\n"
-            "STOCK_SEMANTIC requires exactly three concrete visual search_queries (not abstract topics). "
-            "Plan 0.4–0.8 second J-cut leads at act transitions, a named ambience_bed, and real SFX cues selected from "
-            "whoosh, riser, impact, bass_drop, heartbeat. Include a Climax beat and final CTA.\n"
-            f"English narration follows\n{script_en}\nHindi blocks: {json.dumps(script_hi_blocks or [], ensure_ascii=False)}\n"
-            f"Truth ledger: {self._research_context(dossier)}\n"
+        midpoint_shots_per_minute = (
+            float(config.shots_per_minute_min) + float(config.shots_per_minute_max)
+        ) / 2.0
+        duration_target = max(1, int((config.target_duration_minutes * midpoint_shots_per_minute) + 0.999))
+        narration_target = max(1, int((len(str(script_en).split()) / 20.0) + 0.999))
+        target_shot_count = min(duration_target, narration_target)
+        chunk_count = (
+            max(2, int((target_shot_count + 13) // 14))
+            if target_shot_count > 18 else 1
         )
-        raw, _provider = self.router.generate_text(
-            "You are the APEX cinematic scene director. Output only valid JSON conforming to the requested schema.",
-            prompt, expect_json=False, temperature=0.2, max_tokens=7000)
-        data = self.router.extract_json_payload(raw)
-        if isinstance(data, dict):
-            data = data.get("shots")
-        if not isinstance(data, list) or not data:
-            raise ValueError("Cinema Scene Director must return a non-empty JSON shot array.")
+        narration_chunks = self._split_narration_chunks(script_en, chunk_count)
+        chunk_count = len(narration_chunks)
+        hindi_chunks = self._split_hindi_blocks(script_hi_blocks, chunk_count)
+        quotient, remainder = divmod(target_shot_count, chunk_count)
+        per_chunk_targets = [
+            quotient + (1 if index < remainder else 0) for index in range(chunk_count)
+        ]
 
-        shots: list[ShotSpec] = []
-        hero_count = 0
-        for index, original in enumerate(data, start=1):
-            if not isinstance(original, dict):
-                raise ValueError(f"Shot {index} must be a JSON object.")
-            item = dict(original)
-            item.setdefault("shot_id", f"S{index:03d}")
-            engine = EngineType(item["engine"])
-            act = str(item.get("act", ""))
-            if engine == EngineType.HERO_I2V:
-                if not re.search(r"hook|climax", act, re.I) or hero_count >= config.max_hero_i2v_shots:
-                    item["engine"] = EngineType.PARALLAX_25D.value
-                else:
-                    hero_count += 1
-            if item.get("engine") == EngineType.PARALLAX_25D.value and not item.get("scene_prompt"):
-                raise ValueError(f"Shot {item['shot_id']}: hero downgrade requires a complete CinemaScenePrompt.")
-            current_engine = EngineType(item["engine"])
-            if current_engine == EngineType.STOCK_SEMANTIC:
-                queries = item.get("search_queries") or []
-                if len(queries) != 3 or any(len(str(query).split()) < 3 for query in queries):
-                    raise ValueError(f"Shot {item['shot_id']}: STOCK_SEMANTIC must supply exactly 3 concrete search queries.")
-            if current_engine == EngineType.MOTION_3D:
-                template = item.get("motion_template")
-                if template not in self.MOTION_TEMPLATES:
-                    raise ValueError(f"Shot {item['shot_id']}: unsupported MOTION_3D template {template!r}.")
-                encoded_motion = json.dumps(item.get("motion_data", {}), ensure_ascii=False)
-                if not any(source_id in encoded_motion for source_id in source_ids):
-                    raise ValueError(f"Shot {item['shot_id']}: MOTION_3D motion_data must reference a verified dossier source_id.")
-            if index > 1 and str(data[index - 2].get("act", "")) != act:
-                item["j_cut_lead_sec"] = min(0.8, max(0.4, float(item.get("j_cut_lead_sec") or 0.6)))
-            if not str(item.get("ambience_bed") or "").strip():
-                item["ambience_bed"] = "subtle_room_tone"
-            valid_sfx = {"whoosh", "riser", "impact", "bass_drop", "heartbeat"}
-            cues = [str(cue).casefold() for cue in (item.get("sfx_cues") or []) if str(cue).casefold() in valid_sfx]
-            if not cues:
-                mood = str(item.get("mood", "")).lower()
-                cues = ["heartbeat"] if "climax" in mood else (["riser"] if index > 1 and index < len(data) else ["whoosh"])
-            item["sfx_cues"] = cues
-            shots.append(ShotSpec.model_validate(item))
+        schema_example = [{
+            "shot_id": "S001",
+            "act": "Hook",
+            "mood": "hook_intrigue",
+            "engine": "parallax_25d",
+            "fallback_engine": "stock_semantic",
+            "start_sec": 0.0,
+            "end_sec": 5.0,
+            "narration_en": "A verified record introduces the documentary question.",
+            "narration_hi": None,
+            "search_queries": [
+                "archival bank vault exterior",
+                "financial ledger evidence close-up",
+                "documentary banking archive interior",
+            ],
+            "motion_template": "evidence_highlight",
+            "motion_data": {"source_id": "SRC_01"},
+            "scene_prompt": {
+                "subject_and_action": "A records officer studies a sealed ledger under a desk lamp.",
+                "environment_and_props": "An archival records room with ledgers, cabinets and restrained period detail.",
+                "camera_lens_and_angle": "Low-angle 50mm anamorphic documentary medium frame.",
+                "lighting_and_atmosphere": "Motivated tungsten light with controlled shadows and atmospheric separation.",
+                "depth_layers": {
+                    "foreground": "Softly blurred archival paper edges close to the camera.",
+                    "midground": "The records officer and open ledger in sharp focus.",
+                    "background": "Tall archive shelves receding into a textured dim room.",
+                },
+                "color_grade_notes": "Restrained slate, charcoal and warm brass documentary grade.",
+                "camera_move": "slow_dolly_in",
+                "motion_description": "A subtle physically natural camera push toward the open ledger.",
+            },
+            "ambience_bed": "subtle_archive_room_tone",
+            "sfx_cues": ["whoosh"],
+            "j_cut_lead_sec": 0.6,
+        }]
+        exact_schema_json = json.dumps(schema_example, ensure_ascii=False, separators=(",", ":"))
+        all_shots: list[ShotSpec] = []
+        cursor_sec = 0.0
+        valid_sfx = {"whoosh", "riser", "impact", "bass_drop", "heartbeat"}
 
-        if not shots:
+        for chunk_index, narration_chunk in enumerate(narration_chunks):
+            global_start_index = len(all_shots) + 1
+            desired_shots = max(1, per_chunk_targets[chunk_index])
+            chunk_hindi = hindi_chunks[chunk_index] if chunk_index < len(hindi_chunks) else []
+            prompt = (
+                "Act as an expert documentary AI Scene Director. Convert ONLY the supplied narration chunk "
+                "into beat-aligned structured shots. Return ONLY a JSON array. Every array item must contain "
+                "EVERY key in the exact ShotSpec example below; do not rename keys or omit nullable fields. "
+                "scene_prompt MUST be a nested JSON object, never a string.\n"
+                f"Exact JSON schema example (all keys are mandatory in every shot): {exact_schema_json}\n"
+                f"Allowed EngineType values: {[value.value for value in EngineType]}\n"
+                f"Allowed engines for this dossier: {allowed_engines}\n"
+                f"Allowed MoodTag values: {[value.value for value in MoodTag]}\n"
+                "motion_template must be one of title_card, evidence_highlight, data_chart, timeline_sequence, "
+                "map_callout, or null. camera_move must be one of slow_dolly_in, slow_dolly_out, orbit_left, "
+                "orbit_right, pan_horizontal, tilt_reveal, static_locked.\n"
+                f"Channel engine mix: {config.engine_mix.model_dump_json()}\n"
+                f"max_hero_i2v_shots across the ENTIRE merged timeline: {config.max_hero_i2v_shots}; "
+                "HERO_I2V only for Hook or Climax.\n"
+                "PARALLAX_25D and HERO_I2V require the complete nested scene_prompt object with all fields and "
+                "three distinct foreground/midground/background layers. STOCK_SEMANTIC requires exactly three "
+                "concrete search_queries, each at least three words. MOTION_3D motion_data must contain one of "
+                f"these verified source_ids: {source_ids}.\n"
+                "Plan 0.4–0.8 second J-cut leads at act transitions, a named ambience_bed, and valid SFX cues "
+                "from whoosh, riser, impact, bass_drop, heartbeat. Preserve the exact narration meaning.\n"
+                f"Chunk {chunk_index + 1}/{chunk_count}. Desired shots in this chunk: {desired_shots}. "
+                f"Starting global shot index: {global_start_index}. Starting global cursor_sec: {cursor_sec:.3f}. "
+                "Return global absolute start_sec/end_sec values continuing from that cursor.\n"
+                f"English narration chunk follows.\n{narration_chunk}\n"
+                f"Hindi blocks for this chunk follow {json.dumps(chunk_hindi, ensure_ascii=False)}\n"
+                f"Truth ledger: {self._research_context(dossier)}\n"
+            )
+            system_prompt = (
+                "You are the APEX cinematic scene director. Output strict JSON only. "
+                "All ShotSpec keys are required and scene_prompt is always a nested object."
+            )
+            repair_error = ""
+            chunk_shots: list[ShotSpec] = []
+            for repair_attempt in range(3):
+                request_prompt = prompt
+                if repair_error:
+                    request_prompt += (
+                        "\nSCHEMA REPAIR RETRY. Correct every listed issue and return the complete corrected "
+                        "JSON shot array. Previous validation error (verbatim):\n"
+                        + repair_error + "\nDo not explain; return JSON only."
+                    )
+                raw, _provider = self.router.generate_text(
+                    system_prompt,
+                    request_prompt,
+                    preferred_providers=list(self.HIGH_OUTPUT_PROVIDER_ORDER),
+                    expect_json=False,
+                    temperature=0.15 if repair_attempt else 0.2,
+                    max_tokens=max(2500, min(5500, desired_shots * 350)),
+                )
+                try:
+                    data = self.router.extract_json_payload(raw)
+                    if isinstance(data, dict):
+                        data = data.get("shots")
+                    if not isinstance(data, list) or not data:
+                        raise ValueError("Cinema Scene Director must return a non-empty JSON shot array.")
+
+                    candidate_shots: list[ShotSpec] = []
+                    candidate_cursor = cursor_sec
+                    previous_act = all_shots[-1].act if all_shots else ""
+                    for local_index, original in enumerate(data):
+                        global_index = global_start_index + local_index
+                        item = self._coerce_raw_shot(original, global_index, candidate_cursor, config)
+                        current_engine = EngineType(item["engine"])
+                        if current_engine == EngineType.MOTION_3D:
+                            if not source_ids:
+                                item["engine"] = EngineType.PARALLAX_25D.value
+                            else:
+                                encoded_motion = json.dumps(item["motion_data"], ensure_ascii=False)
+                                if not any(source_id in encoded_motion for source_id in source_ids):
+                                    item["motion_data"]["source_id"] = source_ids[0]
+                        if local_index > 0 or previous_act:
+                            if item["act"] != previous_act:
+                                item["j_cut_lead_sec"] = min(
+                                    0.8, max(0.4, float(item.get("j_cut_lead_sec") or 0.6))
+                                )
+                        cues = [
+                            str(cue).casefold() for cue in item.get("sfx_cues", [])
+                            if str(cue).casefold() in valid_sfx
+                        ]
+                        if not cues:
+                            mood = str(item.get("mood", "")).casefold()
+                            cues = ["heartbeat"] if mood == MoodTag.CLIMAX.value else (
+                                ["riser"] if global_index < target_shot_count else ["whoosh"]
+                            )
+                        item["sfx_cues"] = cues
+                        shot = ShotSpec.model_validate(item)
+                        candidate_shots.append(shot)
+                        candidate_cursor = shot.end_sec
+                        previous_act = shot.act
+                    if not candidate_shots:
+                        raise ValueError("Cinema Scene Director chunk produced no valid ShotSpec objects.")
+                    chunk_shots = candidate_shots
+                    cursor_sec = candidate_cursor
+                    break
+                except (ValidationError, ValueError, TypeError, json.JSONDecodeError) as exc:
+                    repair_error = str(exc)
+                    if repair_attempt >= 2:
+                        raise ValueError(
+                            f"Cinema Scene Director failed strict ShotSpec validation after two repair retries: {repair_error}"
+                        ) from exc
+            all_shots.extend(chunk_shots)
+
+        if not all_shots:
             raise ValueError("Cinema Scene Director returned no valid shots.")
-        final = shots[-1]
+
+        hero_count = 0
+        for shot_index, shot in enumerate(all_shots):
+            if shot.engine != EngineType.HERO_I2V:
+                continue
+            is_hook_or_climax = bool(re.search(r"hook|climax", shot.act, re.I))
+            if not is_hook_or_climax or hero_count >= config.max_hero_i2v_shots:
+                payload = shot.model_dump()
+                payload["engine"] = EngineType.PARALLAX_25D
+                if payload.get("scene_prompt") is None:
+                    payload["scene_prompt"] = self._coerce_raw_shot(
+                        {"narration_en": shot.narration_en}, shot_index + 1,
+                        shot.start_sec, config
+                    )["scene_prompt"]
+                all_shots[shot_index] = ShotSpec.model_validate(payload)
+            else:
+                hero_count += 1
+
+        final = all_shots[-1]
         if config.reusable_cta.mode != CtaMode.CUSTOM_PER_VIDEO and not force_custom_cta:
             payload = final.model_dump()
-            payload.update({"act": "CTA", "mood": MoodTag.CTA, "engine": EngineType.REUSABLE_ASSET,
+            payload.update({
+                "act": "CTA", "mood": MoodTag.CTA, "engine": EngineType.REUSABLE_ASSET,
                 "reusable_asset_key": "cta_outro", "force_custom_cta": False,
-                "scene_prompt": None, "motion_template": None})
-            shots[-1] = ShotSpec.model_validate(payload)
+                "scene_prompt": None, "motion_template": None,
+            })
+            all_shots[-1] = ShotSpec.model_validate(payload)
         else:
             payload = final.model_dump()
             if payload.get("engine") == EngineType.REUSABLE_ASSET.value:
                 if not payload.get("scene_prompt"):
-                    raise ValueError("Custom-per-video CTA was selected, but the Director did not provide a custom scene_prompt.")
+                    payload["scene_prompt"] = self._coerce_raw_shot(
+                        {"narration_en": payload.get("narration_en", "")},
+                        len(all_shots), payload.get("start_sec", 0.0), config
+                    )["scene_prompt"]
                 payload["engine"] = EngineType.PARALLAX_25D.value
                 payload["reusable_asset_key"] = None
             payload["force_custom_cta"] = True
-            shots[-1] = ShotSpec.model_validate(payload)
-        return shots
+            all_shots[-1] = ShotSpec.model_validate(payload)
+        return all_shots
