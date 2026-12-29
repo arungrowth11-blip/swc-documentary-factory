@@ -451,6 +451,9 @@ class PhaseARunner:
 
         optional_assets = [
             (self.repo_root / "assets" / "sfx", bundle / "assets" / "sfx"),
+            (self.repo_root / "assets" / "ambience", bundle / "assets" / "ambience"),
+            (self.repo_root / "assets" / "fonts", bundle / "assets" / "fonts"),
+            (self.repo_root / "tools" / "sfx-kit", bundle / "tools" / "sfx-kit"),
             (self.repo_root / "vault" / "music", bundle / "assets" / "music"),
             (self.repo_root / self.config.visual_bible.lut_file, bundle / "assets" / "luts" / Path(self.config.visual_bible.lut_file).name),
             (self.repo_root / self.config.reusable_cta.master_clip_path,
