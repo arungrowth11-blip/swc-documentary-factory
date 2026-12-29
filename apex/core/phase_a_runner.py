@@ -366,7 +366,7 @@ class PhaseARunner:
             EngineType.REUSABLE_ASSET,
         ]
         if count == 6:
-            engine_plan.append(EngineType.PARALLAX_25D)
+            engine_plan.insert(4, EngineType.PARALLAX_25D)
         seconds_per_shot = 60.0 / count
         scene_template = next(
             (shot.scene_prompt for shot in timeline.shots if shot.scene_prompt is not None),

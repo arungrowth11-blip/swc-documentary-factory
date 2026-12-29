@@ -73,7 +73,8 @@ def _configure_caches() -> None:
 
 def _ensure_packages() -> None:
     packages = {"pydantic": "pydantic>=2.7,<3", "yaml": "PyYAML>=6,<7",
-        "httpx": "httpx>=0.27,<1", "tenacity": "tenacity>=8.3,<10", "PIL": "Pillow>=10.3,<12"}
+        "httpx": "httpx>=0.27,<1", "tenacity": "tenacity>=8.3,<10",
+        "PIL": "Pillow>=10.3,<12", "numpy": "numpy>=1.26,<3"}
     missing = [spec for module, spec in packages.items() if importlib.util.find_spec(module) is None]
     if missing:
         result = _run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check", *missing], timeout=600)
@@ -180,7 +181,7 @@ def run_entrypoint(bundle_dir: Path | None = None, fix_shot: str = "") -> int:
         qc_path = Path(result["master_qc_report"])
         qc = json.loads(qc_path.read_text(encoding="utf-8"))
         masters = result.get("masters", {})
-        thumbnail_paths = sorted(path for path in (output_dir / "thumbnails").glob("*") if path.is_file())
+        thumbnail_paths = sorted(path for path in (output_dir / "thumbnails").glob("thumb_v*.jpg") if path.is_file())
         subtitle_paths = _copy_subtitles(root, timeline, output_dir)
         fallbacks = [
             {"shot_id": row.get("shot_id"), "engine_used": row.get("engine_used")}
@@ -230,6 +231,14 @@ def run_entrypoint(bundle_dir: Path | None = None, fix_shot: str = "") -> int:
         }
     finally:
         shutil.rmtree(output_dir / "apex_work", ignore_errors=True)
+        for intermediate in (
+            output_dir / "video_master.mp4",
+            output_dir / "audio_en_4track.m4a",
+            output_dir / "audio_hi_4track.m4a",
+        ):
+            intermediate.unlink(missing_ok=True)
+        for source_frame in (output_dir / "thumbnails").glob("thumb_source_*.jpg"):
+            source_frame.unlink(missing_ok=True)
         (KAGGLE_WORKING / "kaggle_run_summary.json").write_text(
             json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False))

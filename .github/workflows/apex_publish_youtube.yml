@@ -69,11 +69,18 @@ jobs:
           subtitle_args=()
           while IFS= read -r subtitle; do
             [[ -z "$subtitle" ]] && continue
-            lang="${subtitle%%.*}"
+            filename="${subtitle##*/}"
+            lang="${filename%%.*}"
             subtitle_args+=(--subtitle "$lang=working/youtube_release/$subtitle")
-          done < <(find working/youtube_release -maxdepth 1 -type f \( -name 'en.*' -o -name 'hi.*' \) -printf '%f\n')
-          thumb="$(find working/youtube_release -maxdepth 1 -type f -name 'thumb_v1.jpg' -print -quit)"
-          thumb_args=()
+          done < <(python - <<'PY'
+          import json
+          from pathlib import Path
+          summary = json.loads(Path("working/youtube_release/kaggle_run_summary.json").read_text())
+          for path in summary.get("outputs", {}).get("subtitles", {}).values():
+              print(path)
+          PY
+          )
+          thumb="$(find working/youtube_release -type f -name 'thumb_v1.jpg' -print -quit)"          thumb_args=()
           [[ -n "$thumb" ]] && thumb_args=(--thumb "$thumb")
           python -m apex.core.delivery youtube-private-draft \
             --video "working/youtube_release/APEX_MASTER_${LANGUAGE^^}.mp4" \

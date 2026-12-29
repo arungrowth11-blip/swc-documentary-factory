@@ -167,6 +167,19 @@ def test_smoke_mode_sets_one_minute_and_maps_all_five_engines(tmp_path: Path) ->
     assert timeline.shots[-1].end_sec == pytest.approx(60.0)
     assert timeline.climax_silence_window["end_sec"] == pytest.approx(36.0)
 
+    sixth = timeline.shots[0].model_copy(update={
+        "shot_id": "S006", "act": "Act III", "start_sec": 60.0, "end_sec": 72.0,
+    })
+    six_shots = runner._apply_smoke_test_timeline(
+        timeline.model_copy(update={"shots": [*timeline.shots, sixth]})
+    )
+    assert [shot.engine for shot in six_shots.shots] == [
+        EngineType.STOCK_SEMANTIC, EngineType.MOTION_3D,
+        EngineType.PARALLAX_25D, EngineType.HERO_I2V,
+        EngineType.PARALLAX_25D, EngineType.REUSABLE_ASSET,
+    ]
+    assert six_shots.shots[-1].end_sec == pytest.approx(60.0)
+
 
 def test_apex_source_is_copied_and_secret_scanner_rejects_injected_credential(tmp_path: Path) -> None:
     real_bundle = tmp_path / "real_bundle"
