@@ -7,16 +7,22 @@ on:
       - "channels/**"
       - "tests/**"
       - "requirements.apex.txt"
+      - ".github/workflows/apex_ci_gate.yml"
   pull_request:
 
 jobs:
   stage-gate:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: sudo apt-get update && sudo apt-get install --yes ffmpeg
+      - name: Install FFmpeg with bounded repository retries
+        run: |
+          set -euo pipefail
+          timeout 240s sudo apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20
+          timeout 240s sudo apt-get install --yes --no-install-recommends ffmpeg
       - run: pip install -r requirements.txt -r requirements.apex.txt
       - run: pytest -v tests/
