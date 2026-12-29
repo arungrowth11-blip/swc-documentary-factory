@@ -392,3 +392,19 @@ def test_stage4_github_workflow_yaml_parses(workflow: str) -> None:
     assert isinstance(payload, dict)
     assert "jobs" in payload
     assert isinstance(payload["jobs"], dict)
+
+
+@pytest.mark.parametrize("workflow", WORKFLOWS)
+def test_stage4_github_workflow_shell_blocks_parse(workflow: str) -> None:
+    payload = yaml.safe_load((REPO_ROOT / workflow).read_text(encoding="utf-8"))
+    for job_name, job in payload.get("jobs", {}).items():
+        for index, step in enumerate(job.get("steps", [])):
+            script = step.get("run")
+            if not script:
+                continue
+            result = subprocess.run(
+                ["bash", "-n"], input=script, capture_output=True, text=True, check=False,
+            )
+            assert result.returncode == 0, (
+                f"{workflow} job={job_name} step={index} shell syntax error: {result.stderr}"
+            )

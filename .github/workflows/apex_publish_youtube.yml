@@ -80,7 +80,8 @@ jobs:
               print(path)
           PY
           )
-          thumb="$(find working/youtube_release -type f -name 'thumb_v1.jpg' -print -quit)"          thumb_args=()
+          thumb="$(find working/youtube_release -type f -name 'thumb_v1.jpg' -print -quit)"
+          thumb_args=()
           [[ -n "$thumb" ]] && thumb_args=(--thumb "$thumb")
           python -m apex.core.delivery youtube-private-draft \
             --video "working/youtube_release/APEX_MASTER_${LANGUAGE^^}.mp4" \
