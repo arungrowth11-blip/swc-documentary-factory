@@ -235,6 +235,8 @@ def run_hero_i2v(image: Path, prompt: str, output: Path, duration: float, fps: i
         return {"status": "fallback_required", "reason": f"Hero seed frame is missing or empty: {image}"}
     if duration <= 0 or fps < 1:
         return {"status": "fallback_required", "reason": "Hero duration/fps settings are invalid."}
+    output.parent.mkdir(parents=True, exist_ok=True)
+    raw_output = output.with_name(output.stem + ".wan_raw.mp4")
     wan_dir = _find_wan2gp_dir()
     template = command_template or os.environ.get("APEX_WAN2GP_HEADLESS_COMMAND", "")
     if not template:
@@ -262,7 +264,6 @@ def run_hero_i2v(image: Path, prompt: str, output: Path, duration: float, fps: i
     prompt_file = output.with_suffix(".prompt.txt")
     prompt_file.parent.mkdir(parents=True, exist_ok=True)
     prompt_file.write_text(prompt, encoding="utf-8")
-    raw_output = output.with_name(output.stem + ".wan_raw.mp4")
     substitutions = {
         "wan_dir": str(wan_dir or Path.cwd()),
         "image": str(image.resolve()),
