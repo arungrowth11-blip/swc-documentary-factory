@@ -1,0 +1,22 @@
+name: APEX Code Quality Gate
+
+on:
+  push:
+    paths:
+      - "apex/**"
+      - "channels/**"
+      - "tests/**"
+      - "requirements.apex.txt"
+  pull_request:
+
+jobs:
+  stage-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install --yes ffmpeg
+      - run: pip install -r requirements.txt -r requirements.apex.txt
+      - run: pytest -v tests/
