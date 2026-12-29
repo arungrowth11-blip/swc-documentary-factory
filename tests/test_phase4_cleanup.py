@@ -170,6 +170,7 @@ class FolderStructureStageTests(unittest.TestCase):
             factory.cfg["music_set"] = "a"
             (factory.folder / "video_with_voice.mp4").write_bytes(b"video")
             factory._run_script = lambda *args, **kwargs: []
+            factory._probe_duration = lambda *args, **kwargs: 1.0
             factory.stage_6()
             self.assertFalse((factory.folder / "thumbnails").exists())
 
