@@ -129,6 +129,78 @@ def copy_apex_source(repo_root: Path, bundle_dir: Path) -> Path:
     return destination
 
 
+LICENSE_ASSET_EXTENSIONS = {
+    ".mp4", ".mov", ".webm", ".mkv", ".m4v", ".ogv", ".ogg",
+    ".mp3", ".m4a", ".wav", ".flac", ".aac",
+    ".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg",
+    ".ttf", ".otf", ".ttc", ".otc", ".fon", ".eot", ".woff", ".woff2", ".cube",
+    ".avi", ".mpg", ".mpeg", ".aif", ".aiff", ".opus", ".mid", ".midi", ".heic", ".tif", ".tiff",
+}
+LICENSE_ORIGIN_MAP = {
+    "pixabay": ("pixabay", "pixabay_content_license"),
+    "coverr": ("coverr", "coverr_license"),
+    "wikimedia": ("wikimedia", "wikimedia_verify_required"),
+    "pexels_direct": ("pexels_apify", "pexels_license"),
+    "apify_cached": ("pexels_apify", "pexels_license"),
+    "cloudflare_flux": ("cloudflare_flux", "ai_generated"),
+    "nvidia_flux": ("nvidia_flux", "ai_generated"),
+    "hf_inference": ("hf_inference", "ai_generated"),
+    "vault": ("local_vault", "third_party_verify_required"),
+    "local_vault": ("local_vault", "third_party_verify_required"),
+}
+
+
+def build_licenses_manifest(bundle_dir: Path, timeline: MasterTimeline,
+                            api_stills_report: Optional[dict[str, Any]] = None) -> Path:
+    """Record provenance and conservative license classification for every bundled media asset."""
+    root = Path(bundle_dir).resolve()
+    report = api_stills_report or {}
+    still_sources = report.get("stills_sources", {})
+    if not isinstance(still_sources, dict):
+        still_sources = {}
+    shot_by_asset = {Path(shot.asset_path): shot for shot in timeline.shots if shot.asset_path}
+    assets: list[dict[str, str]] = []
+    for path in sorted(item for item in root.rglob("*") if item.is_file()):
+        relative = path.relative_to(root)
+        if path.suffix.casefold() not in LICENSE_ASSET_EXTENSIONS:
+            continue
+        shot = shot_by_asset.get(relative)
+        source = ""
+        if relative.parts and relative.parts[0] == "stock":
+            source = str(shot.motion_data.get("stock_source", "")) if shot else ""
+        elif relative.parts and relative.parts[0] == "stills":
+            shot_id = path.stem.split("_", 1)[0]
+            source = str(still_sources.get(shot_id, ""))
+            if not source and shot:
+                source = str(shot.motion_data.get("still_source", ""))
+        elif relative.parts[:2] == ("assets", "reusable") and "cta_outro_master_still" in path.name:
+            source = str(still_sources.get("cta_outro_master", ""))
+        if source in LICENSE_ORIGIN_MAP:
+            origin, classification = LICENSE_ORIGIN_MAP[source]
+        elif relative.parts and relative.parts[0] == "motion":
+            origin, classification = "motion_gfx", "third_party_verify_required"
+        elif relative.parts[:2] == ("assets", "music"):
+            origin, classification = "local_vault", "third_party_verify_required"
+        else:
+            origin, classification = "channel_assets", "third_party_verify_required"
+        assets.append({
+            "relative_path": relative.as_posix(),
+            "source_origin": origin,
+            "license_classification": classification,
+        })
+    payload = {
+        "schema_version": "1.0",
+        "project_id": timeline.project_id,
+        "channel_id": timeline.channel_id,
+        "assets": assets,
+    }
+    destination = root / "licenses_manifest.json"
+    temporary = destination.with_name(destination.name + ".tmp")
+    temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(destination)
+    return destination
+
+
 class PhaseARunner:
     """Resumable Phase A orchestration with deterministic stage-input/output checkpoints."""
 
@@ -559,6 +631,7 @@ class PhaseARunner:
         ]
         for source, destination in optional_assets:
             self._safe_copy(source, destination, bundle)
+        build_licenses_manifest(bundle, timeline, self._api_stills_report)
         config_file = bundle / "channel_config.json"
         self._atomic_json(config_file, self.config.model_dump(mode="json"))
         timeline_file = bundle / "master_timeline.json"

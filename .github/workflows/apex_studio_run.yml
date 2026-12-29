@@ -4,11 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       channel_id:
-        description: Documentary channel
-        type: choice
-        options:
-          - swc_documentary
-        default: swc_documentary
+        description: "Channel ID matching channels/<channel_id>/channel.yaml (e.g. swc_documentary)"
+        type: string
+        default: "swc_documentary"
         required: true
       topic:
         description: Documentary topic or AUTO to pick from queue
@@ -73,6 +71,21 @@ jobs:
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
     steps:
       - uses: actions/checkout@v4
+      - name: Validate requested channel before installing dependencies
+        env:
+          CHANNEL_ID: ${{ inputs.channel_id }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$CHANNEL_ID" =~ ^[a-z0-9][a-z0-9_-]{1,48}$ ]]; then
+            echo "Invalid channel ID: $CHANNEL_ID" >&2
+            exit 1
+          fi
+          if [[ ! -f "channels/$CHANNEL_ID/channel.yaml" ]]; then
+            echo "Channel config not found: channels/$CHANNEL_ID/channel.yaml" >&2
+            echo "Available channels:" >&2
+            find channels -mindepth 1 -maxdepth 1 -type d -printf ' - %f\n' | sort >&2
+            exit 1
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -118,22 +131,24 @@ jobs:
       - name: Dispatch private Kaggle dataset and GPU kernel without polling
         run: |
           set -euo pipefail
+          project_id="$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["project_id"])' "working/apex/$CHANNEL_ID/kaggle_bundle/bundle_manifest.json")"
           python -m apex.core.kaggle_dispatcher \
             --bundle-dir "working/apex/$CHANNEL_ID/kaggle_bundle" \
             --kernel-dir "working/apex/$CHANNEL_ID/kaggle_kernel" \
-            --channel-id "$CHANNEL_ID" > working/apex/"$CHANNEL_ID"/dispatch_cli.json
+            --channel-id "$CHANNEL_ID" --project-id "$project_id" \
+            > working/apex/"$CHANNEL_ID"/dispatch_cli.json
           python - <<'PY'
           import json
           from pathlib import Path
           root = Path("working/apex") / __import__("os").environ["CHANNEL_ID"]
           bundle = json.loads((root / "kaggle_bundle" / "bundle_manifest.json").read_text())
           launched = json.loads((root / "dispatch_cli.json").read_text())
-          state = {
-              "project_id": bundle["project_id"],
-              "channel_id": bundle["channel"],
-              **launched,
-          }
-          (root / "phase_a_dispatch.json").write_text(json.dumps(state, indent=2) + "\n")
+          required = ("project_id", "channel_id", "dataset_slug", "kernel_slug", "dispatched_at")
+          if any(not launched.get(key) for key in required):
+              raise SystemExit("Kaggle dispatcher did not return the full unique project dispatch record.")
+          if launched["project_id"] != bundle["project_id"] or launched["channel_id"] != bundle["channel"]:
+              raise SystemExit("Kaggle dispatcher identity does not match the bundle manifest.")
+          (root / "phase_a_dispatch.json").write_text(json.dumps(launched, indent=2) + "\n")
           print(json.dumps(state))
           PY
       - name: Create draft release for Phase C state

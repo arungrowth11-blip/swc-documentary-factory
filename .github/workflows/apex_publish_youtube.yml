@@ -17,7 +17,7 @@ on:
         required: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   upload-private-draft:
@@ -45,9 +45,23 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p working/youtube_release
-          gh release download "$RELEASE_TAG" --dir working/youtube_release
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "master_qc_report.json" --pattern "kaggle_run_summary.json" \
+            --pattern "APEX_MASTER_${LANGUAGE^^}.mp4" --pattern "*.srt" --pattern "*.jpg" \
+            --dir working/youtube_release
           test -s working/youtube_release/master_qc_report.json
+          test -s working/youtube_release/kaggle_run_summary.json
           test -s "working/youtube_release/APEX_MASTER_${LANGUAGE^^}.mp4"
+      - name: Restore prior upload state if this release has one
+        run: |
+          set -euo pipefail
+          state="youtube_upload_state_${LANGUAGE}.json"
+          if gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+              --pattern "$state" --dir working/youtube_release; then
+            echo "Restored resumable YouTube state: $state"
+          else
+            echo "No prior state exists; this is the first upload attempt."
+          fi
       - name: Build metadata from the rendered project and upload as private
         run: |
           set -euo pipefail
@@ -56,13 +70,16 @@ jobs:
           from pathlib import Path
           summary_path = Path("working/youtube_release/kaggle_run_summary.json")
           summary = json.loads(summary_path.read_text()) if summary_path.exists() else {}
-          topic = summary.get("topic") or summary.get("project_id") or "Documentary investigation"
+          project_id = str(summary.get("project_id") or "").strip()
+          if not project_id:
+              raise SystemExit("Kaggle run summary is missing project_id; refusing an untracked YouTube upload.")
+          topic = summary.get("topic") or project_id
           language = os.environ["LANGUAGE"]
           title = f"{topic} | Investigative Documentary ({language.upper()})"
           metadata = {"title": title[:100],
               "description": f"{topic}\n\nAn APEX documentary production. This upload is saved as a private draft for human review.",
               "tags": ["documentary", "investigation", "finance", "sovereign wealth"],
-              "categoryId": "27",
+              "categoryId": "27", "project_id": project_id,
               "privacyStatus": "private"}
           Path("working/youtube_metadata.json").write_text(json.dumps(metadata, indent=2))
           PY
@@ -71,7 +88,7 @@ jobs:
             [[ -z "$subtitle" ]] && continue
             filename="${subtitle##*/}"
             lang="${filename%%.*}"
-            subtitle_args+=(--subtitle "$lang=working/youtube_release/$subtitle")
+            subtitle_args+=(--subtitle "$lang=working/youtube_release/$filename")
           done < <(python - <<'PY'
           import json
           from pathlib import Path
@@ -86,4 +103,19 @@ jobs:
           python -m apex.core.delivery youtube-private-draft \
             --video "working/youtube_release/APEX_MASTER_${LANGUAGE^^}.mp4" \
             --qc working/youtube_release/master_qc_report.json \
-            --metadata working/youtube_metadata.json "${thumb_args[@]}" "${subtitle_args[@]}"
+            --metadata working/youtube_metadata.json \
+            --state "working/youtube_release/youtube_upload_state_${LANGUAGE}.json" \
+            --project-id "$project_id" --language "$LANGUAGE" \
+            "${thumb_args[@]}" "${subtitle_args[@]}"
+      - name: Persist YouTube upload state to release even after partial failure
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          state="working/youtube_release/youtube_upload_state_${LANGUAGE}.json"
+          if [[ -s "$state" ]]; then
+            gh release upload "$RELEASE_TAG" "$state" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            echo "No YouTube upload state was written."
+          fi

@@ -178,6 +178,7 @@ class FreeImageAPIRouter:
 
         pending: dict[str, str] = {}
         approved: dict[str, str] = {}
+        approved_sources: dict[str, str] = {}
         retry_prompts: dict[str, str] = {}
         remaining = list(requests)
         for attempt in range(3):
@@ -201,6 +202,7 @@ class FreeImageAPIRouter:
                     active.append((shot, key, is_cta, output))
                     approved.setdefault(key, "")
                     approved[key] = str(output)
+                    approved_sources[key] = provider
                 except RuntimeError as exc:
                     pending[key] = str(exc)
             if not active:
@@ -235,6 +237,7 @@ class FreeImageAPIRouter:
                     shot.motion_data = {**shot.motion_data, "needs_gpu_flux": False}
         if "cta_outro_master" in pending or ("cta_outro_master" not in approved and needs_cta_master_build):
             needs_cta_master_build = True
-        return {"stills": approved, "pending_gpu_flux_shots": [key for key in pending if key != "cta_outro_master"],
+        return {"stills": approved, "stills_sources": approved_sources,
+            "pending_gpu_flux_shots": [key for key in pending if key != "cta_outro_master"],
             "pending_reasons": pending, "needs_cta_master_build": needs_cta_master_build,
             "providers_exhausted": sorted(self.exhausted), "failures": list(self.failures)}

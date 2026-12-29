@@ -13,67 +13,88 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  discover_pending:
+    runs-on: ubuntu-latest
+    outputs:
+      releases: ${{ steps.find.outputs.releases }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Find every pending APEX draft release
+        id: find
+        shell: bash
+        run: |
+          set -euo pipefail
+          pending=()
+          while IFS= read -r tag; do
+            [[ -z "$tag" ]] && continue
+            [[ "$tag" == apex-* ]] || continue
+            assets="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name] | join(",")')"
+            [[ "$assets" == *"delivery_complete.json"* ]] && continue
+            [[ "$assets" == *"delivery_failed.json"* ]] && continue
+            pending+=("$tag")
+          done < <(gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName,isDraft \
+            --jq '.[] | select(.isDraft == true) | .tagName')
+          releases="$(printf '%s\n' "${pending[@]}" | jq -R -s -c 'split("\n") | map(select(length > 0))')"
+          echo "releases=$releases" >> "$GITHUB_OUTPUT"
+          echo "Pending APEX releases: $releases"
+
   collect-and-deliver:
+    needs: discover_pending
+    if: needs.discover_pending.outputs.releases != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        release_tag: ${{ fromJSON(needs.discover_pending.outputs.releases) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
+      RELEASE_TAG: ${{ matrix.release_tag }}
       KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
       KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Find a pending draft release
-        id: pending
-        shell: bash
-        run: |
-          set -euo pipefail
-          selected=""
-          while IFS= read -r tag; do
-            [[ -z "$tag" ]] && continue
-            assets="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name] | join(",")')"
-            [[ "$assets" == *"delivery_complete.json"* ]] && continue
-            [[ "$assets" == *"delivery_failed.json"* ]] && continue
-            selected="$tag"
-            break
-          done < <(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName,isDraft \
-            --jq '.[] | select(.isDraft == true) | .tagName | select(startswith("apex-"))')
-          echo "tag=$selected" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
-        if: steps.pending.outputs.tag != ''
+      - name: Checkout collector code
+        uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        if: steps.pending.outputs.tag != ''
         with:
           python-version: "3.12"
           cache: pip
       - name: Install collector dependencies
-        if: steps.pending.outputs.tag != ''
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.apex.txt kaggle
-      - name: Exit cleanly when no GPU jobs are pending
-        if: steps.pending.outputs.tag == ''
-        run: echo "No pending APEX GPU jobs"
-      - name: Download dispatch state
-        if: steps.pending.outputs.tag != ''
+      - name: Download this release's own dispatch record
         run: |
+          set -euo pipefail
           mkdir -p working/dispatch
-          gh release download "${{ steps.pending.outputs.tag }}" --repo "$GITHUB_REPOSITORY" --pattern phase_a_dispatch.json --dir working/dispatch
-      - name: Check Kaggle kernel state without blocking
-        if: steps.pending.outputs.tag != ''
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern phase_a_dispatch.json --dir working/dispatch
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          state = json.loads(Path("working/dispatch/phase_a_dispatch.json").read_text(encoding="utf-8"))
+          required = ("project_id", "channel_id", "dataset_slug", "kernel_slug", "dispatched_at")
+          missing = [key for key in required if not str(state.get(key) or "").strip()]
+          if missing:
+              raise SystemExit("Release dispatch record is incomplete: " + ", ".join(missing))
+          print("Dispatch identity:", {key: state[key] for key in required})
+          PY
+      - name: Check the kernel recorded by this release
         id: status
         run: |
+          set -euo pipefail
           kernel_slug="$(python -c 'import json; print(json.load(open("working/dispatch/phase_a_dispatch.json"))["kernel_slug"])')"
           state="$(python -c 'from apex.core.kaggle_dispatcher import check_kernel_status; import sys; print(check_kernel_status(sys.argv[1]))' "$kernel_slug")"
           echo "state=$state" >> "$GITHUB_OUTPUT"
-          echo "Kaggle kernel state: $state"
-      - name: Leave queued and running kernels for the next 15-minute cycle
-        if: steps.pending.outputs.tag != '' && (steps.status.outputs.state == 'queued' || steps.status.outputs.state == 'running' || steps.status.outputs.state == 'unknown')
-        run: echo "Kaggle job is not complete; next collector cycle will retry."
-      - name: Record a terminal Kaggle failure and notify once
-        if: steps.pending.outputs.tag != '' && steps.status.outputs.state == 'error'
-        env:
-          RELEASE_TAG: ${{ steps.pending.outputs.tag }}
+          echo "Kaggle kernel $kernel_slug state: $state"
+      - name: Leave queued and running kernels for the next collector cycle
+        if: steps.status.outputs.state == 'queued' || steps.status.outputs.state == 'running' || steps.status.outputs.state == 'unknown'
+        run: echo "Kaggle job for $RELEASE_TAG is not complete; next collector cycle will retry."
+      - name: Record terminal Kaggle failure and notify
+        if: steps.status.outputs.state == 'error'
         run: |
           set -euo pipefail
           python - <<'PY'
@@ -81,8 +102,8 @@ jobs:
           from datetime import datetime, timezone
           p = {"status": "error", "release_tag": os.environ["RELEASE_TAG"],
                "failed_at": datetime.now(timezone.utc).isoformat(),
-               "reason": "Kaggle kernel status reported error. Inspect Kaggle kernel logs."}
-          open("delivery_failed.json", "w").write(json.dumps(p, indent=2) + "\n")
+               "reason": "The release-specific Kaggle kernel status reported an error."}
+          open("delivery_failed.json", "w", encoding="utf-8").write(json.dumps(p, indent=2) + "\n")
           PY
           kernel_slug="$(python -c 'import json; print(json.load(open("working/dispatch/phase_a_dispatch.json"))["kernel_slug"])')"
           mkdir -p working/kaggle_error
@@ -93,32 +114,31 @@ jobs:
             error_files+=("$item")
           done < <(find working/kaggle_error -type f \( -name '*.log' -o -name 'kaggle_run_summary.json' \) -print)
           gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" "${error_files[@]}" --clobber
-          python -m apex.core.delivery telegram-message --text "APEX Kaggle GPU job failed for $RELEASE_TAG. Available kernel logs were attached when returned." || true
-      - name: Download and validate completed Kaggle outputs
-        if: steps.pending.outputs.tag != '' && steps.status.outputs.state == 'complete'
+          python -m apex.core.delivery telegram-message \
+            --text "APEX Kaggle GPU job failed for $RELEASE_TAG. Available logs were attached when returned." || true
+      - name: Download and validate completed Kaggle output
+        if: steps.status.outputs.state == 'complete'
         id: outputs
         continue-on-error: true
         run: |
           set -euo pipefail
-          kernel_slug="$(python -c 'import json; print(json.load(open("working/dispatch/phase_a_dispatch.json"))["kernel_slug"])')"
           python - <<'PY'
-          import json, os
+          import json
           from pathlib import Path
           from apex.core.kaggle_dispatcher import download_kernel_outputs
-          state = json.loads(Path("working/dispatch/phase_a_dispatch.json").read_text())
-          summary = download_kernel_outputs(state["kernel_slug"], Path("working/kaggle_output"))
-          result = json.loads(summary.read_text())
+          state = json.loads(Path("working/dispatch/phase_a_dispatch.json").read_text(encoding="utf-8"))
+          summary_path = download_kernel_outputs(state["kernel_slug"], Path("working/kaggle_output"))
+          result = json.loads(summary_path.read_text(encoding="utf-8"))
           if result.get("project_id") != state.get("project_id"):
-              raise SystemExit("Kaggle output project_id does not match Phase A dispatch.")
+              raise SystemExit("Kaggle output project_id does not match this release's dispatch.")
+          if result.get("channel_id") != state.get("channel_id"):
+              raise SystemExit("Kaggle output channel_id does not match this release's dispatch.")
           if result.get("qc_passed") is not True:
               raise SystemExit("Kaggle output did not pass master QC.")
-          Path("working/kaggle_output/.validated").write_text("ok\n")
-          print(summary)
+          Path("working/kaggle_output/.validated").write_text("ok\n", encoding="utf-8")
           PY
-      - name: Record output validation failure and notify once
-        if: steps.pending.outputs.tag != '' && steps.status.outputs.state == 'complete' && steps.outputs.outcome == 'failure'
-        env:
-          RELEASE_TAG: ${{ steps.pending.outputs.tag }}
+      - name: Record output validation failure and notify
+        if: steps.status.outputs.state == 'complete' && steps.outputs.outcome == 'failure'
         run: |
           set -euo pipefail
           python - <<'PY'
@@ -126,17 +146,16 @@ jobs:
           from datetime import datetime, timezone
           p = {"status": "delivery_failed", "release_tag": os.environ["RELEASE_TAG"],
                "failed_at": datetime.now(timezone.utc).isoformat(),
-               "reason": "Kaggle output download, project ID validation, or master QC validation failed."}
-          open("delivery_failed.json", "w").write(json.dumps(p, indent=2) + "\n")
+               "reason": "Kaggle output download, project/channel identity, or master QC validation failed."}
+          open("delivery_failed.json", "w", encoding="utf-8").write(json.dumps(p, indent=2) + "\n")
           PY
           gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" delivery_failed.json --clobber
-          python -m apex.core.delivery telegram-message --text "APEX delivery validation failed for $RELEASE_TAG. A terminal failure marker was attached." || true
-      - name: Upload masters, preview, QC, subtitles and reusable CTA assets
-        if: steps.pending.outputs.tag != '' && steps.status.outputs.state == 'complete' && steps.outputs.outcome == 'success'
+          python -m apex.core.delivery telegram-message \
+            --text "APEX delivery validation failed for $RELEASE_TAG. A terminal failure marker was attached." || true
+      - name: Upload masters, preview, QC, subtitles, licenses and reusable CTA assets
+        if: steps.status.outputs.state == 'complete' && steps.outputs.outcome == 'success'
         id: publish_assets
         continue-on-error: true
-        env:
-          RELEASE_TAG: ${{ steps.pending.outputs.tag }}
         run: |
           set -euo pipefail
           output="working/kaggle_output"
@@ -150,6 +169,11 @@ jobs:
             files+=("$output/$rel")
           done
           files+=("$summary")
+          license_rel="$(jq -r '.outputs["licenses_manifest.json"] // empty' "$summary")"
+          if [[ -n "$license_rel" ]]; then
+            test -s "$output/$license_rel"
+            files+=("$output/$license_rel")
+          fi
           while IFS= read -r rel; do
             [[ -z "$rel" ]] && continue
             test -s "$output/$rel"
@@ -183,6 +207,16 @@ jobs:
           release_url="https://github.com/${GITHUB_REPOSITORY}/releases/tag/$RELEASE_TAG"
           thumb_arg=()
           [[ -n "$thumb_rel" ]] && thumb_arg=(--thumb "$output/$thumb_rel")
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("working/kaggle_output/kaggle_run_summary.json")
+          summary = json.loads(p.read_text(encoding="utf-8"))
+          dispatch = json.loads(Path("working/dispatch/phase_a_dispatch.json").read_text(encoding="utf-8"))
+          summary.setdefault("project_id", dispatch["project_id"])
+          summary.setdefault("channel_id", dispatch["channel_id"])
+          p.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          PY
           python -m apex.core.delivery telegram-preview-scorecard \
             --preview "$output/$preview_rel" --qc "$output/$qc_rel" --summary "$summary" \
             --release-url "$release_url" "${thumb_arg[@]}" || true
@@ -190,18 +224,16 @@ jobs:
           import json, os
           from datetime import datetime, timezone
           from pathlib import Path
-          summary = json.loads(Path("working/kaggle_output/kaggle_run_summary.json").read_text())
+          summary = json.loads(Path("working/kaggle_output/kaggle_run_summary.json").read_text(encoding="utf-8"))
           state = {"project_id": summary["project_id"], "channel_id": summary["channel_id"],
-                   "completed_at": datetime.now(timezone.utc).isoformat(),
-                   "qc_passed": True, "asset_names": ["APEX_MASTER_EN.mp4", "APEX_MASTER_HI.mp4",
-                   "preview_20s.mp4", "master_qc_report.json"]}
-          Path("delivery_complete.json").write_text(json.dumps(state, indent=2) + "\n")
+                   "completed_at": datetime.now(timezone.utc).isoformat(), "qc_passed": True,
+                   "asset_names": ["APEX_MASTER_EN.mp4", "APEX_MASTER_HI.mp4", "preview_20s.mp4",
+                                   "master_qc_report.json", "licenses_manifest.json"]}
+          Path("delivery_complete.json").write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
           PY
           gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" delivery_complete.json --clobber
-      - name: Record release-asset transfer failure
-        if: steps.pending.outputs.tag != '' && steps.status.outputs.state == 'complete' && steps.publish_assets.outcome == 'failure'
-        env:
-          RELEASE_TAG: ${{ steps.pending.outputs.tag }}
+      - name: Record release asset transfer failure
+        if: steps.status.outputs.state == 'complete' && steps.publish_assets.outcome == 'failure'
         run: |
           set -euo pipefail
           python - <<'PY'
@@ -209,8 +241,8 @@ jobs:
           from datetime import datetime, timezone
           p = {"status": "delivery_failed", "release_tag": os.environ["RELEASE_TAG"],
                "failed_at": datetime.now(timezone.utc).isoformat(),
-               "reason": "Release asset upload or final delivery marker upload failed."}
-          open("delivery_failed.json", "w").write(json.dumps(p, indent=2) + "\n")
+               "reason": "Release asset transfer or final delivery marker upload failed."}
+          open("delivery_failed.json", "w", encoding="utf-8").write(json.dumps(p, indent=2) + "\n")
           PY
-          gh release upload "$RELEASE_TAG" delivery_failed.json --clobber
-          python -m apex.core.delivery telegram-message --text "APEX release asset transfer failed for $RELEASE_TAG. A failure marker was attached." || true
+          gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" delivery_failed.json --clobber
+          python -m apex.core.delivery telegram-message --text "APEX release asset transfer failed for $RELEASE_TAG." || true

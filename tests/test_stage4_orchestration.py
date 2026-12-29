@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import shutil
 from pathlib import Path
@@ -221,14 +222,16 @@ def test_kaggle_dispatcher_metadata_is_private_secret_free_and_statuses_normaliz
     bundle = tmp_path / "bundle"
     bundle.mkdir()
     (bundle / "bundle_manifest.json").write_text('{"project_id":"test_project"}\n', encoding="utf-8")
-    dataset_meta = kaggle_dispatcher.prepare_kaggle_dataset_metadata(bundle, "creator", "swc_documentary")
+    dataset_meta = kaggle_dispatcher.prepare_kaggle_dataset_metadata(bundle, "creator", "swc_documentary", "test_project")
     dataset = json.loads(dataset_meta.read_text(encoding="utf-8"))
-    assert dataset["id"] == "creator/apex-bundle-swc-documentary"
+    assert dataset["id"] == "creator/" + kaggle_dispatcher.make_kaggle_slug("apex-b", "swc_documentary", "test_project")
     assert dataset["isPrivate"] is True
+    assert dataset["licenses"] == [{"name": "other"}]
+    assert "CC0-1.0" not in json.dumps(dataset)
 
     kernel_dir = tmp_path / "kernel"
     kernel_meta = kaggle_dispatcher.prepare_kaggle_kernel_metadata(
-        kernel_dir, "creator", "swc_documentary", dataset["id"]
+        kernel_dir, "creator", "swc_documentary", dataset["id"], "test_project"
     )
     kernel = json.loads(kernel_meta.read_text(encoding="utf-8"))
     assert kernel["enable_gpu"] is True
@@ -257,7 +260,7 @@ def test_kaggle_dispatch_versions_or_creates_dataset_then_pushes_kernel(
 ) -> None:
     bundle = tmp_path / "bundle"
     bundle.mkdir()
-    (bundle / "bundle_manifest.json").write_text('{"project_id":"test_project"}\n', encoding="utf-8")
+    (bundle / "bundle_manifest.json").write_text('{"project_id":"test_project","channel":"swc_documentary"}\n', encoding="utf-8")
     kernel_dir = tmp_path / "kernel"
     monkeypatch.setenv("KAGGLE_KEY", "runtime-only-test-value")
     monkeypatch.setenv("KAGGLE_USERNAME", "creator")
@@ -271,10 +274,14 @@ def test_kaggle_dispatch_versions_or_creates_dataset_then_pushes_kernel(
 
     monkeypatch.setattr(kaggle_dispatcher, "_run", fake_run)
     dispatched = kaggle_dispatcher.push_bundle_and_launch_kernel(
-        bundle, kernel_dir, "creator", "swc_documentary"
+        bundle, kernel_dir, "creator", "swc_documentary", "test_project"
     )
-    assert dispatched["dataset_slug"] == "creator/apex-bundle-swc-documentary"
-    assert dispatched["kernel_slug"] == "creator/apex-worker-swc-documentary"
+    assert dispatched["project_id"] == "test_project"
+    assert dispatched["channel_id"] == "swc_documentary"
+    assert dispatched["dataset_slug"].startswith("creator/apex-b-swc-documentary-")
+    assert dispatched["kernel_slug"].startswith("creator/apex-w-swc-documentary-")
+    assert 6 <= len(dispatched["dataset_slug"].split("/", 1)[1]) <= 50
+    assert 6 <= len(dispatched["kernel_slug"].split("/", 1)[1]) <= 50
     assert [command[1:3] for command in calls] == [
         ["datasets", "version"], ["datasets", "create"], ["kernels", "push"]
     ]
@@ -361,7 +368,8 @@ def test_youtube_upload_forces_private_even_if_metadata_requests_public(tmp_path
     monkeypatch.setattr("googleapiclient.http.MediaFileUpload",
         lambda *args, **kwargs: SimpleNamespace(path=args[0]))
     result = delivery.upload_youtube_private_draft(
-        video, {"title": "Test", "privacyStatus": "public"}, qc
+        video, {"title": "Test", "privacyStatus": "public", "project_id": "project_private_test"}, qc,
+        project_id="project_private_test", language="en",
     )
     assert result["privacy_status"] == "private"
     assert captured["body"]["status"]["privacyStatus"] == "private"
@@ -408,3 +416,201 @@ def test_stage4_github_workflow_shell_blocks_parse(workflow: str) -> None:
             assert result.returncode == 0, (
                 f"{workflow} job={job_name} step={index} shell syntax error: {result.stderr}"
             )
+
+
+def test_project_scoped_kaggle_slugs_are_distinct_and_valid() -> None:
+    dataset_one = kaggle_dispatcher.make_kaggle_slug("apex-b", "SWC Documentary", "project-001")
+    dataset_two = kaggle_dispatcher.make_kaggle_slug("apex-b", "SWC Documentary", "project-002")
+    kernel_one = kaggle_dispatcher.make_kaggle_slug("apex-w", "SWC Documentary", "project-001")
+    kernel_two = kaggle_dispatcher.make_kaggle_slug("apex-w", "SWC Documentary", "project-002")
+    assert dataset_one != dataset_two
+    assert kernel_one != kernel_two
+    assert dataset_one != kernel_one
+    for slug in (dataset_one, dataset_two, kernel_one, kernel_two):
+        assert 6 <= len(slug) <= 50
+        assert re.fullmatch(r"[a-z0-9-]+", slug)
+
+
+def test_package_kaggle_writes_source_and_license_manifest(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    (repo / "channels").mkdir(parents=True)
+    shutil.copytree(REPO_ROOT / "channels" / "swc_documentary", repo / "channels" / "swc_documentary")
+    shutil.copytree(REPO_ROOT / "apex", repo / "apex")
+    (repo / "assets" / "fonts").mkdir(parents=True)
+    (repo / "assets" / "sfx").mkdir(parents=True)
+    (repo / "vault" / "music").mkdir(parents=True)
+    (repo / "assets" / "fonts" / "Example.ttf").write_bytes(b"font fixture")
+    (repo / "assets" / "sfx" / "impact.wav").write_bytes(b"sfx fixture")
+    (repo / "vault" / "music" / "bed.mp3").write_bytes(b"music fixture")
+    work = tmp_path / "work"
+    work.mkdir()
+    stock = work / "pixabay.mp4"
+    stock.write_bytes(b"stock fixture")
+    still = work / "generated.png"
+    still.write_bytes(b"generated still fixture")
+    runner = PhaseARunner(
+        "A licensing manifest fixture", channel="swc_documentary",
+        work_dir=work, repo_root=repo, env={},
+    )
+    timeline = _smoke_timeline(runner.config)
+    shots = list(timeline.shots)
+    shots[0] = shots[0].model_copy(update={
+        "asset_path": str(stock),
+        "motion_data": {**shots[0].motion_data, "stock_source": "pixabay"},
+    })
+    shots[2] = shots[2].model_copy(update={"asset_path": str(still)})
+    runner._timeline = timeline.model_copy(update={"shots": shots})
+    runner._api_stills_report = {
+        "stills": {"S003": str(still)},
+        "stills_sources": {"S003": "cloudflare_flux"},
+    }
+    outputs = runner._package_kaggle()
+    bundle = next(path for path in outputs if path.is_dir())
+    manifest_path = bundle / "licenses_manifest.json"
+    assert manifest_path.is_file()
+    payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assets = {item["relative_path"]: item for item in payload["assets"]}
+    stock_asset = next(item for item in assets.values() if item["relative_path"].startswith("stock/S001_"))
+    assert stock_asset["source_origin"] == "pixabay"
+    assert stock_asset["license_classification"] == "pixabay_content_license"
+    still_asset = next(item for item in assets.values() if item["relative_path"].startswith("stills/S003_"))
+    assert still_asset["source_origin"] == "cloudflare_flux"
+    assert still_asset["license_classification"] == "ai_generated"
+    assert any(item["relative_path"].endswith("Example.ttf") and item["source_origin"] == "channel_assets"
+               for item in assets.values())
+    music_asset = next(item for item in assets.values() if item["relative_path"] == "assets/music/bed.mp3")
+    assert music_asset["source_origin"] == "local_vault"
+    assert music_asset["license_classification"] == "third_party_verify_required"
+
+
+def test_youtube_upload_resumes_after_thumbnail_failure_without_duplicate_video(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    video = tmp_path / "master.mp4"
+    video.write_bytes(b"video")
+    thumbnail = tmp_path / "thumb.jpg"
+    thumbnail.write_bytes(b"thumbnail")
+    subtitle = tmp_path / "hi.srt"
+    subtitle.write_text("1\\n00:00:00,000 --> 00:00:01,000\\nNamaste\\n", encoding="utf-8")
+    qc = tmp_path / "qc.json"
+    qc.write_text(json.dumps({"passed": True}), encoding="utf-8")
+    state_path = tmp_path / "youtube_upload_state_hi.json"
+    counters = {"video": 0, "thumbnail": 0, "subtitles": 0}
+    fail_thumbnail_once = {"value": True}
+
+    class FakeRequest:
+        def __init__(self, result=None, fail=False):
+            self.result = result or {}
+            self.fail = fail
+        def execute(self):
+            if self.fail:
+                raise RuntimeError("simulated thumbnail transport failure")
+            return self.result
+
+    class FakeVideos:
+        def insert(self, **kwargs):
+            counters["video"] += 1
+            return FakeRequest({"id": "private_video_42"})
+
+    class FakeThumbnails:
+        def set(self, **kwargs):
+            counters["thumbnail"] += 1
+            if fail_thumbnail_once["value"]:
+                fail_thumbnail_once["value"] = False
+                return FakeRequest(fail=True)
+            return FakeRequest({"status": "ok"})
+
+    class FakeCaptions:
+        def insert(self, **kwargs):
+            counters["subtitles"] += 1
+            return FakeRequest({"id": "caption_1"})
+
+    fake_service = SimpleNamespace(
+        videos=lambda: FakeVideos(),
+        thumbnails=lambda: FakeThumbnails(),
+        captions=lambda: FakeCaptions(),
+    )
+    monkeypatch.setattr(delivery, "_build_youtube_service", lambda env: fake_service)
+    monkeypatch.setattr("googleapiclient.http.MediaFileUpload",
+                        lambda *args, **kwargs: SimpleNamespace(path=args[0]))
+    arguments = {
+        "video_path": video,
+        "metadata": {"title": "Test", "project_id": "project_resume_42"},
+        "qc_report_path": qc,
+        "thumbnail_path": thumbnail,
+        "subtitle_paths": {"hi": subtitle},
+        "state_path": state_path,
+        "project_id": "project_resume_42",
+        "language": "hi",
+    }
+    with pytest.raises(RuntimeError, match="thumbnail transport failure"):
+        delivery.upload_youtube_private_draft(**arguments)
+    saved = json.loads(state_path.read_text(encoding="utf-8"))
+    assert saved["video_id"] == "private_video_42"
+    assert saved["video_uploaded"] is True
+    assert saved["thumbnail_uploaded"] is False
+    assert counters == {"video": 1, "thumbnail": 1, "subtitles": 0}
+
+    result = delivery.upload_youtube_private_draft(**arguments)
+    saved = json.loads(state_path.read_text(encoding="utf-8"))
+    assert result["video_id"] == "private_video_42"
+    assert saved["video_uploaded"] is True
+    assert saved["thumbnail_uploaded"] is True
+    assert saved["subtitles_uploaded"] == ["hi"]
+    assert counters == {"video": 1, "thumbnail": 2, "subtitles": 1}
+
+
+def test_stage4_workflows_support_dynamic_channels_and_release_upload_state() -> None:
+    studio = yaml.safe_load((REPO_ROOT / ".github/workflows/apex_studio_run.yml").read_text(encoding="utf-8"))
+    studio_on = studio.get("on", studio.get(True, {}))
+    assert studio_on["workflow_dispatch"]["inputs"]["channel_id"]["type"] == "string"
+    assert "Validate requested channel before installing dependencies" in (
+        REPO_ROOT / ".github/workflows/apex_studio_run.yml"
+    ).read_text(encoding="utf-8")
+
+    youtube_text = (REPO_ROOT / ".github/workflows/apex_publish_youtube.yml").read_text(encoding="utf-8")
+    assert "if: always()" in youtube_text
+    assert "youtube_upload_state_" in youtube_text and ".json" in youtube_text
+    assert "gh release upload" in youtube_text and "--clobber" in youtube_text
+    phase_c_text = (REPO_ROOT / ".github/workflows/apex_phase_c_deliver.yml").read_text(encoding="utf-8")
+    assert "matrix:" in phase_c_text
+    assert "delivery_complete.json" in phase_c_text and "delivery_failed.json" in phase_c_text
+
+
+def test_telegram_html_scorecard_escapes_dynamic_values_and_plain_text_is_default(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    malicious = '<script>&"bad"'
+    summary = {
+        "topic": malicious, "project_id": 'project<&"42', "channel_id": "swc<&",
+        "gpu_name": "GPU<&", "fallbacks_used": ["S001<&"], "failures": ["failure<&"],
+    }
+    rendered = delivery.format_html_scorecard(
+        {"passed": True}, summary, 'https://example.test/release?x="<tag>"&y=1'
+    )
+    assert "&lt;script&gt;&amp;&quot;bad&quot;" in rendered
+    assert "project&lt;&amp;&quot;42" in rendered
+    assert "&lt;tag&gt;" in rendered
+    assert "<script>" not in rendered
+
+    notifier = delivery.TelegramNotifier({"TELEGRAM_BOT_TOKEN": "123456:mock-token-value",
+        "TELEGRAM_CHAT_ID": "42"})
+    calls = []
+    monkeypatch.setattr(delivery.httpx, "post", lambda *args, **kwargs: calls.append(kwargs)
+        or SimpleNamespace(status_code=200, json=lambda: {"ok": True}))
+    assert notifier.send_message(malicious) is True
+    assert calls[0]["data"]["text"] == malicious
+    assert "parse_mode" not in calls[0]["data"]
+    assert notifier.send_message("<b>safe</b>", parse_mode="HTML") is True
+    assert calls[1]["data"]["parse_mode"] == "HTML"
+
+    retry_calls = []
+    retry_responses = iter([
+        SimpleNamespace(status_code=400, json=lambda: {"ok": False, "description": "can't parse entities"}),
+        SimpleNamespace(status_code=200, json=lambda: {"ok": True}),
+    ])
+    monkeypatch.setattr(delivery.httpx, "post", lambda *args, **kwargs: retry_calls.append(kwargs)
+        or next(retry_responses))
+    assert notifier.send_message("<b>broken</b>", parse_mode="HTML") is True
+    assert retry_calls[0]["data"]["parse_mode"] == "HTML"
+    assert "parse_mode" not in retry_calls[1]["data"]

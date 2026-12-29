@@ -168,6 +168,14 @@ def run_entrypoint(bundle_dir: Path | None = None, fix_shot: str = "") -> int:
             raise FileNotFoundError("Mounted dataset must include bundle_manifest.json and master_timeline.json.")
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         timeline = json.loads(timeline_path.read_text(encoding="utf-8"))
+        licenses_source = root / "licenses_manifest.json"
+        if not licenses_source.is_file():
+            raise FileNotFoundError("Secret-free Kaggle bundle is missing licenses_manifest.json.")
+        licenses_payload = json.loads(licenses_source.read_text(encoding="utf-8"))
+        if licenses_payload.get("project_id") != manifest.get("project_id"):
+            raise ValueError("licenses_manifest.json project_id does not match bundle_manifest.json.")
+        licenses_output = output_dir / "licenses_manifest.json"
+        shutil.copy2(licenses_source, licenses_output)
         apex_src = root / "apex_src"
         if not (apex_src / "apex" / "__init__.py").is_file():
             raise FileNotFoundError("Secret-free apex_src/apex package is missing from the Kaggle bundle.")
@@ -195,6 +203,7 @@ def run_entrypoint(bundle_dir: Path | None = None, fix_shot: str = "") -> int:
             "preview_20s.mp4": _relative(Path(masters["preview"])) if masters.get("preview") else "",
             "thumbnails": [_relative(path) for path in thumbnail_paths],
             "master_qc_report.json": _relative(qc_path),
+            "licenses_manifest.json": _relative(licenses_output),
             "subtitles": subtitle_paths,
             "reusable_cache": [_relative(Path(path)) for path in result.get("reusable_cta_cache", []) if Path(path).is_file()],
             "render_manifest.json": _relative(output_dir / "render_manifest.json"),
