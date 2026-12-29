@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import importlib
+import inspect
 import os
 import re
 import shutil
@@ -102,9 +103,38 @@ class DualLanguageVoiceEngine:
             return None
         return WordTimestamp(word=text, start_sec=round(start, 6), end_sec=round(end, 6))
 
-    async def _collect_edge_stream(self, communicate: Any) -> tuple[bytes, list[WordTimestamp]]:
+    @staticmethod
+    def _sentence_boundary(event: dict[str, Any]) -> Optional[tuple[float, float, str]]:
+        text = str(event.get("text", event.get("sentence", ""))).strip()
+        try:
+            start_ticks = int(event.get("offset", 0))
+            duration_ticks = int(event.get("duration", 0))
+        except (ValueError, TypeError):
+            return None
+        start = start_ticks / 10_000_000.0
+        end = (start_ticks + duration_ticks) / 10_000_000.0
+        if start < 0 or duration_ticks <= 0 or end <= start:
+            return None
+        return round(start, 6), round(end, 6), text
+
+    @staticmethod
+    def _edge_communicate(module: Any, text: str, voice: str, rate: str, pitch: str) -> Any:
+        communicate_class = module.Communicate
+        kwargs: dict[str, Any] = {"rate": rate, "pitch": pitch}
+        try:
+            parameters = inspect.signature(communicate_class.__init__).parameters
+        except (AttributeError, TypeError, ValueError):
+            parameters = {}
+        if "boundary" in parameters:
+            kwargs["boundary"] = "WordBoundary"
+        return communicate_class(text, voice, **kwargs)
+
+    async def _collect_edge_stream(
+        self, communicate: Any
+    ) -> tuple[bytes, list[WordTimestamp], list[tuple[float, float, str]]]:
         audio = bytearray()
         words: list[WordTimestamp] = []
+        sentences: list[tuple[float, float, str]] = []
         async for event in communicate.stream():
             event_type = str(event.get("type", "")).casefold()
             if event_type == "audio":
@@ -115,18 +145,104 @@ class DualLanguageVoiceEngine:
                 stamp = self._word_boundary(event)
                 if stamp is not None:
                     words.append(stamp)
+            elif event_type in {"sentenceboundary", "sentence_boundary"}:
+                sentence = self._sentence_boundary(event)
+                if sentence is not None:
+                    sentences.append(sentence)
         words.sort(key=lambda word: (word.start_sec, word.end_sec))
-        return bytes(audio), words
+        sentences.sort(key=lambda item: (item[0], item[1]))
+        return bytes(audio), words, sentences
+
+    def _synthesize_edge_sentence_chunks(
+        self, module: Any, text: str, voice: str, rate: str, pitch: str
+    ) -> tuple[bytes, list[WordTimestamp]]:
+        sentences = self._sentence_chunks(text)
+        ffmpeg = shutil.which("ffmpeg")
+        if not ffmpeg:
+            raise RuntimeError("edge_tts sentence-chunk fallback requires ffmpeg for MP3 concatenation.")
+
+        with tempfile.TemporaryDirectory(prefix="apex_edge_sentence_chunks_") as temp_dir_name:
+            temp_dir = Path(temp_dir_name)
+            chunk_files: list[Path] = []
+            chunk_durations: list[float] = []
+            spoken_sentences: list[str] = []
+            for index, sentence in enumerate(sentences):
+                communicate = self._edge_communicate(module, sentence, voice, rate, pitch)
+                chunk_audio, _chunk_words, _chunk_sentences = self._run_async(
+                    self._collect_edge_stream(communicate)
+                )
+                if not chunk_audio:
+                    continue
+                chunk_path = temp_dir / f"chunk_{index:03d}.mp3"
+                chunk_path.write_bytes(chunk_audio)
+                measured_duration = self._probe_audio_duration(chunk_path)
+                if measured_duration is None or measured_duration <= 0:
+                    raise RuntimeError(
+                        f"ffprobe could not measure edge_tts sentence chunk {index + 1}."
+                    )
+                chunk_files.append(chunk_path)
+                chunk_durations.append(float(measured_duration))
+                spoken_sentences.append(sentence)
+
+            if not chunk_files:
+                raise RuntimeError("edge_tts returned an empty audio stream.")
+
+            concat_manifest = temp_dir / "concat.txt"
+            concat_manifest.write_text(
+                "".join(f"file '{path.as_posix()}'\n" for path in chunk_files),
+                encoding="utf-8",
+            )
+            combined_path = temp_dir / "combined.mp3"
+            completed = subprocess.run(
+                [
+                    ffmpeg, "-nostdin", "-y", "-loglevel", "error",
+                    "-f", "concat", "-safe", "0", "-i", str(concat_manifest),
+                    "-c", "copy", str(combined_path),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if completed.returncode != 0 or not combined_path.is_file():
+                detail = (completed.stderr or completed.stdout or "no FFmpeg diagnostic")[-500:]
+                raise RuntimeError(f"FFmpeg sentence-chunk concatenation failed: {detail}")
+            combined_audio = combined_path.read_bytes()
+            if not combined_audio:
+                raise RuntimeError("FFmpeg sentence-chunk concatenation produced no audio bytes.")
+
+            timestamps: list[WordTimestamp] = []
+            cursor = 0.0
+            for sentence, sentence_duration in zip(spoken_sentences, chunk_durations):
+                timestamps.extend(self._chunk_word_timestamps(sentence, cursor, sentence_duration))
+                cursor += sentence_duration
+            if not timestamps:
+                raise RuntimeError("edge_tts sentence-chunk fallback produced no word timestamps.")
+            return combined_audio, timestamps
 
     def _synthesize_edge(self, text: str, voice: str, rate: str, pitch: str) -> tuple[bytes, list[WordTimestamp]]:
         module = self._edge_module()
-        communicate = module.Communicate(text, voice, rate=rate, pitch=pitch)
-        audio, words = self._run_async(self._collect_edge_stream(communicate))
-        if not audio:
-            raise RuntimeError("edge_tts returned an empty audio stream.")
-        if not words:
-            raise RuntimeError("edge_tts returned audio without WordBoundary events; exact word timestamps are unavailable.")
-        return audio, words
+        communicate = self._edge_communicate(module, text, voice, rate, pitch)
+        audio, words, sentence_boundaries = self._run_async(self._collect_edge_stream(communicate))
+        if audio and words:
+            return audio, words
+        if audio and sentence_boundaries:
+            narration_sentences = self._sentence_chunks(text)
+            sentence_words: list[WordTimestamp] = []
+            for index, (start_sec, end_sec, boundary_text) in enumerate(sentence_boundaries):
+                sentence_text = boundary_text
+                if not sentence_text and index < len(narration_sentences):
+                    sentence_text = narration_sentences[index]
+                sentence_words.extend(
+                    self._chunk_word_timestamps(
+                        sentence_text, start_sec, max(0.0, end_sec - start_sec)
+                    )
+                )
+            sentence_words.sort(key=lambda word: (word.start_sec, word.end_sec))
+            if sentence_words:
+                return audio, sentence_words
+        # Some voices emit neither boundary type. Re-synthesize by sentence and use
+        # ffprobe-measured MP3 durations as the real timing windows.
+        return self._synthesize_edge_sentence_chunks(module, text, voice, rate, pitch)
 
     @staticmethod
     def _kokoro_synthesize(kokoro: Any, whisper: Any, text: str, voice: str, lang: str, output_mp3: Path) -> tuple[list[WordTimestamp], float]:
