@@ -284,6 +284,7 @@ class ChunkedRenderingTests(unittest.TestCase):
 
             with (
                 patch.object(ASSEMBLY, "package_dir", root),
+                patch.dict("os.environ", {"SWC_PACKAGE_DIR": str(root)}),
                 patch.object(ASSEMBLY, "duration", return_value=7.0),
                 patch.object(
                     ASSEMBLY, "probe_video_stream_duration", return_value=5.0
