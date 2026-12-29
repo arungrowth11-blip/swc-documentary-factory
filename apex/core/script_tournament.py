@@ -89,6 +89,61 @@ class ScriptTournamentEngine:
             "truth_ledger_rule": "Only state facts supported by these source records; clearly qualify unsupported claims."},
             ensure_ascii=False)
 
+
+    @staticmethod
+    def _extract_draft_text(raw: Any, router: Any) -> str:
+        """Accept plain narration or JSON-wrapped drafts without treating JSON as narration."""
+        if raw is None:
+            return ""
+        cleaned = str(raw).strip().lstrip("\ufeff")
+        cleaned = re.sub(r"^\x60{3}(?:json|text)?\s*", "", cleaned, flags=re.I)
+        cleaned = re.sub(r"\s*\x60{3}$", "", cleaned).strip()
+        if not cleaned:
+            return ""
+
+        payload: Any = None
+        extractor = getattr(router, "extract_json_payload", None)
+        if callable(extractor):
+            try:
+                payload = extractor(cleaned)
+            except (ValueError, TypeError, json.JSONDecodeError):
+                payload = None
+        if payload is None:
+            try:
+                payload = json.loads(cleaned)
+            except (ValueError, TypeError):
+                payload = None
+
+        def narration_value(value: Any) -> str:
+            if isinstance(value, str):
+                return value.strip()
+            if isinstance(value, list):
+                parts = [narration_value(item) for item in value]
+                return "\n\n".join(part for part in parts if part)
+            if isinstance(value, dict):
+                for key in ("script_en", "narration", "draft", "script", "text", "content", "body"):
+                    candidate = value.get(key)
+                    if isinstance(candidate, (str, list, dict)):
+                        extracted = narration_value(candidate)
+                        if extracted:
+                            return extracted
+                for key in ("acts", "sections", "blocks", "paragraphs"):
+                    candidate = value.get(key)
+                    if isinstance(candidate, list):
+                        extracted = narration_value(candidate)
+                        if extracted:
+                            return extracted
+                return ""
+            return ""
+
+        extracted = narration_value(payload)
+        if extracted:
+            return extracted
+        # Some providers prepend a short explanation before the narration. Remove only
+        # a leading "Narration:" / "Script:" label; preserve ordinary prose verbatim.
+        cleaned = re.sub(r"(?i)^\s*(?:complete\s+)?(?:english\s+)?(?:narration|script|draft)\s*:\s*", "", cleaned)
+        return cleaned.strip()
+
     def run_script_tournament(self, topic: str, config: ChannelConfig, dossier: ResearchDossier, *,
                               skip_length_check: bool = False) -> dict[str, Any]:
         system_prompt = (
@@ -108,7 +163,7 @@ class ScriptTournamentEngine:
         drafts = self.router.generate_tournament_drafts(system_prompt, user_prompt, max_competitors=3)
         evaluated: list[dict[str, Any]] = []
         for draft in drafts:
-            text = str(draft.get("text", "")).strip()
+            text = self._extract_draft_text(draft.get("text", ""), self.router)
             if text:
                 evaluated.append({"provider": str(draft.get("provider", "unknown")), "text": text,
                     "errors": lint_script(text, config, skip_length_check=skip_length_check)})
