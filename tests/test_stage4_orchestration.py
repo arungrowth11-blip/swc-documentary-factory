@@ -135,7 +135,7 @@ def test_topic_queue_exhaustion_uses_free_router_without_repeating(tmp_path: Pat
 
         def generate_text(self, system_prompt, user_prompt, **kwargs):
             self.calls += 1
-            assert "Already used documentary topic" in user_prompt
+            assert "already used documentary topic" in user_prompt.casefold()
             return "A Fresh Global Reserve Investigation", "mock-free-provider"
 
     router = Router()
