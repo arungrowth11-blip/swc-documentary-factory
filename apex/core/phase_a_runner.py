@@ -388,7 +388,12 @@ class PhaseARunner:
 
     def _script(self) -> list[Path]:
         engine = ScriptTournamentEngine(self._get_router())
-        package = engine.run_script_tournament(self.topic, self.config, self._load_dossier())
+        package = engine.run_script_tournament(
+            self.topic,
+            self.config,
+            self._load_dossier(),
+            skip_length_check=(self.mode == "smoke_test_60s"),
+        )
         english_blocks = package.get("acts") or [part.strip() for part in re.split(r"\n\s*\n", package["script_en"]) if part.strip()]
         hindi_blocks: list[str] = []
         if "hi" in self.config.secondary_langs or self.config.primary_lang == "hi":

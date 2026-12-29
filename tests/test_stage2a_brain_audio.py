@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 import httpx
 import pytest
 
 from apex.core.config_loader import load_channel_config
 from apex.core.editorial_linter import lint_script, normalize_for_tts
+from apex.core.phase_a_runner import PhaseARunner
 from apex.core.schema import DirectorCheckResult, EngineType, LanguageTrack, MoodTag, ShotSpec, WordTimestamp
 from apex.core.script_tournament import ResearchDossier, ScriptTournamentEngine, fetch_live_research
 from apex.core.timeline_builder import build_audio_first_timeline, save_master_timeline
@@ -275,3 +277,280 @@ def test_audio_first_timeline_has_exact_word_cuts_no_gaps_and_json_roundtrip(tmp
     saved = save_master_timeline(timeline, tmp_path / "timeline.json")
     restored = type(timeline).model_validate_json(saved.read_text(encoding="utf-8"))
     assert restored.model_dump() == timeline.model_dump()
+
+
+def _all_llm_env() -> dict[str, str]:
+    return {
+        FreeTierLLMRouter.PROVIDERS[provider]["key_env"]: f"test-{provider}"
+        for provider in FreeTierLLMRouter.PROVIDER_ORDER
+    }
+
+
+def test_tournament_continues_after_first_providers_fail_and_uses_later_providers(tmp_path: Path) -> None:
+    calls: list[tuple[str, str, str]] = []
+    statuses = {
+        "generativelanguage.googleapis.com": 404,
+        "api.groq.com": 429,
+        "api.sambanova.ai": 402,
+        "openrouter.ai": 404,
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        provider = request.url.host
+        if request.method == "GET":
+            if provider == "generativelanguage.googleapis.com":
+                return httpx.Response(200, json={"models": [{
+                    "name": "models/gemini-2.5-flash-dynamic",
+                    "supportedGenerationMethods": ["generateContent"],
+                }]})
+            if provider == "openrouter.ai":
+                return httpx.Response(200, json={"data": [
+                    {"id": "test/paid-model"},
+                    {"id": "test/free-model:free"},
+                ]})
+            return httpx.Response(200, json={"data": []})
+        model = json.loads(request.content).get("model", "gemini-url")
+        calls.append((provider, model, request.method))
+        if provider in statuses:
+            return httpx.Response(statuses[provider], json={"error": f"{provider} model unavailable"})
+        return httpx.Response(200, json={"choices": [{"message": {"content":
+            f"Draft supplied by {provider}."}}]})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    router = FreeTierLLMRouter(client, env=_all_llm_env(), min_interval_sec=0,
+        sleep=lambda _seconds: None, cache_dir=tmp_path)
+    try:
+        drafts = router.generate_tournament_drafts("system", "write draft", max_competitors=3)
+    finally:
+        client.close()
+
+    assert [item["provider"] for item in drafts] == ["mistral", "nvidia_nim", "deepseek"]
+    called_hosts = [item[0] for item in calls]
+    assert "api.mistral.ai" in called_hosts
+    assert "integrate.api.nvidia.com" in called_hosts
+    assert "api.deepseek.com" in called_hosts
+    assert "cloud.olakrutrim.com" not in called_hosts
+    assert any(item["provider"] == "gemini" and item["status"] == "HTTP 404"
+               for item in router.failure_diagnostics)
+    assert any(item["provider"] == "groq" and item["status"] == "HTTP 429"
+               for item in router.failure_diagnostics)
+    assert any(item["provider"] == "sambanova" and item["status"] == "HTTP 402"
+               for item in router.failure_diagnostics)
+
+
+def test_tournament_zero_success_error_contains_all_provider_diagnostics(tmp_path: Path) -> None:
+    statuses = {
+        "generativelanguage.googleapis.com": 404,
+        "api.groq.com": 429,
+        "api.sambanova.ai": 402,
+        "openrouter.ai": 404,
+        "api.mistral.ai": 404,
+        "integrate.api.nvidia.com": 404,
+        "api.deepseek.com": 404,
+        "cloud.olakrutrim.com": 404,
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            if request.url.host == "generativelanguage.googleapis.com":
+                return httpx.Response(200, json={"models": []})
+            return httpx.Response(200, json={"data": []})
+        return httpx.Response(statuses[request.url.host],
+            json={"error": f"safe diagnostic for {request.url.host}"})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    router = FreeTierLLMRouter(client, env=_all_llm_env(), min_interval_sec=0,
+        sleep=lambda _seconds: None, cache_dir=tmp_path)
+    try:
+        with pytest.raises(RuntimeError) as raised:
+            router.generate_tournament_drafts("system", "write draft", max_competitors=3)
+    finally:
+        client.close()
+
+    message = str(raised.value)
+    for provider in FreeTierLLMRouter.TOURNAMENT_ORDER:
+        assert f"provider={provider}" in message
+        assert "model=" in message
+        assert "status=HTTP " in message
+        assert "snippet=" in message
+    assert "HTTP 404" in message
+    assert "HTTP 429" in message
+    assert "HTTP 402" in message
+    assert "safe diagnostic" in message
+
+
+def test_gemini_discovers_current_flash_model_after_default_404(tmp_path: Path) -> None:
+    calls: list[tuple[str, str]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            assert request.url.path.endswith("/v1beta/models")
+            assert request.headers.get("x-goog-api-key") == "test-gemini"
+            return httpx.Response(200, json={"models": [
+                {"name": "models/gemini-2.5-flash-retired", "supportedGenerationMethods": ["embedContent"]},
+                {"name": "models/gemini-2.5-flash-current", "supportedGenerationMethods": ["generateContent"]},
+            ]})
+        model = request.url.path.split("/models/", 1)[1].split(":")[0]
+        calls.append((model, request.method))
+        if model == "expired-gemini-model":
+            return httpx.Response(404, json={"error": "model no longer exists"})
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": "Reply OK"}]}}]})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    router = FreeTierLLMRouter(
+        client, env={"GEMINI_API_KEY": "test-gemini"}, min_interval_sec=0,
+        model_overrides={"gemini": ["expired-gemini-model"]}, cache_dir=tmp_path,
+    )
+    try:
+        text, provider = router.generate_text("system", "Reply OK", preferred_providers=["gemini"], max_tokens=16)
+    finally:
+        client.close()
+    assert provider == "gemini" and text == "Reply OK"
+    assert [model for model, _ in calls] == ["expired-gemini-model", "gemini-2.5-flash-current"]
+    assert (tmp_path / "llm_models_gemini.json").is_file()
+
+
+def test_openrouter_dynamic_discovery_never_selects_non_free_models(tmp_path: Path) -> None:
+    calls: list[tuple[str, str, str]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            assert request.url.path == "/api/v1/models"
+            return httpx.Response(200, json={"data": [
+                {"id": "provider/paid-chat"},
+                {"id": "provider/free-chat:free"},
+            ]})
+        payload = json.loads(request.content)
+        model = payload["model"]
+        calls.append((model, request.headers.get("HTTP-Referer", ""), request.headers.get("X-Title", "")))
+        if model == "expired/default:free":
+            return httpx.Response(404, json={"error": "model missing"})
+        return httpx.Response(200, json={"choices": [{"message": {"content": "Free model answered."}}]})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    router = FreeTierLLMRouter(
+        client, env={"OPENROUTER_API_KEY": "test-openrouter"}, min_interval_sec=0,
+        model_overrides={"openrouter": ["expired/default:free"]}, cache_dir=tmp_path,
+    )
+    try:
+        text, provider = router.generate_text("system", "Reply OK", preferred_providers=["openrouter"], max_tokens=16)
+    finally:
+        client.close()
+    assert provider == "openrouter" and text == "Free model answered."
+    assert [model for model, _, _ in calls] == ["expired/default:free", "provider/free-chat:free"]
+    assert all(model.endswith(":free") for model, _, _ in calls)
+    assert all(referer and title == "APEX Studio Engine" for _, referer, title in calls)
+    assert (tmp_path / "llm_models_openrouter.json").is_file()
+
+
+def test_sambanova_mistral_and_nvidia_discover_instruct_models_on_404(tmp_path: Path) -> None:
+    endpoints = {
+        "sambanova": ("api.sambanova.ai", "fresh-sambanova-instruct"),
+        "mistral": ("api.mistral.ai", "fresh-mistral-instruct"),
+        "nvidia_nim": ("integrate.api.nvidia.com", "fresh-nvidia-instruct"),
+    }
+    env = {FreeTierLLMRouter.PROVIDERS[name]["key_env"]: f"test-{name}" for name in endpoints}
+    for name, (_host, model_id) in endpoints.items():
+        posts: list[str] = []
+
+        def handler(request: httpx.Request, *, provider=name, fresh_model=model_id) -> httpx.Response:
+            if request.method == "GET":
+                assert request.url.path.endswith("/models")
+                return httpx.Response(200, json={"data": [{"id": fresh_model, "status": "active"}]})
+            model = json.loads(request.content)["model"]
+            posts.append(model)
+            if model == FreeTierLLMRouter.PROVIDERS[provider]["text"][0]:
+                return httpx.Response(404, json={"error": "stale default"})
+            return httpx.Response(200, json={"choices": [{"message": {"content": "OK"}}]})
+
+        client = httpx.Client(transport=httpx.MockTransport(handler))
+        router = FreeTierLLMRouter(client, env=env, min_interval_sec=0, cache_dir=tmp_path / name)
+        try:
+            text, used = router.generate_text("system", "Reply OK", preferred_providers=[name], max_tokens=12)
+        finally:
+            client.close()
+        assert used == name and text == "OK"
+        assert posts == [FreeTierLLMRouter.PROVIDERS[name]["text"][0], model_id]
+
+
+def test_script_tournament_extracts_json_wrapped_and_plain_text_drafts() -> None:
+    router = FakeTournamentRouter()
+    narration = compliant_script()
+    wrapped = json.dumps({"script_en": narration, "acts": ["Hook", "Investigation"]})
+    assert ScriptTournamentEngine._extract_draft_text(wrapped, router) == narration
+    assert ScriptTournamentEngine._extract_draft_text(narration, router) == narration
+    assert ScriptTournamentEngine._extract_draft_text("Narration:\n" + narration, router) == narration
+
+
+def test_phase_a_smoke_test_passes_skip_length_check_to_tournament(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import apex.core.phase_a_runner as phase_runner_module
+
+    captured: dict[str, Any] = {}
+
+    class RecordingTournament:
+        def __init__(self, router: Any) -> None:
+            pass
+
+        def run_script_tournament(self, topic: str, cfg: Any, dossier: Any, *, skip_length_check: bool = False):
+            captured["skip_length_check"] = skip_length_check
+            return {"script_en": compliant_script(), "acts": [compliant_script()], "winner_provider": "gemini"}
+
+        def translate_to_natural_hindi(self, blocks: list[str], cfg: Any) -> list[str]:
+            return list(blocks)
+
+    monkeypatch.setattr(phase_runner_module, "ScriptTournamentEngine", RecordingTournament)
+    runner = PhaseARunner(
+        "A smoke-test topic", channel="swc_documentary", work_dir=tmp_path,
+        env={}, mode="smoke_test_60s",
+    )
+    runner._dossier = ResearchDossier(topic="A smoke-test topic")
+    runner._script()
+    assert captured["skip_length_check"] is True
+
+
+def test_apex_studio_step_wires_every_provider_secret_and_runs_nonfatal_probe() -> None:
+    workflow = (REPO_ROOT / ".github" / "workflows" / "apex_studio_run.yml").read_text(encoding="utf-8")
+    probe = workflow.split("- name: Probe configured LLM providers", 1)[1].split("- name: Build and validate Phase A", 1)[0]
+    phase_step = workflow.split("- name: Build and validate Phase A secret-free bundle", 1)[1].split("- name: Persist used topic", 1)[0]
+    assert "continue-on-error: true" in probe
+    assert "python -m apex.providers.llm.router --probe" in probe
+    required = (
+        "GEMINI_API_KEY", "GROQ_API_KEY", "SAMBANOVA_API_KEY", "OPENROUTER_API_KEY",
+        "MISTRAL_API_KEY", "DEEPSEEK_API_KEY", "NVIDIA_API_KEY", "KRUTRIM_API_KEY",
+        "CF_ACCOUNT_ID", "CF_API_TOKEN", "HF_TOKEN", "PIXABAY_API_KEY",
+        "COVERR_API_KEY", "APIFY_TOKEN", "PEXELS_API_KEY",
+    )
+    for name in required:
+        assert f"{name}: ${{{{ secrets.{name} }}}}" in phase_step
+
+
+def test_router_probe_cli_is_informational_and_reports_configured_provider_status(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import apex.providers.llm.router as router_module
+
+    class ProbeRouter:
+        PROVIDER_ORDER = ("gemini", "groq")
+        PROVIDERS = {
+            "gemini": {"key_env": "GEMINI_API_KEY"},
+            "groq": {"key_env": "GROQ_API_KEY"},
+        }
+        available = {"gemini"}
+        failure_diagnostics: list[dict[str, str]] = []
+        last_successful_models = {"gemini": "gemini-flash-live"}
+
+        def __init__(self, *, request_timeout: float) -> None:
+            assert request_timeout == 10.0
+
+        def _generate_from_provider(self, provider: str, *args: Any, **kwargs: Any) -> str:
+            assert provider == "gemini"
+            return "OK"
+
+        def close(self) -> None:
+            return None
+
+    monkeypatch.setattr(router_module, "FreeTierLLMRouter", ProbeRouter)
+    assert router_module.main(["--probe"]) == 0
+    output = capsys.readouterr().out
+    assert "gemini" in output and "OK" in output and "gemini-flash-live" in output
+    assert "groq" in output and "SKIP" in output and "GROQ_API_KEY=MISSING" in output
