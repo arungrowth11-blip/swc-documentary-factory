@@ -219,6 +219,7 @@ class MasterTimeline(BaseModel):
     secondary_langs: List[str] = Field(default_factory=list)
     visual_bible: VisualBible
     tracks: Dict[str, LanguageTrack] = Field(default_factory=dict)
+    climax_silence_window: Optional[Dict[str, float]] = None
     shots: List[ShotSpec] = Field(..., min_length=1)
 
     @field_validator("shots")
