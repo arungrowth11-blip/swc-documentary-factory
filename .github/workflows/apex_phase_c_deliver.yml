@@ -72,22 +72,15 @@ jobs:
           mkdir -p working/dispatch
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
             --pattern phase_a_dispatch.json --dir working/dispatch
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          state = json.loads(Path("working/dispatch/phase_a_dispatch.json").read_text(encoding="utf-8"))
-          required = ("project_id", "channel_id", "dataset_slug", "kernel_slug", "dispatched_at")
-          missing = [key for key in required if not str(state.get(key) or "").strip()]
-          if missing:
-              raise SystemExit("Release dispatch record is incomplete: " + ", ".join(missing))
-          print("Dispatch identity:", {key: state[key] for key in required})
-          PY
+          python -m apex.core.workflow_handoff validate-release-dispatch \
+            --dispatch-json working/dispatch/phase_a_dispatch.json
       - name: Check the kernel recorded by this release
         id: status
         run: |
           set -euo pipefail
-          kernel_slug="$(python -c 'import json; print(json.load(open("working/dispatch/phase_a_dispatch.json"))["kernel_slug"])')"
-          state="$(python -c 'from apex.core.kaggle_dispatcher import check_kernel_status; import sys; print(check_kernel_status(sys.argv[1]))' "$kernel_slug")"
+          kernel_slug="$(jq -er '.kernel_slug' working/dispatch/phase_a_dispatch.json)"
+          state="$(python -m apex.core.workflow_handoff check-kernel-status \
+            --dispatch-json working/dispatch/phase_a_dispatch.json)"
           echo "state=$state" >> "$GITHUB_OUTPUT"
           echo "Kaggle kernel $kernel_slug state: $state"
       - name: Leave queued and running kernels for the next collector cycle
@@ -97,14 +90,9 @@ jobs:
         if: steps.status.outputs.state == 'error'
         run: |
           set -euo pipefail
-          python - <<'PY'
-          import json, os
-          from datetime import datetime, timezone
-          p = {"status": "error", "release_tag": os.environ["RELEASE_TAG"],
-               "failed_at": datetime.now(timezone.utc).isoformat(),
-               "reason": "The release-specific Kaggle kernel status reported an error."}
-          open("delivery_failed.json", "w", encoding="utf-8").write(json.dumps(p, indent=2) + "\n")
-          PY
+          python -m apex.core.workflow_handoff write-failure-marker \
+            --path delivery_failed.json --status error --release-tag "$RELEASE_TAG" \
+            --reason "The release-specific Kaggle kernel status reported an error."
           kernel_slug="$(python -c 'import json; print(json.load(open("working/dispatch/phase_a_dispatch.json"))["kernel_slug"])')"
           mkdir -p working/kaggle_error
           kaggle kernels output "$kernel_slug" -p working/kaggle_error || true
@@ -122,33 +110,16 @@ jobs:
         continue-on-error: true
         run: |
           set -euo pipefail
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          from apex.core.kaggle_dispatcher import download_kernel_outputs
-          state = json.loads(Path("working/dispatch/phase_a_dispatch.json").read_text(encoding="utf-8"))
-          summary_path = download_kernel_outputs(state["kernel_slug"], Path("working/kaggle_output"))
-          result = json.loads(summary_path.read_text(encoding="utf-8"))
-          if result.get("project_id") != state.get("project_id"):
-              raise SystemExit("Kaggle output project_id does not match this release's dispatch.")
-          if result.get("channel_id") != state.get("channel_id"):
-              raise SystemExit("Kaggle output channel_id does not match this release's dispatch.")
-          if result.get("qc_passed") is not True:
-              raise SystemExit("Kaggle output did not pass master QC.")
-          Path("working/kaggle_output/.validated").write_text("ok\n", encoding="utf-8")
-          PY
+          python -m apex.core.workflow_handoff download-and-validate-kaggle-output \
+            --dispatch-json working/dispatch/phase_a_dispatch.json \
+            --output-dir working/kaggle_output
       - name: Record output validation failure and notify
         if: steps.status.outputs.state == 'complete' && steps.outputs.outcome == 'failure'
         run: |
           set -euo pipefail
-          python - <<'PY'
-          import json, os
-          from datetime import datetime, timezone
-          p = {"status": "delivery_failed", "release_tag": os.environ["RELEASE_TAG"],
-               "failed_at": datetime.now(timezone.utc).isoformat(),
-               "reason": "Kaggle output download, project/channel identity, or master QC validation failed."}
-          open("delivery_failed.json", "w", encoding="utf-8").write(json.dumps(p, indent=2) + "\n")
-          PY
+          python -m apex.core.workflow_handoff write-failure-marker \
+            --path delivery_failed.json --status delivery_failed --release-tag "$RELEASE_TAG" \
+            --reason "Kaggle output download, project/channel identity, or master QC validation failed."
           gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" delivery_failed.json --clobber
           python -m apex.core.delivery telegram-message \
             --text "APEX delivery validation failed for $RELEASE_TAG. A terminal failure marker was attached." || true
@@ -207,42 +178,22 @@ jobs:
           release_url="https://github.com/${GITHUB_REPOSITORY}/releases/tag/$RELEASE_TAG"
           thumb_arg=()
           [[ -n "$thumb_rel" ]] && thumb_arg=(--thumb "$output/$thumb_rel")
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          p = Path("working/kaggle_output/kaggle_run_summary.json")
-          summary = json.loads(p.read_text(encoding="utf-8"))
-          dispatch = json.loads(Path("working/dispatch/phase_a_dispatch.json").read_text(encoding="utf-8"))
-          summary.setdefault("project_id", dispatch["project_id"])
-          summary.setdefault("channel_id", dispatch["channel_id"])
-          p.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-          PY
+          python -m apex.core.workflow_handoff attach-dispatch-identity \
+            --summary working/kaggle_output/kaggle_run_summary.json \
+            --dispatch-json working/dispatch/phase_a_dispatch.json
           python -m apex.core.delivery telegram-preview-scorecard \
             --preview "$output/$preview_rel" --qc "$output/$qc_rel" --summary "$summary" \
             --release-url "$release_url" "${thumb_arg[@]}" || true
-          python - <<'PY'
-          import json, os
-          from datetime import datetime, timezone
-          from pathlib import Path
-          summary = json.loads(Path("working/kaggle_output/kaggle_run_summary.json").read_text(encoding="utf-8"))
-          state = {"project_id": summary["project_id"], "channel_id": summary["channel_id"],
-                   "completed_at": datetime.now(timezone.utc).isoformat(), "qc_passed": True,
-                   "asset_names": ["APEX_MASTER_EN.mp4", "APEX_MASTER_HI.mp4", "preview_20s.mp4",
-                                   "master_qc_report.json", "licenses_manifest.json"]}
-          Path("delivery_complete.json").write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
-          PY
+          python -m apex.core.workflow_handoff write-delivery-complete \
+            --summary working/kaggle_output/kaggle_run_summary.json \
+            --output delivery_complete.json
           gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" delivery_complete.json --clobber
       - name: Record release asset transfer failure
         if: steps.status.outputs.state == 'complete' && steps.publish_assets.outcome == 'failure'
         run: |
           set -euo pipefail
-          python - <<'PY'
-          import json, os
-          from datetime import datetime, timezone
-          p = {"status": "delivery_failed", "release_tag": os.environ["RELEASE_TAG"],
-               "failed_at": datetime.now(timezone.utc).isoformat(),
-               "reason": "Release asset transfer or final delivery marker upload failed."}
-          open("delivery_failed.json", "w", encoding="utf-8").write(json.dumps(p, indent=2) + "\n")
-          PY
+          python -m apex.core.workflow_handoff write-failure-marker \
+            --path delivery_failed.json --status delivery_failed --release-tag "$RELEASE_TAG" \
+            --reason "Release asset transfer or final delivery marker upload failed."
           gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" delivery_failed.json --clobber
           python -m apex.core.delivery telegram-message --text "APEX release asset transfer failed for $RELEASE_TAG." || true
