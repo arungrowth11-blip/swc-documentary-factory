@@ -1445,7 +1445,7 @@ def test_director_downgrades_data_chart_to_cited_evidence_when_any_value_is_unve
         "unit": " billion USD",
         "points": [
             {"label": "Revenue", "value": 3.4},
-            {"label": "Unsupported profit", "value": 99.0},
+            {"label": "Total assets", "value": 99.0},
         ],
     }, dossier)
 
