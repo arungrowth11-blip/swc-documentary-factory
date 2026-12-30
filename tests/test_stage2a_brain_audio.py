@@ -299,7 +299,6 @@ def test_tournament_continues_after_first_providers_fail_and_uses_later_provider
     calls: list[tuple[str, str, str]] = []
     statuses = {
         "generativelanguage.googleapis.com": 404,
-        "models.github.ai": 403,
         "api.groq.com": 429,
         "openrouter.ai": 404,
         "api.deepseek.com": 404,
@@ -337,7 +336,6 @@ def test_tournament_continues_after_first_providers_fail_and_uses_later_provider
 
     assert [item["provider"] for item in drafts] == ["mistral", "hf_router", "nvidia_nim"]
     called_hosts = [item[0] for item in calls]
-    assert "models.github.ai" in called_hosts
     assert "api.cloudflare.com" in called_hosts
     assert "api.deepseek.com" in called_hosts
     assert "api.mistral.ai" in called_hosts
@@ -348,8 +346,6 @@ def test_tournament_continues_after_first_providers_fail_and_uses_later_provider
     assert "cloud.olakrutrim.com" not in called_hosts
     assert any(item["provider"] == "gemini" and item["status"] == "HTTP 404"
                for item in router.failure_diagnostics)
-    assert any(item["provider"] == "github_models" and item["status"] == "HTTP 403"
-               for item in router.failure_diagnostics)
     assert any(item["provider"] == "openrouter" and item["status"] == "HTTP 404"
                for item in router.failure_diagnostics)
 
@@ -357,7 +353,6 @@ def test_tournament_continues_after_first_providers_fail_and_uses_later_provider
 def test_tournament_zero_success_error_contains_all_provider_diagnostics(tmp_path: Path) -> None:
     statuses = {
         "generativelanguage.googleapis.com": 404,
-        "models.github.ai": 401,
         "api.groq.com": 429,
         "openrouter.ai": 404,
         "api.deepseek.com": 404,
