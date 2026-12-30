@@ -42,7 +42,7 @@ def make_kaggle_title(label: str, channel_id: str, project_id: str) -> str:
     """Build a readable, project-unique Kaggle title within its 6–50 character limit."""
     channel = str(channel_id).strip()
     project = str(project_id).strip()
-    prefix = re.sub(r"\\s+", " ", str(label)).strip()
+    prefix = re.sub(r"\s+", " ", str(label)).strip()
     if not channel or not project:
         raise ValueError("channel_id and project_id are required for project-scoped Kaggle titles.")
     if len(prefix) < 6:
