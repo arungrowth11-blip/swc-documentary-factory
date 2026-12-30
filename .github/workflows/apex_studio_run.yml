@@ -159,33 +159,23 @@ jobs:
       - name: Dispatch private Kaggle dataset and GPU kernel without polling
         run: |
           set -euo pipefail
-          project_id="$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["project_id"])' "working/apex/$CHANNEL_ID/kaggle_bundle/bundle_manifest.json")"
+          project_id="$(jq -er '.project_id' "working/apex/$CHANNEL_ID/kaggle_bundle/bundle_manifest.json")"
           python -m apex.core.kaggle_dispatcher \
             --bundle-dir "working/apex/$CHANNEL_ID/kaggle_bundle" \
             --kernel-dir "working/apex/$CHANNEL_ID/kaggle_kernel" \
             --channel-id "$CHANNEL_ID" --project-id "$project_id" \
             > working/apex/"$CHANNEL_ID"/dispatch_cli.json
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          root = Path("working/apex") / __import__("os").environ["CHANNEL_ID"]
-          bundle = json.loads((root / "kaggle_bundle" / "bundle_manifest.json").read_text())
-          launched = json.loads((root / "dispatch_cli.json").read_text())
-          required = ("project_id", "channel_id", "dataset_slug", "kernel_slug", "dispatched_at")
-          if any(not launched.get(key) for key in required):
-              raise SystemExit("Kaggle dispatcher did not return the full unique project dispatch record.")
-          if launched["project_id"] != bundle["project_id"] or launched["channel_id"] != bundle["channel"]:
-              raise SystemExit("Kaggle dispatcher identity does not match the bundle manifest.")
-          (root / "phase_a_dispatch.json").write_text(json.dumps(launched, indent=2) + "\n")
-          print(json.dumps(state))
-          PY
+          python -m apex.core.workflow_handoff validate-dispatch \
+            --dispatch-cli "working/apex/$CHANNEL_ID/dispatch_cli.json" \
+            --bundle-manifest "working/apex/$CHANNEL_ID/kaggle_bundle/bundle_manifest.json" \
+            --output "working/apex/$CHANNEL_ID/phase_a_dispatch.json"
       - name: Create draft release for Phase C state
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           root="working/apex/$CHANNEL_ID"
-          project_id="$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["project_id"])' "$root/phase_a_dispatch.json")"
+          project_id="$(jq -er '.project_id' "$root/phase_a_dispatch.json")"
           release_tag="apex-$project_id-$GITHUB_RUN_ID"
           gh release create "$release_tag" --draft --title "APEX Production $project_id" \
             --notes "Phase A complete. Kaggle GPU kernel dispatched; Phase C collector will deliver validated masters."
