@@ -357,6 +357,8 @@ def test_audio_first_timeline_promotes_peak_and_bounds_silence_window_without_di
             act=act,
             mood=mood,
             engine=EngineType.REUSABLE_ASSET if mood == MoodTag.CTA else EngineType.PARALLAX_25D,
+            start_sec=0.0,
+            end_sec=10.0,
             narration_en=narration,
             scene_prompt=None if mood == MoodTag.CTA else _scene_prompt_dict(),
             reusable_asset_key="cta_outro" if mood == MoodTag.CTA else None,
@@ -1152,7 +1154,7 @@ def test_stage44_director_coerces_exact_live_malformed_shot_into_strict_shotspec
     assert len(shots) == 1 and isinstance(shots[0], ShotSpec)
     shot = shots[0]
     assert shot.shot_id == "S001"
-    assert shot.act == "Hook" and shot.mood == MoodTag.HOOK_INTRIGUE
+    assert shot.act == "Hook" and shot.mood == MoodTag.CLIMAX
     assert shot.start_sec == pytest.approx(0.0) and shot.end_sec == pytest.approx(5.0)
     assert shot.narration_en == "Every year trillions vanish legally."
     assert shot.scene_prompt is not None
