@@ -595,12 +595,12 @@ def test_stage4_workflows_support_dynamic_channels_and_release_upload_state() ->
     assert "Validate requested channel before installing dependencies" in (
         REPO_ROOT / ".github/workflows/apex_studio_run.yml"
     ).read_text(encoding="utf-8")
-    assert studio["permissions"]["models"] == "read"
+    assert "models" not in studio["permissions"]
     steps = studio["jobs"]["phase-a-dispatch"]["steps"]
     probe = next(step for step in steps if step.get("name", "").startswith("Probe configured LLM"))
     phase_a = next(step for step in steps if step.get("name") == "Build and validate Phase A secret-free bundle")
-    assert probe["env"]["GITHUB_TOKEN"] == "${{ secrets.GITHUB_TOKEN }}"
-    assert phase_a["env"]["GITHUB_TOKEN"] == "${{ secrets.GITHUB_TOKEN }}"
+    assert "GITHUB_TOKEN" not in probe["env"]
+    assert "GITHUB_TOKEN" not in phase_a["env"]
 
     youtube_text = (REPO_ROOT / ".github/workflows/apex_publish_youtube.yml").read_text(encoding="utf-8")
     assert "if: always()" in youtube_text
