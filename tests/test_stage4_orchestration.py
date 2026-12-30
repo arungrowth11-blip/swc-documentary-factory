@@ -783,6 +783,7 @@ def _scope_aware_undefined_python_names(source: str) -> set[str]:
     builtin_names = set(dir(builtins))
     undefined: set[str] = set()
     referenced_names: set[str] = set()
+    all_bound_names: set[str] = set(module_bound)
 
     def inspect_scope(table: symtable.SymbolTable, enclosing_function_names: set[str]) -> None:
         symbols = table.get_symbols()
@@ -791,6 +792,9 @@ def _scope_aware_undefined_python_names(source: str) -> set[str]:
             for symbol in symbols
             if symbol.is_local() or symbol.is_imported() or symbol.is_parameter()
         }
+        # Keep bindings from every lexical scope so AST loads inside comprehension
+        # closures can be reconciled with their enclosing function's definitions.
+        all_bound_names.update(local_names)
         for symbol in symbols:
             if not symbol.is_referenced():
                 continue
@@ -821,10 +825,8 @@ def _scope_aware_undefined_python_names(source: str) -> set[str]:
 
     inspect_scope(root, set())
     ast_load_set = {node.id for node in load_nodes}
-    assert ast_load_set.issubset(referenced_names), (
-        "AST Name loads were not represented in the scope table: "
-        + ", ".join(sorted(ast_load_set - referenced_names))
-    )
+    unresolved_ast_loads = ast_load_set - referenced_names - all_bound_names - builtin_names
+    undefined.update(unresolved_ast_loads)
     return undefined
 
 
@@ -871,6 +873,9 @@ def test_workflow_heredoc_ast_guard_detects_undefined_state_and_resolves_scopes(
     assert start_line == 3
     ast.parse(script)
     assert _scope_aware_undefined_python_names(script) == {"state"}
+    assert _scope_aware_undefined_python_names(
+        "values = [missing_item for index in range(3)]"
+    ) == {"missing_item"}
 
     valid = """
 import json
