@@ -39,14 +39,6 @@ class FreeTierLLMRouter:
             "interval": 1.5,
             "family": "gemini",
         },
-        "github_models": {
-            "endpoint": "https://models.github.ai/inference/chat/completions",
-            "key_env": "GITHUB_TOKEN",
-            "key_envs": ("GITHUB_MODELS_TOKEN", "GITHUB_TOKEN"),
-            "text": ["openai/gpt-4o-mini", "meta/llama-3.3-70b-instruct", "mistral-ai/mistral-small-2503"],
-            "vision": [],
-            "interval": 1.5,
-        },
         "groq": {
             "endpoint": "https://api.groq.com/openai/v1/chat/completions",
             "key_env": "GROQ_API_KEY",
@@ -117,8 +109,8 @@ class FreeTierLLMRouter:
         },
     }
     PROVIDER_ORDER = (
-        "gemini", "github_models", "groq", "openrouter", "deepseek",
-        "cloudflare_llm", "mistral", "hf_router", "nvidia_nim", "sambanova", "krutrim",
+        "gemini", "groq", "openrouter", "deepseek", "cloudflare_llm",
+        "mistral", "hf_router", "nvidia_nim", "sambanova", "krutrim",
     )
     TOURNAMENT_ORDER = PROVIDER_ORDER
     VISION_ORDER = ("gemini", "groq", "sambanova")
@@ -340,8 +332,8 @@ class FreeTierLLMRouter:
         if preferred is None:
             if max_tokens > 1000:
                 high_output_order = (
-                    "gemini", "github_models", "groq", "openrouter", "deepseek",
-                    "cloudflare_llm", "mistral", "hf_router", "nvidia_nim", "sambanova", "krutrim"
+                    "gemini", "groq", "openrouter", "deepseek", "cloudflare_llm",
+                    "mistral", "hf_router", "nvidia_nim", "sambanova", "krutrim"
                 )
                 return list(high_output_order) + [
                     provider for provider in self.PROVIDER_ORDER
