@@ -38,6 +38,28 @@ def make_kaggle_slug(prefix: str, channel_id: str, project_id: str) -> str:
     return slug
 
 
+def make_kaggle_title(label: str, channel_id: str, project_id: str) -> str:
+    """Build a readable, project-unique Kaggle title within its 6–50 character limit."""
+    channel = str(channel_id).strip()
+    project = str(project_id).strip()
+    prefix = re.sub(r"\\s+", " ", str(label)).strip()
+    if not channel or not project:
+        raise ValueError("channel_id and project_id are required for project-scoped Kaggle titles.")
+    if len(prefix) < 6:
+        raise ValueError("Kaggle title label must contain at least 6 characters.")
+
+    digest = hashlib.sha256(f"{channel}:{project}".encode("utf-8")).hexdigest()[:8]
+    channel_label = _slug_component(channel).replace("-", " ")
+    channel_budget = 50 - len(prefix) - len(digest) - 2
+    if channel_budget < 0:
+        raise ValueError("Kaggle title label is too long to fit the 50-character limit.")
+    channel_label = channel_label[:channel_budget].rstrip(" -")
+    title = f"{prefix} {channel_label} {digest}" if channel_label else f"{prefix} {digest}"
+    if not 6 <= len(title) <= 50:
+        raise ValueError("Generated Kaggle title violates Kaggle's 6–50 character title constraints.")
+    return title
+
+
 def prepare_kaggle_dataset_metadata(bundle_dir: Path, kaggle_username: str, channel_id: str,
                                     project_id: str) -> Path:
     username = str(kaggle_username).strip()
@@ -45,7 +67,7 @@ def prepare_kaggle_dataset_metadata(bundle_dir: Path, kaggle_username: str, chan
         raise ValueError("A valid Kaggle username is required.")
     slug = make_kaggle_slug("apex-b", channel_id, project_id)
     metadata = {
-        "title": f"APEX documentary bundle — {channel_id} — {project_id}",
+        "title": make_kaggle_title("APEX bundle", channel_id, project_id),
         "id": f"{username}/{slug}",
         "licenses": [{"name": "other"}],
         "isPrivate": True,
@@ -73,7 +95,7 @@ def prepare_kaggle_kernel_metadata(kernel_dir: Path, kaggle_username: str, chann
     kernel_slug = make_kaggle_slug("apex-w", channel_id, project_id)
     metadata = {
         "id": f"{username}/{kernel_slug}",
-        "title": f"APEX GPU worker — {channel_id} — {project_id}",
+        "title": make_kaggle_title("APEX GPU worker", channel_id, project_id),
         "code_file": "kaggle_entry.py",
         "language": "python",
         "kernel_type": "script",
