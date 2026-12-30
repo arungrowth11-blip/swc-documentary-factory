@@ -93,7 +93,7 @@ jobs:
           python -m apex.core.workflow_handoff write-failure-marker \
             --path delivery_failed.json --status error --release-tag "$RELEASE_TAG" \
             --reason "The release-specific Kaggle kernel status reported an error."
-          kernel_slug="$(python -c 'import json; print(json.load(open("working/dispatch/phase_a_dispatch.json"))["kernel_slug"])')"
+          kernel_slug="$(jq -er '.kernel_slug' working/dispatch/phase_a_dispatch.json)"
           mkdir -p working/kaggle_error
           kaggle kernels output "$kernel_slug" -p working/kaggle_error || true
           error_files=(delivery_failed.json)
