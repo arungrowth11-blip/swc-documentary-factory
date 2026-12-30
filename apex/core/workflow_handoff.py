@@ -92,7 +92,12 @@ def _safe_relative_output(value: Any, label: str) -> str:
         raise ValueError(f"Kaggle output path {label!r} is empty.")
     normalized = raw.replace("\\", "/")
     path = PurePosixPath(normalized)
-    if path.is_absolute() or re.match(r"^[A-Za-z]:/", normalized) or ".." in path.parts:
+    raw_parts = normalized.split("/")
+    if (
+        path.is_absolute()
+        or re.match(r"^[A-Za-z]:/", normalized)
+        or any(part in {"", ".", ".."} for part in raw_parts)
+    ):
         raise ValueError(f"Kaggle output path {label!r} must be a safe relative path.")
     return normalized
 
@@ -142,6 +147,9 @@ def download_and_validate_kaggle_output(dispatch_path: Path, output_dir: Path) -
     from apex.core.kaggle_dispatcher import download_kernel_outputs
 
     destination = Path(output_dir)
+    destination.mkdir(parents=True, exist_ok=True)
+    # A previous attempt must not leave a success marker if this validation fails.
+    (destination / ".validated").unlink(missing_ok=True)
     summary_path = download_kernel_outputs(dispatch["kernel_slug"], destination)
     summary = _read_object(summary_path, "Kaggle run summary")
     validate_kaggle_run_summary(summary, dispatch)
@@ -179,6 +187,7 @@ def write_delivery_complete_marker(summary_path: Path, output_path: Path) -> dic
     outputs = summary.get("outputs")
     if not isinstance(outputs, dict):
         raise ValueError("Kaggle run summary outputs must be a JSON object.")
+    _summary_paths(summary)
     assets = [
         key for key in (
             "APEX_MASTER_EN.mp4", "APEX_MASTER_HI.mp4", "preview_20s.mp4",
