@@ -477,18 +477,35 @@ class GraphicsAnimationTests(unittest.TestCase):
         )
         environment = os.environ.copy()
         environment["SWC_PACKAGE_DIR"] = str(cls.output_dir)
-        environment["SWC_FFMPEG_THREADS"] = "1"
+        # Let FFmpeg use the runner's available CPU threads. A forced
+        # single-thread encoder made this full-HD animation fixture fragile
+        # on contended hosted runners.
+        environment["SWC_FFMPEG_THREADS"] = "0"
         environment["PYTHONIOENCODING"] = "utf-8"
-        result = subprocess.run(
-            [sys.executable, str(SCRIPT)],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            env=environment,
-            timeout=240,
-            check=False,
-        )
+        environment["PYTHONUNBUFFERED"] = "1"
+        try:
+            result = subprocess.run(
+                [sys.executable, "-u", str(SCRIPT)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                env=environment,
+                timeout=480,
+                check=False,
+            )
+        except subprocess.TimeoutExpired as exc:
+            stdout = exc.stdout or ""
+            stderr = exc.stderr or ""
+            if isinstance(stdout, bytes):
+                stdout = stdout.decode("utf-8", "replace")
+            if isinstance(stderr, bytes):
+                stderr = stderr.decode("utf-8", "replace")
+            raise RuntimeError(
+                "Graphics generator exceeded its 480-second test budget. "
+                "Last subprocess output:\\n"
+                f"{stdout[-2000:]}\\n{stderr[-2000:]}"
+            ) from exc
         if result.returncode:
             raise RuntimeError(
                 f"Graphics generator failed:\n{result.stdout[-1000:]}\n"
