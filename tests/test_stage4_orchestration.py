@@ -805,9 +805,9 @@ def _scope_aware_undefined_python_names(source: str) -> set[str]:
                     undefined.add(name)
                 continue
             if symbol.is_global():
-                if name not in module_bound and not (
-                    symbol.is_declared_global() and symbol.is_assigned()
-                ):
+                # A global assigned in this scope is an explicit global declaration;
+                # a read-only unresolved global must exist at module scope or be builtin.
+                if name not in module_bound and not symbol.is_assigned():
                     undefined.add(name)
                 continue
             undefined.add(name)
@@ -880,10 +880,19 @@ def build(rows):
     def render():
         return title + str(len(rows))
     result = [render() for item in rows]
+    for index in range(2):
+        result.append(str(index))
+    class Envelope:
+        label = "scope"
     try:
-        return json.dumps(result)
+        return json.dumps(result + [Envelope.label])
     except ValueError as error:
         return str(error)
+
+def set_explicit_global():
+    global workflow_state
+    workflow_state = "defined"
+    return workflow_state
 """
     assert _scope_aware_undefined_python_names(valid) == set()
 
