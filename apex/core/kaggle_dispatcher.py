@@ -38,6 +38,16 @@ def make_kaggle_slug(prefix: str, channel_id: str, project_id: str) -> str:
     return slug
 
 
+def make_kaggle_dataset_title(channel_id: str, dataset_slug: str) -> str:
+    """Build a readable, project-unique Kaggle title within its 6–50 character limit."""
+    channel_label = _slug_component(channel_id)[:30].strip("-").replace("-", " ").title()
+    project_suffix = str(dataset_slug).rsplit("-", 1)[-1]
+    title = f"APEX {channel_label} {project_suffix}"
+    if not 6 <= len(title) <= 50:
+        raise ValueError("Generated Kaggle dataset title violates the 6–50 character limit.")
+    return title
+
+
 def prepare_kaggle_dataset_metadata(bundle_dir: Path, kaggle_username: str, channel_id: str,
                                     project_id: str) -> Path:
     username = str(kaggle_username).strip()
@@ -45,7 +55,7 @@ def prepare_kaggle_dataset_metadata(bundle_dir: Path, kaggle_username: str, chan
         raise ValueError("A valid Kaggle username is required.")
     slug = make_kaggle_slug("apex-b", channel_id, project_id)
     metadata = {
-        "title": f"APEX documentary bundle — {channel_id} — {project_id}",
+        "title": make_kaggle_dataset_title(channel_id, slug),
         "id": f"{username}/{slug}",
         "licenses": [{"name": "other"}],
         "isPrivate": True,
