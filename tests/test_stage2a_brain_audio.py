@@ -1063,7 +1063,7 @@ def test_stage44_director_retries_json_parse_error_with_verbatim_schema_repair()
             self.prompts.append(user_prompt)
             if len(self.prompts) == 1:
                 return "{this is not valid JSON", "gemini"
-            return json.dumps(valid), "github_models"
+            return json.dumps(valid), "groq"
 
     router = RepairRouter()
     shots = ScriptTournamentEngine(router).direct_cinema_scenes(
@@ -1169,8 +1169,8 @@ def test_stage44_router_skips_groq_otpm_retry_and_fails_over_immediately() -> No
     assert sleeps == []
     high_output_order = router._provider_order(None, max_tokens=7000)
     assert high_output_order == [
-        "gemini", "github_models", "groq", "openrouter", "deepseek",
-        "cloudflare_llm", "mistral", "hf_router", "nvidia_nim", "sambanova", "krutrim",
+        "gemini", "groq", "openrouter", "deepseek", "cloudflare_llm",
+        "mistral", "hf_router", "nvidia_nim", "sambanova", "krutrim",
     ]
 
 
@@ -1222,7 +1222,7 @@ def test_stage45_director_rotates_provider_after_parse_failure_and_redacts_previ
             if len(self.director_calls) == 1:
                 test_credential = "ghp_" + "secretValueMustNeverAppear123"
                 return "Not JSON. Authorization: Bearer " + test_credential, "gemini"
-            return json.dumps({"package": {"shots": [valid_shot]}}), "github_models"
+            return json.dumps({"package": {"shots": [valid_shot]}}), "groq"
 
     router = RotatingRouter()
     shots = ScriptTournamentEngine(router).direct_cinema_scenes(
@@ -1233,7 +1233,7 @@ def test_stage45_director_rotates_provider_after_parse_failure_and_redacts_previ
     assert len(router.director_calls) == 2
     assert router.director_calls[0]["expect_json"] is True
     assert router.director_calls[0]["max_tokens"] == 4096
-    assert router.director_calls[1]["preferred_providers"][0] == "github_models"
+    assert router.director_calls[1]["preferred_providers"][0] == "groq"
     assert "gemini" in router.director_calls[1]["exclude_providers"]
     assert router.director_calls[1]["max_tokens"] == 4096
     output = capsys.readouterr().out
@@ -1242,32 +1242,28 @@ def test_stage45_director_rotates_provider_after_parse_failure_and_redacts_previ
     assert "ghp_secretValueMustNeverAppear123" not in output
 
 
-def test_stage45_free_provider_secrets_are_registered_and_github_token_counts_as_llm() -> None:
+def test_stage45_free_provider_secrets_exclude_retired_github_models() -> None:
     specs = {item.name: item for item in secrets_registry.PROVIDER_SPECS}
-    assert specs["github_models"].env_vars == ("GITHUB_TOKEN",)
+    assert "github_models" not in specs
     assert specs["cloudflare_llm"].env_vars == ("CF_ACCOUNT_ID", "CF_API_TOKEN")
     assert specs["hf_router"].env_vars == ("HF_TOKEN",)
+    github_actions_only = {"GITHUB_TOKEN": "actions-token"}
+    retired_alias_only = {"GITHUB_MODELS_TOKEN": "retired-models-token"}
+    assert "github_models" not in secrets_registry.get_available_providers("llm", env=github_actions_only)
+    assert "github_models" not in secrets_registry.get_available_providers("llm", env=retired_alias_only)
+    assert "GITHUB_TOKEN" not in FreeTierLLMRouter.PROVIDERS
     env = {
-        "GITHUB_TOKEN": "test-github-token",
         "CF_ACCOUNT_ID": "test-account",
         "CF_API_TOKEN": "test-cloudflare-token",
         "HF_TOKEN": "test-hf-token",
     }
     available = secrets_registry.get_available_providers("llm", env=env)
-    assert all(provider in available for provider in ("github_models", "cloudflare_llm", "hf_router"))
-    assert "github_models" in secrets_registry.preflight_secrets_report(env)["llm"]
-    alias_only = {"GITHUB_MODELS_TOKEN": "test-alias-token"}
-    assert "github_models" in secrets_registry.get_available_providers("llm", env=alias_only)
+    assert all(provider in available for provider in ("cloudflare_llm", "hf_router"))
 
 
 @pytest.mark.parametrize(
     ("provider", "host", "path", "env", "expected_model", "token"),
     [
-        (
-            "github_models", "models.github.ai", "/inference/chat/completions",
-            {"GITHUB_TOKEN": "github-test-token"},
-            "openai/gpt-4o-mini", "github-test-token",
-        ),
         (
             "cloudflare_llm", "api.cloudflare.com",
             "/client/v4/accounts/test-cf-account/ai/v1/chat/completions",
@@ -1313,9 +1309,6 @@ def test_stage45_free_provider_requests_use_exact_openai_compatible_endpoints(
 @pytest.mark.parametrize(
     ("provider", "status", "host"),
     [
-        ("github_models", 401, "models.github.ai"),
-        ("github_models", 403, "models.github.ai"),
-        ("github_models", 429, "models.github.ai"),
         ("cloudflare_llm", 401, "api.cloudflare.com"),
         ("cloudflare_llm", 403, "api.cloudflare.com"),
         ("cloudflare_llm", 429, "api.cloudflare.com"),
@@ -1328,9 +1321,7 @@ def test_stage45_free_provider_auth_and_rate_limit_failures_trip_circuit_and_fai
     provider, status, host, tmp_path: Path
 ) -> None:
     env = {"GROQ_API_KEY": "groq-fallback-token"}
-    if provider == "github_models":
-        env["GITHUB_TOKEN"] = "github-test-token"
-    elif provider == "cloudflare_llm":
+    if provider == "cloudflare_llm":
         env.update({"CF_ACCOUNT_ID": "test-account", "CF_API_TOKEN": "cloudflare-test-token"})
     else:
         env["HF_TOKEN"] = "hf-test-token"
@@ -1390,3 +1381,101 @@ def test_stage45_gemini_json_mode_falls_back_only_when_model_rejects_mime_field(
     assert provider == "gemini" and json.loads(output) == {"shots": []}
     assert request_configs[0]["responseMimeType"] == "application/json"
     assert "responseMimeType" not in request_configs[1]
+
+
+def _run_chart_director(motion_data: dict, dossier: ResearchDossier) -> ShotSpec:
+    raw_shot = {
+        "shot_id": "S001",
+        "act": "Evidence",
+        "mood": "investigation",
+        "engine": "motion_3d",
+        "start_sec": 0,
+        "end_sec": 5,
+        "narration_en": "The cited financial disclosure records the reported figures.",
+        "motion_template": "data_chart",
+        "motion_data": motion_data,
+    }
+
+    class ChartDirectorRouter(FakeTournamentRouter):
+        def generate_text(self, system_prompt, user_prompt, **kwargs):
+            return json.dumps({"shots": [raw_shot]}), "gemini"
+
+    shots = ScriptTournamentEngine(ChartDirectorRouter()).direct_cinema_scenes(
+        "The cited financial disclosure records the reported figures.",
+        None,
+        config(),
+        dossier,
+        force_custom_cta=True,
+    )
+    return shots[0]
+
+
+def test_director_keeps_data_chart_only_when_every_value_is_in_its_cited_claim() -> None:
+    claim = "For fiscal 2024, revenue was 3.4 billion dollars and total assets were 8.2 billion dollars."
+    dossier = ResearchDossier(topic="Financial disclosure", verified_facts=[{
+        "source_id": "SRC_01",
+        "claim": claim,
+        "source_name": "Annual report",
+        "url": "https://example.test/annual-report",
+    }])
+    shot = _run_chart_director({
+        "source_id": "SRC_01",
+        "unit": " billion USD",
+        "points": [
+            {"label": "Revenue", "value": 3.4},
+            {"label": "Total assets", "value": 8.2},
+        ],
+    }, dossier)
+
+    assert shot.motion_template == "data_chart"
+    assert shot.motion_data["source_id"] == "SRC_01"
+    assert shot.motion_data["points"] == [
+        {"label": "Revenue", "value": 3.4},
+        {"label": "Total assets", "value": 8.2},
+    ]
+
+
+def test_director_downgrades_data_chart_to_cited_evidence_when_any_value_is_unverified() -> None:
+    claim = "For fiscal 2024, revenue was 3.4 billion dollars and total assets were 8.2 billion dollars."
+    dossier = ResearchDossier(topic="Financial disclosure", verified_facts=[{
+        "source_id": "SRC_01",
+        "claim": claim,
+        "source_name": "Annual report",
+        "url": "https://example.test/annual-report",
+    }])
+    shot = _run_chart_director({
+        "source_id": "SRC_01",
+        "unit": " billion USD",
+        "points": [
+            {"label": "Revenue", "value": 3.4},
+            {"label": "Unsupported profit", "value": 99.0},
+        ],
+    }, dossier)
+
+    assert shot.motion_template == "evidence_highlight"
+    assert shot.motion_data["source_id"] == "SRC_01"
+    assert shot.motion_data["quote"] == claim
+    assert "not stated" in shot.motion_data["chart_fallback_reason"]
+    assert "points" not in shot.motion_data
+
+
+def test_director_downgrades_data_chart_to_title_card_for_unknown_source_id() -> None:
+    dossier = ResearchDossier(topic="Financial disclosure", verified_facts=[{
+        "source_id": "SRC_01",
+        "claim": "Revenue was 3.4 billion dollars and assets were 8.2 billion dollars.",
+        "source_name": "Annual report",
+        "url": "https://example.test/annual-report",
+    }])
+    shot = _run_chart_director({
+        "source_id": "SRC_UNKNOWN",
+        "unit": " billion USD",
+        "points": [
+            {"label": "Revenue", "value": 3.4},
+            {"label": "Assets", "value": 8.2},
+        ],
+    }, dossier)
+
+    assert shot.motion_template == "title_card"
+    assert "points" not in shot.motion_data
+    assert "source_id" not in shot.motion_data
+    assert "not present" in shot.motion_data["chart_fallback_reason"]
