@@ -1,16 +1,20 @@
 from __future__ import annotations
 
+import ast
+import builtins
 import json
 import re
-import subprocess
 import shutil
+import subprocess
+import symtable
+import textwrap
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 import yaml
 
-from apex.core import delivery, kaggle_dispatcher
+from apex.core import delivery, kaggle_dispatcher, workflow_handoff
 from apex.core.channel_cloner import clone_channel
 from apex.core.config_loader import load_channel_config
 from apex.core.phase_a_runner import (
@@ -731,3 +735,332 @@ def test_edge_tts_sentence_chunk_fallback_drives_audio_first_timeline(
     assert [shot.start_sec for shot in timeline.shots] == pytest.approx([0.0, 2.0, 4.0])
     assert [shot.end_sec for shot in timeline.shots] == pytest.approx([2.0, 4.0, 6.0])
     assert timeline.climax_silence_window == {"start_sec": 2.0, "end_sec": 4.0}
+
+
+
+def _extract_python_heredocs(workflow_text: str) -> list[tuple[int, str]]:
+    """Extract python/python3 heredocs, including process-substitution heredocs."""
+    lines = workflow_text.splitlines()
+    scripts: list[tuple[int, str]] = []
+    opener = re.compile(
+        r"\bpython(?:3)?\b[^\n]*?<<(-?)\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\2"
+    )
+    index = 0
+    while index < len(lines):
+        match = opener.search(lines[index])
+        if match is None:
+            index += 1
+            continue
+        strip_tabs, tag = bool(match.group(1)), match.group(3)
+        start_line = index + 2
+        body: list[str] = []
+        index += 1
+        while index < len(lines):
+            candidate = lines[index].lstrip("\t") if strip_tabs else lines[index]
+            if candidate.strip() == tag:
+                break
+            body.append(lines[index])
+            index += 1
+        assert index < len(lines), f"Unterminated Python heredoc beginning at line {start_line - 1}"
+        scripts.append((start_line, textwrap.dedent("\n".join(body))))
+        index += 1
+    return scripts
+
+
+def _scope_aware_undefined_python_names(source: str) -> set[str]:
+    """Resolve Name loads using Python's own scope table plus the AST load-node inventory."""
+    tree = ast.parse(source)
+    load_nodes = [
+        node for node in ast.walk(tree)
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load)
+    ]
+    root = symtable.symtable(source, "<workflow-heredoc>", "exec")
+    module_bound = {
+        symbol.get_name()
+        for symbol in root.get_symbols()
+        if symbol.is_local() or symbol.is_imported() or symbol.is_parameter()
+    }
+    builtin_names = set(dir(builtins))
+    undefined: set[str] = set()
+    referenced_names: set[str] = set()
+
+    def inspect_scope(table: symtable.SymbolTable, enclosing_function_names: set[str]) -> None:
+        symbols = table.get_symbols()
+        local_names = {
+            symbol.get_name()
+            for symbol in symbols
+            if symbol.is_local() or symbol.is_imported() or symbol.is_parameter()
+        }
+        for symbol in symbols:
+            if not symbol.is_referenced():
+                continue
+            name = symbol.get_name()
+            referenced_names.add(name)
+            if symbol.is_local() or symbol.is_imported() or symbol.is_parameter():
+                continue
+            if name in builtin_names:
+                continue
+            if symbol.is_free():
+                if name not in enclosing_function_names:
+                    undefined.add(name)
+                continue
+            if symbol.is_global():
+                if name not in module_bound and not (
+                    symbol.is_declared_global() and symbol.is_assigned()
+                ):
+                    undefined.add(name)
+                continue
+            undefined.add(name)
+
+        child_closure = set(enclosing_function_names)
+        if table.get_type() == "function":
+            child_closure.update(local_names)
+        # Python class namespaces are not closure scopes for methods.
+        for child in table.get_children():
+            inspect_scope(child, child_closure)
+
+    inspect_scope(root, set())
+    ast_load_set = {node.id for node in load_nodes}
+    assert ast_load_set.issubset(referenced_names), (
+        "AST Name loads were not represented in the scope table: "
+        + ", ".join(sorted(ast_load_set - referenced_names))
+    )
+    return undefined
+
+
+def test_apex_workflow_python_heredocs_are_ast_valid_and_scope_safe() -> None:
+    workflow_dir = REPO_ROOT / ".github" / "workflows"
+    workflow_files = sorted(workflow_dir.glob("apex_*.yml"))
+    expected = {
+        "apex_studio_run.yml",
+        "apex_phase_c_deliver.yml",
+        "apex_publish_youtube.yml",
+        "apex_clone_channel.yml",
+    }
+    assert expected.issubset({path.name for path in workflow_files})
+    assert "apex_ci_gate.yml" in {path.name for path in workflow_files}
+
+    audited_scripts = []
+    for workflow_path in workflow_files:
+        scripts = _extract_python_heredocs(workflow_path.read_text(encoding="utf-8"))
+        for start_line, script in scripts:
+            ast.parse(script, filename=f"{workflow_path}:{start_line}")
+            undefined = _scope_aware_undefined_python_names(script)
+            assert not undefined, (
+                f"{workflow_path}:{start_line} contains undefined Python names: "
+                + ", ".join(sorted(undefined))
+            )
+            audited_scripts.append((workflow_path.name, start_line))
+
+    # The non-trivial handoff scripts were extracted into apex.core.workflow_handoff.
+    # Any future inline snippets are still parsed and scope-checked above.
+    assert audited_scripts == []
+
+
+def test_workflow_heredoc_ast_guard_detects_undefined_state_and_resolves_scopes() -> None:
+    synthetic = (
+        "run: |\\n"
+        "  python3 - <<'PY'\\n"
+        "  import json\\n"
+        "  print(json.dumps(state))\\n"
+        "  PY\\n"
+    ).replace("\\n", "\n")
+    extracted = _extract_python_heredocs(synthetic)
+    assert len(extracted) == 1
+    start_line, script = extracted[0]
+    assert start_line == 3
+    ast.parse(script)
+    assert _scope_aware_undefined_python_names(script) == {"state"}
+
+    valid = """
+import json
+
+def build(rows):
+    title = "handoff"
+    def render():
+        return title + str(len(rows))
+    result = [render() for item in rows]
+    try:
+        return json.dumps(result)
+    except ValueError as error:
+        return str(error)
+"""
+    assert _scope_aware_undefined_python_names(valid) == set()
+
+
+def test_stage47_workflow_handoff_contract_runs_offline_end_to_end(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    manifest_path = tmp_path / "bundle_manifest.json"
+    manifest_path.write_text(json.dumps({
+        "project_id": "project_47a9",
+        "channel": "swc_documentary",
+        "topic": "Auditable documentary production",
+        "mode": "smoke_test_60s",
+    }), encoding="utf-8")
+    dispatch_cli_path = tmp_path / "dispatch_cli.json"
+    dispatch_cli_path.write_text(json.dumps({
+        "project_id": "project_47a9",
+        "channel_id": "swc_documentary",
+        "dataset_slug": "creator/apex-b-swc-documentary-a1b2c3d4",
+        "kernel_slug": "creator/apex-w-swc-documentary-a1b2c3d4",
+        "dispatched_at": "2026-12-30T15:00:00+00:00",
+    }), encoding="utf-8")
+    dispatch_path = tmp_path / "phase_a_dispatch.json"
+
+    assert workflow_handoff.main([
+        "validate-dispatch",
+        "--dispatch-cli", str(dispatch_cli_path),
+        "--bundle-manifest", str(manifest_path),
+        "--output", str(dispatch_path),
+    ]) == 0
+    capsys.readouterr()
+    dispatch = json.loads(dispatch_path.read_text(encoding="utf-8"))
+    assert dispatch["project_id"] == "project_47a9"
+    assert dispatch["channel_id"] == "swc_documentary"
+
+    summary_path = tmp_path / "kaggle_run_summary.json"
+    summary = {
+        "project_id": "project_47a9",
+        "channel_id": "swc_documentary",
+        "topic": "Auditable documentary production",
+        "qc_passed": True,
+        "outputs": {
+            "APEX_MASTER_EN.mp4": "APEX_MASTER_EN.mp4",
+            "APEX_MASTER_HI.mp4": "APEX_MASTER_HI.mp4",
+            "preview_20s.mp4": "preview_20s.mp4",
+            "master_qc_report.json": "master_qc_report.json",
+            "licenses_manifest.json": "licenses_manifest.json",
+            "thumbnails": [
+                "thumbnails/thumb_v1.jpg",
+                "thumbnails/thumb_v2.jpg",
+                "thumbnails/thumb_v3.jpg",
+            ],
+            "subtitles": {
+                "en": "subtitles/voice_en.srt",
+                "hi": "subtitles/voice_hi.srt",
+            },
+            "reusable_cache": ["reusable/cta_outro.mp4"],
+        },
+        "gpu_name": "Test GPU",
+        "fallbacks_used": [],
+        "failures": [],
+        "status": "complete",
+    }
+    summary_path.write_text(json.dumps(summary), encoding="utf-8")
+
+    assert workflow_handoff.validate_kaggle_run_summary(summary, dispatch)["qc_passed"] is True
+    enriched = workflow_handoff.attach_dispatch_identity(summary_path, dispatch_path)
+    assert enriched["project_id"] == dispatch["project_id"]
+    assert enriched["channel_id"] == dispatch["channel_id"]
+
+    marker_path = tmp_path / "delivery_complete.json"
+    marker = workflow_handoff.write_delivery_complete_marker(summary_path, marker_path)
+    assert marker["status"] == "complete" and marker["qc_passed"] is True
+    assert marker["project_id"] == dispatch["project_id"]
+    assert marker["channel_id"] == dispatch["channel_id"]
+    assert "APEX_MASTER_EN.mp4" in marker["asset_names"]
+
+    metadata = workflow_handoff.build_youtube_metadata(enriched, "en")
+    metadata_path = tmp_path / "youtube_metadata.json"
+    metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+    assert metadata["project_id"] == dispatch["project_id"]
+    assert metadata["channel_id"] == dispatch["channel_id"]
+    assert metadata["privacyStatus"] == "private"
+    assert len(metadata["title"]) <= 100
+
+    subtitle_entries = workflow_handoff.list_subtitle_entries(enriched)
+    assert subtitle_entries == [
+        ("en", "subtitles/voice_en.srt"),
+        ("hi", "subtitles/voice_hi.srt"),
+    ]
+    scorecard = delivery.format_html_scorecard(
+        {"passed": True}, enriched, "https://github.com/example/release"
+    )
+    assert "project_47a9" in scorecard
+    assert "swc_documentary" in scorecard
+
+    bad_summary = {**summary, "channel_id": "another_channel"}
+    with pytest.raises(ValueError, match="channel_id"):
+        workflow_handoff.validate_kaggle_run_summary(bad_summary, dispatch)
+
+
+def test_stage47_workflow_handoff_download_helper_validates_files_offline(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dispatch = {
+        "project_id": "project_47b0",
+        "channel_id": "swc_documentary",
+        "dataset_slug": "creator/apex-b-swc-documentary-b1c2d3e4",
+        "kernel_slug": "creator/apex-w-swc-documentary-b1c2d3e4",
+        "dispatched_at": "2026-12-30T15:00:00+00:00",
+    }
+    dispatch_path = tmp_path / "phase_a_dispatch.json"
+    dispatch_path.write_text(json.dumps(dispatch), encoding="utf-8")
+    output_dir = tmp_path / "kaggle_output"
+    output_dir.mkdir()
+    relative_outputs = [
+        "APEX_MASTER_EN.mp4",
+        "preview_20s.mp4",
+        "master_qc_report.json",
+        "licenses_manifest.json",
+        "thumbnails/thumb_v1.jpg",
+        "thumbnails/thumb_v2.jpg",
+        "thumbnails/thumb_v3.jpg",
+        "subtitles/voice_en.srt",
+    ]
+    for relative in relative_outputs:
+        target = output_dir / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b"verified-output")
+    summary = {
+        "project_id": dispatch["project_id"],
+        "channel_id": dispatch["channel_id"],
+        "qc_passed": True,
+        "outputs": {
+            "APEX_MASTER_EN.mp4": "APEX_MASTER_EN.mp4",
+            "preview_20s.mp4": "preview_20s.mp4",
+            "master_qc_report.json": "master_qc_report.json",
+            "licenses_manifest.json": "licenses_manifest.json",
+            "thumbnails": [
+                "thumbnails/thumb_v1.jpg",
+                "thumbnails/thumb_v2.jpg",
+                "thumbnails/thumb_v3.jpg",
+            ],
+            "subtitles": {"en": "subtitles/voice_en.srt"},
+            "reusable_cache": [],
+        },
+    }
+    summary_path = output_dir / "kaggle_run_summary.json"
+    summary_path.write_text(json.dumps(summary), encoding="utf-8")
+
+    monkeypatch.setattr(
+        kaggle_dispatcher,
+        "download_kernel_outputs",
+        lambda kernel_slug, destination: summary_path,
+    )
+    assert workflow_handoff.download_and_validate_kaggle_output(
+        dispatch_path, output_dir
+    ) == summary_path
+    marker = json.loads((output_dir / ".validated").read_text(encoding="utf-8"))
+    assert marker["project_id"] == dispatch["project_id"]
+    assert marker["qc_passed"] is True
+
+    (output_dir / "APEX_MASTER_EN.mp4").unlink()
+    with pytest.raises(FileNotFoundError, match="APEX_MASTER_EN"):
+        workflow_handoff.download_and_validate_kaggle_output(dispatch_path, output_dir)
+
+
+def test_stage47_workflow_handoff_cli_writes_failure_marker_without_inline_python(tmp_path: Path) -> None:
+    marker_path = tmp_path / "delivery_failed.json"
+    assert workflow_handoff.main([
+        "write-failure-marker",
+        "--path", str(marker_path),
+        "--status", "delivery_failed",
+        "--release-tag", "apex-project-47c0-42",
+        "--reason", "The QC gate rejected the Kaggle output.",
+    ]) == 0
+    marker = json.loads(marker_path.read_text(encoding="utf-8"))
+    assert marker["status"] == "delivery_failed"
+    assert marker["release_tag"] == "apex-project-47c0-42"
+    assert marker["reason"] == "The QC gate rejected the Kaggle output."
