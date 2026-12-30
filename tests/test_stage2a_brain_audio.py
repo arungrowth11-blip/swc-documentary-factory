@@ -1454,6 +1454,10 @@ def test_director_downgrades_data_chart_to_cited_evidence_when_any_value_is_unve
     assert shot.motion_data["quote"] == claim
     assert "not stated" in shot.motion_data["chart_fallback_reason"]
     assert "points" not in shot.motion_data
+    from apex.providers.motion_gfx.studio import BroadcastMotionStudio
+    rendered = BroadcastMotionStudio().build_html(shot, config().visual_bible)
+    assert claim in rendered
+    assert "bar-row" not in rendered
 
 
 def test_director_downgrades_data_chart_to_title_card_for_unknown_source_id() -> None:
@@ -1476,3 +1480,7 @@ def test_director_downgrades_data_chart_to_title_card_for_unknown_source_id() ->
     assert "points" not in shot.motion_data
     assert "source_id" not in shot.motion_data
     assert "not present" in shot.motion_data["chart_fallback_reason"]
+    from apex.providers.motion_gfx.studio import BroadcastMotionStudio
+    rendered = BroadcastMotionStudio().build_html(shot, config().visual_bible)
+    assert "<h1>Evidence</h1>" in rendered or "Evidence" in rendered
+    assert "bar-row" not in rendered
