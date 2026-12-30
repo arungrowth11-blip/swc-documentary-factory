@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from typing import Any, Dict, List, Optional
 from urllib.parse import quote
@@ -643,6 +644,91 @@ class ScriptTournamentEngine:
         return [chunk for chunk in chunks if chunk]
 
     @staticmethod
+    def _normalise_data_chart(item: dict[str, Any], dossier: ResearchDossier) -> None:
+        """Keep data charts only when every plotted number is present in its cited fact."""
+        if item.get("engine") != EngineType.MOTION_3D.value or item.get("motion_template") != "data_chart":
+            return
+
+        motion_data = item.get("motion_data")
+        if not isinstance(motion_data, dict):
+            motion_data = {}
+        source_id = str(motion_data.get("source_id") or "").strip()
+        fact_by_id = {
+            str(fact.get("source_id", "")).strip(): fact
+            for fact in dossier.verified_facts
+            if str(fact.get("source_id", "")).strip()
+        }
+        fact = fact_by_id.get(source_id)
+        reason = ""
+        normalized_points: list[dict[str, Any]] = []
+
+        if fact is None:
+            reason = "data_chart source_id is missing or not present in the verified research dossier."
+        else:
+            claim = str(fact.get("claim", "")).strip()
+            numeric_tokens = {
+                float(token.replace(",", ""))
+                for token in re.findall(
+                    r"(?<![A-Za-z0-9_.])[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?%?(?![A-Za-z0-9_.])",
+                    claim,
+                )
+                for token in [token.rstrip("%")]
+            }
+            points = motion_data.get("points")
+            if not isinstance(points, list) or not 2 <= len(points) <= 7:
+                reason = "data_chart requires between two and seven source-backed points."
+            else:
+                for point in points:
+                    if not isinstance(point, dict) or not str(point.get("label") or "").strip():
+                        reason = "each data_chart point must contain a non-empty label."
+                        break
+                    raw_value = point.get("value")
+                    if isinstance(raw_value, bool) or not isinstance(raw_value, (int, float, str)):
+                        reason = "each data_chart point must contain a finite numeric value."
+                        break
+                    try:
+                        value = float(str(raw_value).replace(",", "").rstrip("%"))
+                    except (TypeError, ValueError):
+                        reason = "each data_chart point must contain a finite numeric value."
+                        break
+                    if not math.isfinite(value):
+                        reason = "data_chart point values must be finite numbers."
+                        break
+                    if not any(math.isclose(value, source_value, rel_tol=1e-9, abs_tol=1e-9)
+                               for source_value in numeric_tokens):
+                        reason = (
+                            f"data_chart value {raw_value!r} is not stated in verified source {source_id}."
+                        )
+                        break
+                    normalized_points.append({
+                        "label": str(point["label"]).strip(),
+                        "value": int(value) if value.is_integer() else value,
+                    })
+
+        if not reason and fact is not None:
+            motion_data["points"] = normalized_points
+            motion_data["source_id"] = source_id
+            item["motion_data"] = motion_data
+            return
+
+        if fact is not None:
+            claim = str(fact.get("claim", "")).strip()
+            quote = claim if len(claim) <= 320 else claim[:317].rsplit(" ", 1)[0] + "..."
+            item["motion_template"] = "evidence_highlight"
+            item["motion_data"] = {
+                "source_id": source_id,
+                "quote": quote,
+                "chart_fallback_reason": reason,
+            }
+        else:
+            item["motion_template"] = "title_card"
+            item["motion_data"] = {
+                "title": str(item.get("act") or "Verified research"),
+                "subtitle": str(item.get("narration_en") or dossier.topic),
+                "chart_fallback_reason": reason,
+            }
+
+    @staticmethod
     def _split_hindi_blocks(blocks: Optional[list[str]], chunk_count: int) -> list[list[str]]:
         values = list(blocks or [])
         if not values or chunk_count <= 1:
@@ -745,7 +831,10 @@ class ScriptTournamentEngine:
                 "PARALLAX_25D and HERO_I2V require the complete nested scene_prompt object with all fields and "
                 "three distinct foreground/midground/background layers. STOCK_SEMANTIC requires exactly three "
                 "concrete search_queries, each at least three words. MOTION_3D motion_data must contain one of "
-                f"these verified source_ids: {source_ids}.\n"
+                f"these verified source_ids: {source_ids}. A data_chart is allowed only when every plotted "
+                "numeric value appears explicitly in the claim for its cited source_id; use two to seven "
+                "labelled values from that same claim. Otherwise choose evidence_highlight and quote the "
+                "verified claim. Never calculate, infer, or invent chart values.\n"
                 "Plan 0.4–0.8 second J-cut leads at act transitions, a named ambience_bed, and valid SFX cues "
                 "from whoosh, riser, impact, bass_drop, heartbeat. Preserve the exact narration meaning.\n"
                 f"Chunk {chunk_index + 1}/{chunk_count}. Desired shots in this chunk: {desired_shots}. "
@@ -821,11 +910,12 @@ class ScriptTournamentEngine:
                     for local_index, original in enumerate(data):
                         global_index = global_start_index + local_index
                         item = self._coerce_raw_shot(original, global_index, candidate_cursor, config)
+                        self._normalise_data_chart(item, dossier)
                         current_engine = EngineType(item["engine"])
                         if current_engine == EngineType.MOTION_3D:
                             if not source_ids:
                                 item["engine"] = EngineType.PARALLAX_25D.value
-                            else:
+                            elif item.get("motion_template") != "title_card":
                                 encoded_motion = json.dumps(item["motion_data"], ensure_ascii=False)
                                 if not any(source_id in encoded_motion for source_id in source_ids):
                                     item["motion_data"]["source_id"] = source_ids[0]
