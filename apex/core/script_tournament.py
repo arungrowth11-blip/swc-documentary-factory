@@ -683,6 +683,10 @@ class ScriptTournamentEngine:
                     if not isinstance(point, dict) or not str(point.get("label") or "").strip():
                         reason = "each data_chart point must contain a non-empty label."
                         break
+                    label = str(point["label"]).strip()
+                    if label.casefold() not in claim.casefold():
+                        reason = f"data_chart label {label!r} is not stated in verified source {source_id}."
+                        break
                     raw_value = point.get("value")
                     if isinstance(raw_value, bool) or not isinstance(raw_value, (int, float, str)):
                         reason = "each data_chart point must contain a finite numeric value."
