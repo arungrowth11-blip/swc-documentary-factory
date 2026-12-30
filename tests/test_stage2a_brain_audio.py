@@ -1247,6 +1247,8 @@ def test_stage45_free_provider_secrets_exclude_retired_github_models() -> None:
     assert "github_models" not in secrets_registry.get_available_providers("llm", env=github_actions_only)
     assert "github_models" not in secrets_registry.get_available_providers("llm", env=retired_alias_only)
     assert "GITHUB_TOKEN" not in FreeTierLLMRouter.PROVIDERS
+    assert "github_models" not in FreeTierLLMRouter.PROVIDER_ORDER
+    assert "github_models" not in ScriptTournamentEngine.HIGH_OUTPUT_PROVIDER_ORDER
     env = {
         "CF_ACCOUNT_ID": "test-account",
         "CF_API_TOKEN": "test-cloudflare-token",
