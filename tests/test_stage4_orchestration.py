@@ -950,29 +950,55 @@ def test_stage47_workflow_handoff_contract_runs_offline_end_to_end(
     summary_path.write_text(json.dumps(summary), encoding="utf-8")
 
     assert workflow_handoff.validate_kaggle_run_summary(summary, dispatch)["qc_passed"] is True
-    enriched = workflow_handoff.attach_dispatch_identity(summary_path, dispatch_path)
+    assert workflow_handoff.main([
+        "validate-release-dispatch", "--dispatch-json", str(dispatch_path)
+    ]) == 0
+    capsys.readouterr()
+
+    assert workflow_handoff.main([
+        "attach-dispatch-identity",
+        "--summary", str(summary_path),
+        "--dispatch-json", str(dispatch_path),
+    ]) == 0
+    capsys.readouterr()
+    enriched = json.loads(summary_path.read_text(encoding="utf-8"))
     assert enriched["project_id"] == dispatch["project_id"]
     assert enriched["channel_id"] == dispatch["channel_id"]
 
     marker_path = tmp_path / "delivery_complete.json"
-    marker = workflow_handoff.write_delivery_complete_marker(summary_path, marker_path)
+    assert workflow_handoff.main([
+        "write-delivery-complete",
+        "--summary", str(summary_path),
+        "--output", str(marker_path),
+    ]) == 0
+    capsys.readouterr()
+    marker = json.loads(marker_path.read_text(encoding="utf-8"))
     assert marker["status"] == "complete" and marker["qc_passed"] is True
     assert marker["project_id"] == dispatch["project_id"]
     assert marker["channel_id"] == dispatch["channel_id"]
     assert "APEX_MASTER_EN.mp4" in marker["asset_names"]
 
-    metadata = workflow_handoff.build_youtube_metadata(enriched, "en")
     metadata_path = tmp_path / "youtube_metadata.json"
-    metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+    assert workflow_handoff.main([
+        "build-youtube-metadata",
+        "--summary", str(summary_path),
+        "--language", "en",
+        "--output", str(metadata_path),
+    ]) == 0
+    assert capsys.readouterr().out.strip() == "project_47a9"
+    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
     assert metadata["project_id"] == dispatch["project_id"]
     assert metadata["channel_id"] == dispatch["channel_id"]
     assert metadata["privacyStatus"] == "private"
     assert len(metadata["title"]) <= 100
 
-    subtitle_entries = workflow_handoff.list_subtitle_entries(enriched)
-    assert subtitle_entries == [
-        ("en", "subtitles/voice_en.srt"),
-        ("hi", "subtitles/voice_hi.srt"),
+    assert workflow_handoff.main([
+        "list-subtitles", "--summary", str(summary_path)
+    ]) == 0
+    subtitle_lines = capsys.readouterr().out.splitlines()
+    assert subtitle_lines == [
+        "en=subtitles/voice_en.srt",
+        "hi=subtitles/voice_hi.srt",
     ]
     scorecard = delivery.format_html_scorecard(
         {"passed": True}, enriched, "https://github.com/example/release"
@@ -986,7 +1012,7 @@ def test_stage47_workflow_handoff_contract_runs_offline_end_to_end(
 
 
 def test_stage47_workflow_handoff_download_helper_validates_files_offline(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     dispatch = {
         "project_id": "project_47b0",
@@ -1039,16 +1065,23 @@ def test_stage47_workflow_handoff_download_helper_validates_files_offline(
         "download_kernel_outputs",
         lambda kernel_slug, destination: summary_path,
     )
-    assert workflow_handoff.download_and_validate_kaggle_output(
-        dispatch_path, output_dir
-    ) == summary_path
+    assert workflow_handoff.main([
+        "download-and-validate-kaggle-output",
+        "--dispatch-json", str(dispatch_path),
+        "--output-dir", str(output_dir),
+    ]) == 0
+    capsys.readouterr()
     marker = json.loads((output_dir / ".validated").read_text(encoding="utf-8"))
     assert marker["project_id"] == dispatch["project_id"]
     assert marker["qc_passed"] is True
 
     (output_dir / "APEX_MASTER_EN.mp4").unlink()
-    with pytest.raises(FileNotFoundError, match="APEX_MASTER_EN"):
-        workflow_handoff.download_and_validate_kaggle_output(dispatch_path, output_dir)
+    assert workflow_handoff.main([
+        "download-and-validate-kaggle-output",
+        "--dispatch-json", str(dispatch_path),
+        "--output-dir", str(output_dir),
+    ]) == 1
+    assert "APEX_MASTER_EN.mp4" in capsys.readouterr().err
 
 
 def test_stage47_workflow_handoff_cli_writes_failure_marker_without_inline_python(tmp_path: Path) -> None:
