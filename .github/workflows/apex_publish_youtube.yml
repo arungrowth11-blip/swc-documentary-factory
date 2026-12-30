@@ -65,38 +65,18 @@ jobs:
       - name: Build metadata from the rendered project and upload as private
         run: |
           set -euo pipefail
-          python - <<'PY'
-          import json, os
-          from pathlib import Path
-          summary_path = Path("working/youtube_release/kaggle_run_summary.json")
-          summary = json.loads(summary_path.read_text()) if summary_path.exists() else {}
-          project_id = str(summary.get("project_id") or "").strip()
-          if not project_id:
-              raise SystemExit("Kaggle run summary is missing project_id; refusing an untracked YouTube upload.")
-          topic = summary.get("topic") or project_id
-          language = os.environ["LANGUAGE"]
-          title = f"{topic} | Investigative Documentary ({language.upper()})"
-          metadata = {"title": title[:100],
-              "description": f"{topic}\n\nAn APEX documentary production. This upload is saved as a private draft for human review.",
-              "tags": ["documentary", "investigation", "finance", "sovereign wealth"],
-              "categoryId": "27", "project_id": project_id,
-              "privacyStatus": "private"}
-          Path("working/youtube_metadata.json").write_text(json.dumps(metadata, indent=2))
-          PY
+          project_id="$(python -m apex.core.workflow_handoff build-youtube-metadata \
+            --summary working/youtube_release/kaggle_run_summary.json \
+            --language "$LANGUAGE" --output working/youtube_metadata.json)"
           subtitle_args=()
-          while IFS= read -r subtitle; do
-            [[ -z "$subtitle" ]] && continue
-            filename="${subtitle##*/}"
-            lang="${filename%%.*}"
+          while IFS= read -r subtitle_entry; do
+            [[ -z "$subtitle_entry" ]] && continue
+            lang="${subtitle_entry%%=*}"
+            subtitle_path="${subtitle_entry#*=}"
+            filename="${subtitle_path##*/}"
             subtitle_args+=(--subtitle "$lang=working/youtube_release/$filename")
-          done < <(python - <<'PY'
-          import json
-          from pathlib import Path
-          summary = json.loads(Path("working/youtube_release/kaggle_run_summary.json").read_text())
-          for path in summary.get("outputs", {}).get("subtitles", {}).values():
-              print(path)
-          PY
-          )
+          done < <(python -m apex.core.workflow_handoff list-subtitles \
+            --summary working/youtube_release/kaggle_run_summary.json)
           thumb="$(find working/youtube_release -type f -name 'thumb_v1.jpg' -print -quit)"
           thumb_args=()
           [[ -n "$thumb" ]] && thumb_args=(--thumb "$thumb")
