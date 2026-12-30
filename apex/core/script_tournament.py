@@ -40,6 +40,53 @@ def _extract_shot_list(parsed: Any) -> list[dict]:
                 return found
     return []
 
+def _ensure_climax_shot(shots: list[ShotSpec]) -> list[ShotSpec]:
+    """Promote a deterministic non-CTA peak shot when the director omits Climax."""
+    if not shots or any(
+        shot.mood == MoodTag.CLIMAX or "climax" in shot.act.lower()
+        for shot in shots
+    ):
+        return shots
+
+    eligible = [
+        index for index, shot in enumerate(shots)
+        if shot.engine != EngineType.REUSABLE_ASSET and shot.mood != MoodTag.CTA
+    ]
+    if not eligible:
+        return shots
+
+    second_half_start = len(shots) // 2
+    hero_candidates = [
+        index for index in eligible
+        if index > 0
+        and index >= second_half_start
+        and shots[index].engine == EngineType.HERO_I2V
+    ]
+    if hero_candidates:
+        selected_index = hero_candidates[-1]
+    else:
+        peak_candidates = [
+            index for index in eligible
+            if shots[index].mood in {MoodTag.REVEAL, MoodTag.TENSION}
+        ]
+        later_peak_candidates = [index for index in peak_candidates if index > 0]
+        if later_peak_candidates:
+            selected_index = later_peak_candidates[-1]
+        elif peak_candidates:
+            selected_index = peak_candidates[-1]
+        else:
+            later_candidates = [index for index in eligible if index > 0]
+            selected_index = later_candidates[-1] if later_candidates else eligible[-1]
+
+    promoted = shots[selected_index].model_copy(update={"mood": MoodTag.CLIMAX})
+    result = list(shots)
+    result[selected_index] = promoted
+    print(
+        f"[APEX Director] Auto-promoted shot {promoted.shot_id} "
+        "to MoodTag.CLIMAX for 2.0s silence window"
+    )
+    return result
+
 
 def _sanitize_director_preview(raw: Any) -> str:
     """Return a short parse diagnostic with likely credentials redacted."""
@@ -833,6 +880,9 @@ class ScriptTournamentEngine:
                 f"Channel engine mix: {config.engine_mix.model_dump_json()}\n"
                 f"max_hero_i2v_shots across the ENTIRE merged timeline: {config.max_hero_i2v_shots}; "
                 "HERO_I2V only for Hook or Climax.\n"
+                "CRITICAL MOOD ARC: At least ONE non-CTA shot in the complete merged timeline MUST have "
+                "mood=\\"climax\\". Place this on the narrative peak, ideally the final peak shot immediately "
+                "before the Reflection/CTA outro. Never use the CTA or reusable-asset outro as the Climax.\n"
                 "PARALLAX_25D and HERO_I2V require the complete nested scene_prompt object with all fields and "
                 "three distinct foreground/midground/background layers. STOCK_SEMANTIC requires exactly three "
                 "concrete search_queries, each at least three words. MOTION_3D motion_data must contain one of "
@@ -1005,4 +1055,4 @@ class ScriptTournamentEngine:
                 payload["reusable_asset_key"] = None
             payload["force_custom_cta"] = True
             all_shots[-1] = ShotSpec.model_validate(payload)
-        return all_shots
+        return _ensure_climax_shot(all_shots)

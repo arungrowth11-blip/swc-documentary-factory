@@ -217,6 +217,52 @@ def test_scene_director_caps_hero_shots_and_defaults_to_reusable_cta():
     assert shots[-1].engine == EngineType.REUSABLE_ASSET and shots[-1].reusable_asset_key == "cta_outro"
 
 
+def test_scene_director_promotes_peak_for_five_shot_smoke_test_when_llm_omits_climax():
+    scenes = [
+        ("S001", "Hook", "hook_intrigue"),
+        ("S002", "Investigation", "investigation"),
+        ("S003", "Evidence", "investigation"),
+        ("S004", "Peak evidence", "reveal"),
+        ("S005", "Reflection", "reflection"),
+    ]
+    raw_shots = [
+        {
+            "shot_id": shot_id,
+            "act": act,
+            "mood": mood,
+            "engine": "parallax_25d",
+            "start_sec": index * 5,
+            "end_sec": (index + 1) * 5,
+            "narration_en": f"The documentary examines scene number {index + 1}.",
+            "scene_prompt": _scene_prompt_dict(),
+        }
+        for index, (shot_id, act, mood) in enumerate(scenes)
+    ]
+
+    class FiveShotSmokeRouter(FakeTournamentRouter):
+        def __init__(self):
+            super().__init__()
+            self.prompts = []
+
+        def generate_text(self, system_prompt, user_prompt, **kwargs):
+            self.prompts.append(user_prompt)
+            return json.dumps({"shots": raw_shots}), "gemini"
+
+    router = FiveShotSmokeRouter()
+    shots = ScriptTournamentEngine(router).direct_cinema_scenes(
+        "The documentary follows five connected evidence beats.", None, config(),
+        ResearchDossier(topic="five-shot smoke test"),
+    )
+
+    assert len(shots) == 5
+    assert shots[3].shot_id == "S004"
+    assert shots[3].mood == MoodTag.CLIMAX
+    assert shots[-1].mood == MoodTag.CTA
+    assert shots[-1].engine == EngineType.REUSABLE_ASSET
+    assert "At least ONE non-CTA shot" in router.prompts[0]
+    assert "mood=\\"climax\\"".replace("\\", "") in router.prompts[0]
+
+
 def test_scene_director_honors_force_custom_cta_override():
     raw = [{"shot_id": "S001", "act": "CTA", "mood": "cta", "engine": "parallax_25d",
         "start_sec": 0, "end_sec": 4, "narration_en": "Subscribe for our next investigation.", "scene_prompt": _scene_prompt_dict()}]
@@ -280,6 +326,93 @@ def test_audio_first_timeline_has_exact_word_cuts_no_gaps_and_json_roundtrip(tmp
     saved = save_master_timeline(timeline, tmp_path / "timeline.json")
     restored = type(timeline).model_validate_json(saved.read_text(encoding="utf-8"))
     assert restored.model_dump() == timeline.model_dump()
+
+
+def test_audio_first_timeline_promotes_peak_and_bounds_silence_window_without_director_climax():
+    tokens = ["The", "hidden", "ledger", "revealed", "a", "second",
+              "ownership", "structure", "behind", "the", "transfer", "today"]
+    word_stamps = [
+        WordTimestamp(word=word, start_sec=index * 0.8, end_sec=index * 0.8 + 0.4)
+        for index, word in enumerate(tokens)
+    ]
+    track = LanguageTrack(
+        lang_code="en",
+        narration_text="The hidden ledger revealed a second ownership structure behind the transfer today.",
+        voice_provider="edge_tts",
+        voice_id="test-voice",
+        duration_sec=10.0,
+        words=word_stamps,
+    )
+    shot_specs = [
+        ("S001", "Hook", MoodTag.HOOK_INTRIGUE, "The hidden"),
+        ("S002", "Investigation", MoodTag.INVESTIGATION, "ledger revealed"),
+        ("S003", "Evidence", MoodTag.INVESTIGATION, "a second"),
+        ("S004", "Turning point", MoodTag.TENSION, "ownership structure"),
+        ("S005", "Outro", MoodTag.CTA, "behind the transfer"),
+    ]
+    queries = ["archival ledger close up", "financial disclosure evidence"]
+    shots = [
+        ShotSpec(
+            shot_id=shot_id,
+            act=act,
+            mood=mood,
+            engine=EngineType.REUSABLE_ASSET if mood == MoodTag.CTA else EngineType.PARALLAX_25D,
+            narration_en=narration,
+            scene_prompt=None if mood == MoodTag.CTA else _scene_prompt_dict(),
+            reusable_asset_key="cta_outro" if mood == MoodTag.CTA else None,
+            search_queries=queries,
+        )
+        for shot_id, act, mood, narration in shot_specs
+    ]
+
+    timeline = build_audio_first_timeline(
+        "swc_smoke_01", "Five-shot audio-first smoke test", config(), track, {}, shots
+    )
+
+    promoted = next(shot for shot in timeline.shots if shot.mood == MoodTag.CLIMAX)
+    assert promoted.shot_id == "S004"
+    window = timeline.climax_silence_window
+    assert window is not None
+    assert 0.0 <= window["start_sec"] < window["end_sec"] <= track.duration_sec
+    assert window == {"start_sec": 4.0, "end_sec": 6.0}
+    assert all(shot.start_sec >= 0.0 and shot.end_sec >= shot.start_sec for shot in timeline.shots)
+
+
+def test_audio_first_timeline_omits_silence_window_for_ultra_short_climax_without_negative_times():
+    track = LanguageTrack(
+        lang_code="en",
+        narration_text="A very brief spoken line.",
+        voice_provider="edge_tts",
+        voice_id="test-voice",
+        duration_sec=0.4,
+        words=[
+            WordTimestamp(word="A", start_sec=0.0, end_sec=0.08),
+            WordTimestamp(word="very", start_sec=0.1, end_sec=0.18),
+            WordTimestamp(word="brief", start_sec=0.2, end_sec=0.28),
+            WordTimestamp(word="line", start_sec=0.3, end_sec=0.38),
+        ],
+    )
+    shot = ShotSpec(
+        shot_id="S001",
+        act="Opening",
+        mood=MoodTag.INVESTIGATION,
+        engine=EngineType.PARALLAX_25D,
+        start_sec=0.0,
+        end_sec=0.4,
+        narration_en="A very brief spoken line.",
+        scene_prompt=_scene_prompt_dict(),
+    )
+
+    timeline = build_audio_first_timeline(
+        "swc_short_01", "Ultra-short audio test", config(), track, {}, [shot]
+    )
+
+    assert timeline.shots[0].mood == MoodTag.CLIMAX
+    assert timeline.climax_silence_window is None
+    assert all(
+        shot.start_sec >= 0.0 and shot.end_sec >= 0.0
+        for shot in timeline.shots
+    )
 
 
 def _all_llm_env() -> dict[str, str]:
