@@ -290,8 +290,8 @@ class ScriptTournamentEngine:
         return translated
 
     HIGH_OUTPUT_PROVIDER_ORDER = (
-        "gemini", "github_models", "groq", "openrouter", "deepseek",
-        "cloudflare_llm", "mistral", "hf_router", "nvidia_nim", "sambanova", "krutrim",
+        "gemini", "groq", "openrouter", "deepseek", "cloudflare_llm",
+        "mistral", "hf_router", "nvidia_nim", "sambanova", "krutrim",
     )
 
     @staticmethod
