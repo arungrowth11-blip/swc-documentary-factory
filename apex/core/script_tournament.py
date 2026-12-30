@@ -666,14 +666,15 @@ class ScriptTournamentEngine:
             reason = "data_chart source_id is missing or not present in the verified research dossier."
         else:
             claim = str(fact.get("claim", "")).strip()
-            numeric_tokens = {
-                float(token.replace(",", ""))
-                for token in re.findall(
-                    r"(?<![A-Za-z0-9_.])[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?%?(?![A-Za-z0-9_.])",
-                    claim,
-                )
-                for token in [token.rstrip("%")]
-            }
+            numeric_tokens: set[float] = set()
+            for token in re.findall(
+                r"(?<![A-Za-z0-9_.])[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?%?(?![A-Za-z0-9_.])",
+                claim,
+            ):
+                try:
+                    numeric_tokens.add(float(token.replace(",", "").rstrip("%")))
+                except ValueError:
+                    continue
             points = motion_data.get("points")
             if not isinstance(points, list) or not 2 <= len(points) <= 7:
                 reason = "data_chart requires between two and seven source-backed points."
