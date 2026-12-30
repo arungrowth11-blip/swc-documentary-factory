@@ -6,7 +6,8 @@ import re
 from pathlib import Path
 from typing import Optional
 
-from apex.core.schema import ChannelConfig, LanguageTrack, MasterTimeline, ShotSpec
+from apex.core.schema import ChannelConfig, LanguageTrack, MasterTimeline, MoodTag, ShotSpec
+from apex.core.script_tournament import _ensure_climax_shot
 
 
 def _tokens(text: str) -> list[str]:
@@ -93,13 +94,20 @@ def build_audio_first_timeline(project_id: str, topic: str, config: ChannelConfi
             raise ValueError(f"Audio-first alignment produced a zero-length interval for shot {shot.shot_id}.")
         aligned.append(shot.model_copy(update={"start_sec": start, "end_sec": end}))
 
-    climax = next((shot for shot in aligned if shot.act.casefold() == "climax" or shot.mood.value == "climax"), None)
-    if climax is None:
-        raise ValueError("Audio-first timeline requires an explicit Climax shot to place the 2.0-second silence window.")
-    silence_window = {
-        "start_sec": round(max(0.0, climax.start_sec - 2.0), 6),
-        "end_sec": round(climax.start_sec, 6),
-    }
+    aligned = _ensure_climax_shot(aligned)
+    climax = next(
+        (
+            shot for shot in aligned
+            if shot.mood == MoodTag.CLIMAX or "climax" in shot.act.lower()
+        ),
+        None,
+    )
+    silence_window = None
+    if climax is not None and float(climax.start_sec) >= 0.5:
+        win_end = round(float(climax.start_sec), 3)
+        win_start = round(max(0.0, float(climax.start_sec) - 2.0), 3)
+        if win_start < win_end <= duration:
+            silence_window = {"start_sec": win_start, "end_sec": win_end}
 
     tracks = {config.primary_lang: primary_track}
     for lang, track in secondary_tracks.items():
