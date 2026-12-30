@@ -530,15 +530,15 @@ def test_apex_studio_step_wires_every_provider_secret_and_runs_nonfatal_probe() 
     assert "python -m apex.providers.llm.router --probe" in probe
     required = (
         "GEMINI_API_KEY", "GROQ_API_KEY", "SAMBANOVA_API_KEY", "OPENROUTER_API_KEY",
-        "MISTRAL_API_KEY", "DEEPSEEK_API_KEY", "NVIDIA_API_KEY", "KRUTRIM_API_KEY", "GITHUB_TOKEN",
+        "MISTRAL_API_KEY", "DEEPSEEK_API_KEY", "NVIDIA_API_KEY", "KRUTRIM_API_KEY",
         "CF_ACCOUNT_ID", "CF_API_TOKEN", "HF_TOKEN", "PIXABAY_API_KEY",
         "COVERR_API_KEY", "APIFY_TOKEN", "PEXELS_API_KEY",
     )
     for name in required:
         assert f"{name}: ${{{{ secrets.{name} }}}}" in phase_step
-    assert "GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}" in probe
-    assert "GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}" in phase_step
-    assert "models: read" in workflow
+    assert "GITHUB_TOKEN" not in probe
+    assert "GITHUB_TOKEN" not in phase_step
+    assert "models: read" not in workflow
 
 
 def test_router_probe_cli_is_informational_and_reports_configured_provider_status(
