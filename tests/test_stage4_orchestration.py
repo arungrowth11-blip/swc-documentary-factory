@@ -227,7 +227,21 @@ def test_kaggle_dispatcher_metadata_is_private_secret_free_and_statuses_normaliz
     dataset_meta = kaggle_dispatcher.prepare_kaggle_dataset_metadata(bundle, "creator", "swc_documentary", "test_project")
     dataset = json.loads(dataset_meta.read_text(encoding="utf-8"))
     assert dataset["id"] == "creator/" + kaggle_dispatcher.make_kaggle_slug("apex-b", "swc_documentary", "test_project")
+    assert 6 <= len(dataset["title"]) <= 50
+    assert dataset["title"].endswith(dataset["id"].rsplit("-", 1)[-1])
     assert dataset["isPrivate"] is True
+
+    long_channel = "swc_documentary_channel_with_a_very_long_name"
+    long_slug = kaggle_dispatcher.make_kaggle_slug("apex-b", long_channel, "project_identifier_that_is_also_very_long")
+    long_title = kaggle_dispatcher.make_kaggle_dataset_title(long_channel, long_slug)
+    assert 6 <= len(long_title) <= 50
+    assert long_title.endswith(long_slug.rsplit("-", 1)[-1])
+    another_slug = kaggle_dispatcher.make_kaggle_slug("apex-b", long_channel, "different_project_identifier")
+    assert kaggle_dispatcher.make_kaggle_dataset_title(long_channel, another_slug) != long_title
+    long_kernel_slug = kaggle_dispatcher.make_kaggle_slug("apex-w", long_channel, "project_identifier_that_is_also_very_long")
+    long_kernel_title = kaggle_dispatcher.make_kaggle_kernel_title(long_channel, long_kernel_slug)
+    assert 6 <= len(long_kernel_title) <= 50
+    assert long_kernel_title.endswith(long_kernel_slug.rsplit("-", 1)[-1])
     assert dataset["licenses"] == [{"name": "other"}]
     assert "CC0-1.0" not in json.dumps(dataset)
 
@@ -236,6 +250,8 @@ def test_kaggle_dispatcher_metadata_is_private_secret_free_and_statuses_normaliz
         kernel_dir, "creator", "swc_documentary", dataset["id"], "test_project"
     )
     kernel = json.loads(kernel_meta.read_text(encoding="utf-8"))
+    assert 6 <= len(kernel["title"]) <= 50
+    assert kernel["title"].endswith(kernel["id"].rsplit("-", 1)[-1])
     assert kernel["enable_gpu"] is True
     assert kernel["enable_internet"] is True
     assert kernel["is_private"] is True
@@ -267,11 +283,18 @@ def test_kaggle_dispatch_versions_or_creates_dataset_then_pushes_kernel(
     monkeypatch.setenv("KAGGLE_KEY", "runtime-only-test-value")
     monkeypatch.setenv("KAGGLE_USERNAME", "creator")
     calls = []
+    kernel_push_attempts = {"count": 0}
+    sleeps = []
+    monkeypatch.setattr(kaggle_dispatcher.time, "sleep", lambda seconds: sleeps.append(seconds))
 
     def fake_run(command, **kwargs):
         calls.append(command)
         if command[1:3] == ["datasets", "version"]:
             return subprocess.CompletedProcess(command, 1, "", "dataset does not exist")
+        if command[1:3] == ["kernels", "push"]:
+            kernel_push_attempts["count"] += 1
+            if kernel_push_attempts["count"] < 3:
+                return subprocess.CompletedProcess(command, 1, "", "Dataset source is not indexed yet")
         return subprocess.CompletedProcess(command, 0, "success", "")
 
     monkeypatch.setattr(kaggle_dispatcher, "_run", fake_run)
@@ -285,8 +308,11 @@ def test_kaggle_dispatch_versions_or_creates_dataset_then_pushes_kernel(
     assert 6 <= len(dispatched["dataset_slug"].split("/", 1)[1]) <= 50
     assert 6 <= len(dispatched["kernel_slug"].split("/", 1)[1]) <= 50
     assert [command[1:3] for command in calls] == [
-        ["datasets", "version"], ["datasets", "create"], ["kernels", "push"]
+        ["datasets", "version"], ["datasets", "create"],
+        ["kernels", "push"], ["kernels", "push"], ["kernels", "push"],
     ]
+    assert kernel_push_attempts["count"] == 3
+    assert sleeps == [12, 12]
     assert "KAGGLE_KEY" not in (bundle / "dataset-metadata.json").read_text(encoding="utf-8")
     assert "runtime-only-test-value" not in (kernel_dir / "kernel-metadata.json").read_text(encoding="utf-8")
 

@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -38,6 +39,26 @@ def make_kaggle_slug(prefix: str, channel_id: str, project_id: str) -> str:
     return slug
 
 
+def make_kaggle_dataset_title(channel_id: str, dataset_slug: str) -> str:
+    """Build a readable, project-unique Kaggle title within its 6–50 character limit."""
+    channel_label = _slug_component(channel_id)[:30].strip("-").replace("-", " ").title()
+    project_suffix = str(dataset_slug).rsplit("-", 1)[-1]
+    title = f"APEX {channel_label} {project_suffix}"
+    if not 6 <= len(title) <= 50:
+        raise ValueError("Generated Kaggle dataset title violates the 6–50 character limit.")
+    return title
+
+
+def make_kaggle_kernel_title(channel_id: str, kernel_slug: str) -> str:
+    """Build a readable, project-unique Kaggle kernel title within 6–50 characters."""
+    channel_label = _slug_component(channel_id)[:30].strip("-").replace("-", " ").title()
+    project_suffix = str(kernel_slug).rsplit("-", 1)[-1]
+    title = f"APEX GPU {channel_label} {project_suffix}"
+    if not 6 <= len(title) <= 50:
+        raise ValueError("Generated Kaggle kernel title violates the 6–50 character limit.")
+    return title
+
+
 def prepare_kaggle_dataset_metadata(bundle_dir: Path, kaggle_username: str, channel_id: str,
                                     project_id: str) -> Path:
     username = str(kaggle_username).strip()
@@ -45,7 +66,7 @@ def prepare_kaggle_dataset_metadata(bundle_dir: Path, kaggle_username: str, chan
         raise ValueError("A valid Kaggle username is required.")
     slug = make_kaggle_slug("apex-b", channel_id, project_id)
     metadata = {
-        "title": f"APEX documentary bundle — {channel_id} — {project_id}",
+        "title": make_kaggle_dataset_title(channel_id, slug),
         "id": f"{username}/{slug}",
         "licenses": [{"name": "other"}],
         "isPrivate": True,
@@ -73,7 +94,7 @@ def prepare_kaggle_kernel_metadata(kernel_dir: Path, kaggle_username: str, chann
     kernel_slug = make_kaggle_slug("apex-w", channel_id, project_id)
     metadata = {
         "id": f"{username}/{kernel_slug}",
-        "title": f"APEX GPU worker — {channel_id} — {project_id}",
+        "title": make_kaggle_kernel_title(channel_id, kernel_slug),
         "code_file": "kaggle_entry.py",
         "language": "python",
         "kernel_type": "script",
@@ -121,13 +142,26 @@ def push_bundle_and_launch_kernel(bundle_dir: Path, kernel_dir: Path, kaggle_use
     assert_bundle_secret_free(kernel)
     version = _run(["kaggle", "datasets", "version", "-p", str(bundle), "-m",
                     f"APEX Phase A bundle refresh {project}"], cwd=bundle)
+    dataset_created = False
     if version.returncode != 0:
         create = _run(["kaggle", "datasets", "create", "-p", str(bundle)], cwd=bundle)
         if create.returncode != 0:
             raise RuntimeError("Kaggle dataset version/create failed: " + (create.stderr or create.stdout)[-1600:])
-    pushed = _run(["kaggle", "kernels", "push", "-p", str(kernel)], cwd=kernel)
+        dataset_created = True
+
+    kernel_push_command = ["kaggle", "kernels", "push", "-p", str(kernel)]
+    pushed = _run(kernel_push_command, cwd=kernel)
+    if dataset_created:
+        # A newly created private dataset can take a short time to become visible
+        # to the Kaggle kernel API. Retry the same kernel update, not a new slug.
+        for retry in range(1, 4):
+            if pushed.returncode == 0:
+                break
+            time.sleep(12)
+            pushed = _run(kernel_push_command, cwd=kernel)
     if pushed.returncode != 0:
-        raise RuntimeError("Kaggle kernel push failed: " + (pushed.stderr or pushed.stdout)[-1600:])
+        raise RuntimeError("Kaggle kernel push failed after dataset indexing retries: "
+                           + (pushed.stderr or pushed.stdout)[-1600:])
     kernel_slug = json.loads(kernel_meta.read_text(encoding="utf-8"))["id"]
     return {
         "project_id": project,
